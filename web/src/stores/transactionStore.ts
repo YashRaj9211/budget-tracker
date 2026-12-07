@@ -312,6 +312,38 @@ export function useDayGroups(): DayGroup[] {
 	return groups;
 }
 
+/** Expenses counted in a budget (inside its date range, not excluded), grouped by day, newest first. */
+export function useBudgetDayGroups(
+	startDate: string | null | undefined,
+	endDate: string | null | undefined,
+): DayGroup[] {
+	const allTransactions = useTransactionStore((s) => s.allTransactions);
+	if (!startDate || !endDate) return [];
+
+	const groupMap = new Map<string, Transaction[]>();
+	for (const t of allTransactions) {
+		if (t.type !== 'expense' || t.includeInBudget === false) continue;
+		if (t.date < startDate || t.date > endDate) continue;
+		const list = groupMap.get(t.date) ?? [];
+		list.push(t);
+		groupMap.set(t.date, list);
+	}
+
+	const groups: DayGroup[] = [];
+	for (const [date, txns] of groupMap) {
+		groups.push({
+			date,
+			dayNum: getDayNum(date),
+			dayName: getDayName(date),
+			transactions: txns,
+			income: 0,
+			expense: txns.reduce((sum, t) => sum + t.amount, 0),
+		});
+	}
+	groups.sort((a, b) => b.date.localeCompare(a.date));
+	return groups;
+}
+
 /** Monthly totals for the current selection. */
 export function useMonthlyTotals(): { income: number; expense: number } {
 	const transactions = useTransactionStore((s) => s.transactions);

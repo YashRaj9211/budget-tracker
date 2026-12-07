@@ -1,4 +1,4 @@
-import { Settings, CalendarRange, PlusCircle } from 'lucide-react';
+import { Settings, CalendarRange, PlusCircle, ListFilter } from 'lucide-react';
 import { Link } from 'react-router';
 import { Card } from '../ui/Card';
 import ProgressBar from '../ui/ProgressBar';
@@ -6,7 +6,13 @@ import Chip from '../ui/Chip';
 import { useDailyBudget } from '../../hooks/useDailyBudget';
 import { formatDisplayDate } from '../../utils/date';
 
-function DailyBudgetCard() {
+interface DailyBudgetCardProps {
+	/** When set, tapping the card toggles the budget-only expense list. */
+	onToggleExpenses?: () => void;
+	expensesShown?: boolean;
+}
+
+function DailyBudgetCard({ onToggleExpenses, expensesShown = false }: DailyBudgetCardProps) {
 	const budgetData = useDailyBudget();
 
 	if (!budgetData.hasBudget) {
@@ -42,7 +48,20 @@ function DailyBudgetCard() {
 	} = budgetData;
 
 	return (
-		<Card variant="ink" className="pb-5 my-4">
+		<Card
+			variant="ink"
+			className={`pb-5 my-4 ${onToggleExpenses ? 'cursor-pointer active:scale-[0.99] transition-transform' : ''} ${expensesShown ? 'ring-2 ring-mint' : ''}`}
+			onClick={onToggleExpenses}
+			role={onToggleExpenses ? 'button' : undefined}
+			tabIndex={onToggleExpenses ? 0 : undefined}
+			aria-pressed={onToggleExpenses ? expensesShown : undefined}
+			onKeyDown={(e) => {
+				if (onToggleExpenses && (e.key === 'Enter' || e.key === ' ')) {
+					e.preventDefault();
+					onToggleExpenses();
+				}
+			}}
+		>
 			<div className="flex justify-between items-start mb-5">
 				<div>
 					<h3 className="text-[15px] font-medium text-white mb-1">Budget</h3>
@@ -53,6 +72,7 @@ function DailyBudgetCard() {
 				</div>
 				<Link
 					to="/budget"
+					onClick={(e) => e.stopPropagation()}
 					className="text-text-on-ink-muted hover:text-white transition-colors flex items-center"
 					aria-label="Budget settings"
 				>
@@ -82,6 +102,12 @@ function DailyBudgetCard() {
 				<span>₹{rangeExpense.toFixed(0)} of ₹{totalLimit.toFixed(0)}</span>
 				<span>{daysRemaining} days left</span>
 			</div>
+			{onToggleExpenses && (
+				<p className="mt-3 pt-3 border-t border-white/10 text-[12px] text-mint flex items-center gap-1.5">
+					<ListFilter size={13} />
+					{expensesShown ? 'Showing budget expenses · tap to show all' : 'Tap to see expenses in this budget'}
+				</p>
+			)}
 		</Card>
 	);
 }

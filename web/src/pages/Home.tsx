@@ -3,7 +3,7 @@ import DailyBudgetCard from '../components/budget/DailyBudgetCard';
 import TransactionList from '../components/transaction/TransactionList';
 import HomePageHeader from '../components/home/HomeHeader';
 import AddTransactionForm from '../components/transaction/AddTransactionForm';
-import { useTransactionStore, useDayGroups } from '../stores/transactionStore';
+import { useTransactionStore, useDayGroups, useBudgetDayGroups } from '../stores/transactionStore';
 import { useBudgetStore } from '../stores/budgetStore';
 import { useAuthStore } from '../stores/authStore';
 import { syncService } from '../services/syncService';
@@ -11,6 +11,8 @@ import { useWebSocket } from '../hooks/useWebSocket';
 import { todayStr } from '../utils/date';
 import { initDb, getAllTransactions } from '../db';
 import SegmentedTabs from '../components/ui/SegmentedTabs';
+import { X } from 'lucide-react';
+import { formatDisplayDate } from '../utils/date';
 import AnimatedLogo from '../components/common/AnimatedLogo';
 
 const HomeSnapshot = lazy(() => import('../components/home/HomeSnapshot'));
@@ -26,6 +28,12 @@ function Home() {
 	const loadCategories = useBudgetStore((s) => s.loadCategories);
 	const loadAccounts = useBudgetStore((s) => s.loadAccounts);
 	const dayGroups = useDayGroups();
+	const activeBudget = useBudgetStore((s) => s.activeBudget);
+	const budgetGroups = useBudgetDayGroups(activeBudget?.startDate, activeBudget?.endDate);
+	const [budgetOnly, setBudgetOnly] = useState(false);
+	const showBudgetOnly = budgetOnly && !!activeBudget;
+	const shownGroups = showBudgetOnly ? budgetGroups : dayGroups;
+	const budgetSpent = budgetGroups.reduce((sum, g) => sum + g.expense, 0);
 	const { onEvent } = useWebSocket();
 	
 	const [activeTab, setActiveTab] = useState('budget');
@@ -152,14 +160,35 @@ function Home() {
 							<div className="w-full h-2 bg-border/30 rounded-full" />
 						</div>
 					) : (
-						<DailyBudgetCard />
+						<DailyBudgetCard
+							onToggleExpenses={activeBudget ? () => setBudgetOnly((v) => !v) : undefined}
+							expensesShown={showBudgetOnly}
+						/>
 					)}
 					<Suspense fallback={null}>
 						<HomeSnapshot />
 					</Suspense>
 					
 					<div className="mt-6 mb-2">
-						<h3 className="text-[15px] font-medium text-text mb-3">Transactions</h3>
+						{showBudgetOnly && activeBudget ? (
+							<div className="flex items-center justify-between gap-3 mb-3">
+								<div className="min-w-0">
+									<h3 className="text-[15px] font-medium text-text">Budget expenses</h3>
+									<p className="text-[12px] text-text-muted truncate">
+										{formatDisplayDate(activeBudget.startDate)} → {formatDisplayDate(activeBudget.endDate)} · ₹
+										{budgetSpent.toLocaleString('en-IN', { maximumFractionDigits: 2 })} spent
+									</p>
+								</div>
+								<button
+									onClick={() => setBudgetOnly(false)}
+									className="shrink-0 flex items-center gap-1 text-xs font-medium bg-surface text-text rounded-full px-3 py-1.5 hover:bg-surface/80"
+								>
+									<X size={13} /> Show all
+								</button>
+							</div>
+						) : (
+							<h3 className="text-[15px] font-medium text-text mb-3">Transactions</h3>
+						)}
 						{isLoading ? (
 							<div className="space-y-3">
 								{[1, 2, 3].map((i) => (
@@ -195,12 +224,14 @@ function Home() {
 									Retry
 								</button>
 							</div>
-						) : dayGroups.length > 0 ? (
-							dayGroups.map((group) => <TransactionList key={group.date} group={group} />)
+						) : shownGroups.length > 0 ? (
+							shownGroups.map((group) => <TransactionList key={group.date} group={group} />)
 						) : (
 							<div className="p-8 bg-surface rounded-[24px] text-center flex flex-col items-center justify-center">
 								<AnimatedLogo state="idle" size={52} className="mb-2 opacity-85" title="No transactions yet" />
-								<p className="text-sm font-medium text-text">No transactions this month</p>
+								<p className="text-sm font-medium text-text">
+									{showBudgetOnly ? 'No expenses in this budget yet' : 'No transactions this month'}
+								</p>
 								<p className="text-xs text-text-muted mt-0.5">Tap + below to add your first expense</p>
 							</div>
 						)}
