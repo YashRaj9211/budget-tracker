@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"splitwise-go/database"
 	"splitwise-go/models"
+	"splitwise-go/services"
 	"splitwise-go/websocket"
 	"strings"
 	"time"
@@ -115,6 +116,8 @@ func CreateExpense(c *gin.Context) {
 	}
 	websocket.AppHub.BroadcastToUsers(targets, []byte(`{"event":"REFETCH_EXPENSES"}`))
 
+	go notifySplitParticipants(createdExpense, userId)
+
 	c.JSON(http.StatusCreated, createdExpense)
 }
 
@@ -177,6 +180,17 @@ func SettleExpense(c *gin.Context) {
 		targets = append(targets, id)
 	}
 	websocket.AppHub.BroadcastToUsers(targets, []byte(`{"event":"REFETCH_EXPENSES"}`))
+
+	var settler models.User
+	if err := database.DB.Where("id = ?", userId).First(&settler).Error; err == nil && exp.UserID != userId {
+		go services.NotifyUser(exp.UserID, services.PushPayload{
+			Title: "Share settled",
+			Body:  settler.Name + " settled their share of " + exp.Description,
+			URL:   "/split/expense/" + exp.ID,
+			Tag:   "settled-" + expenseSplit.ID,
+			Type:  "settlement",
+		})
+	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "Expense settled successfully", "split": expenseSplit})
 }

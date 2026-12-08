@@ -5,6 +5,7 @@ import { socketService } from '../api/socketService';
 import { isBeyondGracePeriod } from '../utils/jwt';
 import { toast } from './toastStore';
 import { clearUserData } from '../db';
+import { disablePush } from '../services/pushService';
 
 async function resetAllStores(): Promise<void> {
 	try {
@@ -206,6 +207,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 	},
 
 	logout: (reason?: string) => {
+		// Stop pushes for the previous user on this device. Needs the token we are
+		// about to clear, so grab it first. Best effort: logout must never fail.
+		const previousToken = localStorage.getItem(TOKEN_KEY) ?? undefined;
+		if (previousToken) {
+			disablePush(previousToken).catch(() => {});
+		}
 		socketService.disconnect();
 		localStorage.removeItem(TOKEN_KEY);
 		localStorage.removeItem(USER_KEY);

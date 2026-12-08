@@ -14,6 +14,7 @@ import {
 	Download,
 	Wallet,
 	Receipt,
+	Bell,
 } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import ExcelTools from '../components/common/ExcelTools';
@@ -22,6 +23,7 @@ import { Button } from '../components/common/Button';
 import Chip from '../components/ui/Chip';
 import AndroidInstallGuide from '../components/common/AndroidInstallGuide';
 import IOSInstallGuide from '../components/common/IOSInstallGuide';
+import { usePushNotifications } from '../hooks/usePushNotifications';
 
 export default function Profile() {
 	const navigate = useNavigate();
@@ -30,6 +32,7 @@ export default function Profile() {
 	const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 	const [showAndroidGuide, setShowAndroidGuide] = useState(false);
 	const [showIOSGuide, setShowIOSGuide] = useState(false);
+	const push = usePushNotifications();
 
 	const handleLogout = () => {
 		logout();
@@ -155,6 +158,59 @@ export default function Profile() {
 					))}
 				</div>
 			</div>
+
+			{/* Push notifications */}
+			<Card variant="white" className="space-y-3">
+				<div className="flex items-center gap-3">
+					<div className="w-10 h-10 rounded-full bg-mint flex items-center justify-center shrink-0">
+						<Bell size={18} className="text-ink" strokeWidth={1.5} />
+					</div>
+					<div className="flex-1 min-w-0">
+						<h3 className="text-[14px] font-medium text-text">Notifications</h3>
+						<p className="text-[12px] text-text-muted">Friend requests, new splits & settlements</p>
+					</div>
+				</div>
+				{push.support === 'unsupported' && (
+					<p className="text-[12px] text-text-muted">
+						This browser doesn&apos;t support push notifications.
+					</p>
+				)}
+				{push.support === 'needs-install' && (
+					<>
+						<p className="text-[12px] text-text-muted">
+							On iPhone and iPad, notifications only work after you add the app to your Home Screen.
+						</p>
+						<button
+							type="button"
+							onClick={() => setShowIOSGuide(true)}
+							className="w-full px-3 py-2 text-xs font-medium bg-card hover:bg-surface border border-black/10 rounded-xl cursor-pointer text-text active:scale-95 transition-all shadow-xs"
+						>
+							How to add to Home Screen
+						</button>
+					</>
+				)}
+				{push.support === 'supported' && push.permission === 'denied' && (
+					<p className="text-[12px] text-text-muted">
+						Notifications are blocked. Turn them back on in your browser or device settings for this
+						app, then return here.
+					</p>
+				)}
+				{push.support === 'supported' && push.permission !== 'denied' && (
+					<button
+						type="button"
+						disabled={push.busy}
+						onClick={push.subscribed ? push.disable : push.enable}
+						className="w-full px-3 py-2 text-xs font-medium bg-card hover:bg-surface border border-black/10 rounded-xl cursor-pointer text-text active:scale-95 transition-all shadow-xs disabled:opacity-50"
+					>
+						{push.busy
+							? 'Working…'
+							: push.subscribed
+								? 'Turn off notifications on this device'
+								: 'Turn on notifications'}
+					</button>
+				)}
+				{push.error && <p className="text-[12px] text-danger">{push.error}</p>}
+			</Card>
 
 			{/* Excel backup */}
 			<Card variant="white" className="space-y-3">

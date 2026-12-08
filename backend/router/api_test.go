@@ -1475,3 +1475,40 @@ func TestFinanceOverviewAndWithdrawalGuard(t *testing.T) {
 	code, _ = a.call("GET", "/finance/overview?month=bad", alice.Token, nil)
 	a.expect("overview bad month", 400, code)
 }
+
+func TestPushSubscriptions(t *testing.T) {
+	a := newAPI(t)
+	alice := a.signup("alice")
+	bob := a.signup("bob")
+	sub := map[string]any{"endpoint": "https://push.example/abc", "keys": map[string]any{"p256dh": "k", "auth": "a"}}
+
+	code, _ := a.call("POST", "/push/subscribe", "", sub)
+	a.expect("subscribe without token", 401, code)
+
+	code, _ = a.call("POST", "/push/subscribe", alice.Token, map[string]any{"endpoint": "x"})
+	a.expect("subscribe without keys", 400, code)
+
+	for i := 0; i < 2; i++ {
+		code, _ = a.call("POST", "/push/subscribe", alice.Token, sub)
+		a.expect("subscribe", 200, code)
+	}
+	var n int64
+	a.db.Model(&models.PushSubscription{}).Where("endpoint = ?", "https://push.example/abc").Count(&n)
+	if n != 1 {
+		t.Errorf("resubscribing must not duplicate rows, got %d", n)
+	}
+
+	// Another user cannot remove Alice's device.
+	a.call("DELETE", "/push/subscribe", bob.Token, map[string]any{"endpoint": "https://push.example/abc"})
+	a.db.Model(&models.PushSubscription{}).Where("user_id = ?", alice.ID).Count(&n)
+	if n != 1 {
+		t.Errorf("bob must not delete alice's subscription, rows=%d", n)
+	}
+
+	code, _ = a.call("DELETE", "/push/subscribe", alice.Token, map[string]any{"endpoint": "https://push.example/abc"})
+	a.expect("unsubscribe", 200, code)
+	a.db.Model(&models.PushSubscription{}).Where("user_id = ?", alice.ID).Count(&n)
+	if n != 0 {
+		t.Errorf("unsubscribe should remove the row, rows=%d", n)
+	}
+}

@@ -3,19 +3,30 @@ import './App.css';
 import BottomNav from './components/common/BottomNav';
 import SyncStatusBanner from './components/common/SyncStatusBanner';
 import './styles/gradient.css';
-import { Outlet } from 'react-router';
+import { Outlet, useNavigate } from 'react-router';
 import ToastContainer from './components/common/ToastContainer';
 import { StatusActionSheet } from './components/ui/StatusActionSheet';
 import { useAuthStore } from './stores/authStore';
 import { useWebSocket } from './hooks/useWebSocket';
 import { syncService } from './services/syncService';
 import { toast } from './stores/toastStore';
+import { listenForPushNavigation, syncSubscription } from './services/pushService';
 import AndroidInstallGuide from './components/common/AndroidInstallGuide';
 import IOSInstallGuide from './components/common/IOSInstallGuide';
 
 function App() {
 	const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 	const { onEvent } = useWebSocket();
+	const navigate = useNavigate();
+
+	// Re-register this device for push on every sign-in (endpoints can change). This
+	// never prompts: it only acts if the user already allowed notifications.
+	useEffect(() => {
+		if (isAuthenticated) syncSubscription().catch((err) => console.warn('[push] sync failed', err));
+	}, [isAuthenticated]);
+
+	// Tapping a notification while the app is open routes inside the app.
+	useEffect(() => listenForPushNavigation(navigate), [navigate]);
 
 	useEffect(() => {
 		syncService.init();

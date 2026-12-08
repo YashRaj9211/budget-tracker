@@ -70,3 +70,16 @@ This project uses `aws-lambda-go-api-proxy`. You don't need to change any code!
 - `gorm.io/gorm`
 - `gorm.io/driver/postgres`
 - `github.com/awslabs/aws-lambda-go-api-proxy`
+
+## Web Push notifications
+
+Friend requests, new split expenses and settlements are pushed to users' devices.
+
+1. Generate keys once: `go run ./cmd/vapid`
+2. Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (a `mailto:` address) in
+   the environment, locally and in the Lambda console. Without them, pushes are skipped
+   silently and `GET /push/vapid-public-key` returns 503.
+3. Apply migration `000011_add_push_subscriptions`.
+
+Pushes are sent from a goroutine after the handler's work is done (2s cap per send), so
+API responses never wait on the push service. A failed push never fails the API call.

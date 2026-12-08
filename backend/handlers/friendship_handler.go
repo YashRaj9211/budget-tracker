@@ -100,6 +100,14 @@ func SendFriendshipRequest(c *gin.Context) {
 				log.Printf("Failed to send friend request email to %s: %v", toEmail, err)
 			}
 		}(targetUser.Email, targetUser.Name, sender.Name, sender.Email)
+
+		go services.NotifyUser(targetUserId, services.PushPayload{
+			Title: "New friend request",
+			Body:  sender.Name + " wants to connect",
+			URL:   "/friends",
+			Tag:   "friend-request-" + sender.ID,
+			Type:  "friend_request",
+		})
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "Friendship request sent successfully"})
@@ -191,6 +199,17 @@ func AcceptFriendship(c *gin.Context) {
 		[]string{currentUserId.(string), targetFriendId},
 		[]byte(`{"event":"FRIEND_REQUEST_ACCEPTED"}`),
 	)
+
+	var accepter models.User
+	if err := database.DB.Where("id = ?", currentUserId.(string)).First(&accepter).Error; err == nil {
+		go services.NotifyUser(targetFriendId, services.PushPayload{
+			Title: "Friend request accepted",
+			Body:  accepter.Name + " accepted your friend request",
+			URL:   "/friends",
+			Tag:   "friend-accepted-" + accepter.ID,
+			Type:  "friend_accepted",
+		})
+	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "Friendship accepted successfully"})
 }

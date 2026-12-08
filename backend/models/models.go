@@ -456,3 +456,19 @@ func (st *SavingsTransaction) BeforeCreate(tx *gorm.DB) error {
 	return nil
 }
 
+
+// PushSubscription is one browser/device registered for Web Push. A user can have many.
+type PushSubscription struct {
+	ID         string     `gorm:"primaryKey;type:varchar(50)" json:"id"`
+	UserID     string     `gorm:"not null;index" json:"userId"`
+	Endpoint   string     `gorm:"not null;uniqueIndex" json:"endpoint"`
+	P256dh     string     `gorm:"not null" json:"-"`
+	Auth       string     `gorm:"not null" json:"-"`
+	UserAgent  string     `json:"userAgent,omitempty"`
+	CreatedAt  time.Time  `gorm:"autoCreateTime" json:"createdAt"`
+	LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+}
+
+func (PushSubscription) TableName() string {
+	return "push_subscriptions"
+}
