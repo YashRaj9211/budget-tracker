@@ -10,7 +10,6 @@ import { syncService } from '../services/syncService';
 import { useWebSocket } from '../hooks/useWebSocket';
 import { todayStr } from '../utils/date';
 import { initDb, getAllTransactions } from '../db';
-import SegmentedTabs from '../components/ui/SegmentedTabs';
 import { X } from 'lucide-react';
 import { formatDisplayDate } from '../utils/date';
 import AnimatedLogo from '../components/common/AnimatedLogo';
@@ -35,8 +34,6 @@ function Home() {
 	const shownGroups = showBudgetOnly ? budgetGroups : dayGroups;
 	const budgetSpent = budgetGroups.reduce((sum, g) => sum + g.expense, 0);
 	const { onEvent } = useWebSocket();
-	
-	const [activeTab, setActiveTab] = useState('budget');
 
 	useEffect(() => {
 		async function init() {
@@ -138,20 +135,9 @@ function Home() {
 		<div className="relative pb-28">
 			<HomePageHeader />
 			
-			<SegmentedTabs 
-				tabs={[
-					{ id: 'budget', label: 'Budget' },
-					{ id: 'finance', label: 'Finance' },
-				]} 
-				activeId={activeTab} 
-				onChange={setActiveTab} 
-				className="mb-4"
-			/>
-			
-			{activeTab === 'budget' && (
-				<>
+			<>
 					{isLoading ? (
-						<div className="my-4 p-6 bg-surface rounded-[24px] animate-pulse h-36 flex flex-col justify-between">
+						<div className="my-4 p-4 sm:p-6 bg-surface rounded-[24px] animate-pulse h-36 flex flex-col justify-between">
 							<div className="flex justify-between items-center">
 								<div className="w-20 h-4 bg-border/40 rounded" />
 								<div className="w-6 h-6 bg-border/40 rounded-full" />
@@ -205,7 +191,7 @@ function Home() {
 								))}
 							</div>
 						) : loadError ? (
-							<div className="p-6 bg-surface rounded-[24px] text-center flex flex-col items-center">
+							<div className="p-4 sm:p-6 bg-surface rounded-[24px] text-center flex flex-col items-center">
 								<AnimatedLogo state="error" size={56} className="mb-2" title="Could not load transactions" />
 								<p className="text-sm text-danger font-medium mb-1">Could not load transactions</p>
 								<p className="text-xs text-text-muted mb-3">{loadError}</p>
@@ -237,9 +223,6 @@ function Home() {
 						)}
 					</div>
 				</>
-			)}
-			
-			{activeTab === 'finance' && null}
 			
 			<AddTransactionForm />
 		</div>

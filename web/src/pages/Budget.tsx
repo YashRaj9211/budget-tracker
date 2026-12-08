@@ -87,7 +87,7 @@ function BudgetSettings() {
 
 			{/* Saved Budgets List */}
 			{allBudgets.length > 0 ? (
-				<Card variant="white" className="p-5 space-y-4">
+				<Card variant="white" className="p-4 sm:p-5 space-y-4">
 					<div className="flex items-center justify-between">
 						<div className="flex items-center gap-2.5">
 							<div className="w-8 h-8 rounded-full bg-surface flex items-center justify-center text-text shrink-0">
@@ -127,7 +127,7 @@ function BudgetSettings() {
 			{/* Categories and Payment Methods Management */}
 			<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 				{/* Categories Card */}
-				<Card variant="white" className="p-5 space-y-4">
+				<Card variant="white" className="p-4 sm:p-5 space-y-4">
 					<div className="flex items-center justify-between">
 						<div>
 							<h2 className="text-[15px] font-medium text-text">Categories</h2>
@@ -163,7 +163,7 @@ function BudgetSettings() {
 				</Card>
 
 				{/* Payment Methods Card */}
-				<Card variant="white" className="p-5 space-y-4">
+				<Card variant="white" className="p-4 sm:p-5 space-y-4">
 					<div className="flex items-center justify-between">
 						<div>
 							<h2 className="text-[15px] font-medium text-text">Payment methods</h2>

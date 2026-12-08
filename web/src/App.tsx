@@ -63,7 +63,7 @@ function App() {
 			<AndroidInstallGuide />
 			<IOSInstallGuide />
 			{isAuthenticated && <SyncStatusBanner />}
-			<main className={`flex-1 w-full ${isAuthenticated ? 'px-4 pt-4 pb-28' : 'p-0 flex flex-col'}`}>
+			<main className={`flex-1 w-full ${isAuthenticated ? 'px-3 sm:px-4 pt-3 sm:pt-4 pb-28' : 'p-0 flex flex-col'}`}>
 				<Outlet />
 			</main>
 			{isAuthenticated && <BottomNav />}
