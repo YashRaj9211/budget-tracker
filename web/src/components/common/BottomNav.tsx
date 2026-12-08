@@ -13,7 +13,7 @@ const NAV_ITEMS = [
 ];
 
 // Shown directly in the bar; everything else lives in the expanded grid.
-const PRIMARY = ['/', '/hub', '/friends'];
+const PRIMARY = ['/', '/hub', '/split'];
 
 // Grid metrics. Panel height is derived from the item count so the blob shape
 // always matches the tiles; beyond MAX_ROWS the grid scrolls inside the panel.

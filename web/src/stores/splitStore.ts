@@ -47,6 +47,7 @@ interface SplitState {
 		isSettlement?: boolean;
 	}) => Promise<void>;
 	removeSplit: (id: string) => Promise<void>;
+	toggleSimplifyDebts: (groupId: string) => Promise<void>;
 
 	// Pure balance computation functions
 	getGroupBalances: (groupId: string) => { memberBalances: MemberBalance[]; debts: Debt[] };
@@ -249,7 +250,7 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 				const created = await groupApi.create({
 					name,
 					description,
-					simplifyDebts: false,
+					simplifyDebts: true,
 					memberIds,
 				});
 
@@ -282,7 +283,7 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 			entityType: 'group',
 			action: 'create',
 			recordId: newGroup.id,
-			payload: { name, description, simplifyDebts: false, memberIds },
+			payload: { name, description, simplifyDebts: true, memberIds },
 		});
 		set((state) => ({ groups: [newGroup, ...state.groups] }));
 	},
@@ -503,6 +504,34 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 		set((state) => ({ splits: [localSplit, ...state.splits] }));
 	},
 
+	toggleSimplifyDebts: async (groupId) => {
+		const group = get().groups.find((g) => g.id === groupId);
+		if (!group) return;
+		const previous = group.simplifyDebts ?? true;
+		const next = !previous;
+
+		const apply = async (value: boolean) => {
+			const updated = { ...group, simplifyDebts: value };
+			set((state) => ({ groups: state.groups.map((g) => (g.id === groupId ? updated : g)) }));
+			await saveGroup(updated);
+		};
+
+		await apply(next);
+
+		const auth = useAuthStore.getState();
+		const isOnServer = group.syncStatus !== 'pending' && !!(group.serverId || group.id);
+		if (auth.isAuthenticated && isOnServer) {
+			try {
+				// The server endpoint flips the flag, so only call it when we really changed it
+				await groupApi.toggleSimplifyDebts(group.serverId || group.id);
+			} catch (err) {
+				console.warn('Failed to toggle debt simplification on server:', err);
+				await apply(previous);
+				throw err;
+			}
+		}
+	},
+
 	removeSplit: async (id) => {
 		const auth = useAuthStore.getState();
 		const split = get().splits.find((s) => s.id === id);
@@ -590,7 +619,7 @@ const groupSplits = splits.filter((s) => s.groupId === groupId);
 			});
 			idToName = map;
 		}
-		return calculateGroupBalances(group.members, groupSplits, idToName);
+		return calculateGroupBalances(group.members, groupSplits, idToName, group.simplifyDebts ?? true);
 	},
 
 	getGroupUserBalance: (groupId: string) => {

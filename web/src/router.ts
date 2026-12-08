@@ -57,12 +57,20 @@ const router = createBrowserRouter([
 						Component: Split,
 					},
 					{
+						path: "/split/expense/:id",
+						lazy: async () => ({ Component: (await import("./pages/SplitExpenseDetail")).default }),
+					},
+					{
 						path: "/friends",
 						Component: Friends,
 					},
 					{
 						path: "/money",
 						lazy: async () => ({ Component: (await import("./pages/HubDashboard")).default }),
+					},
+					{
+						path: "/transaction/:id",
+						lazy: async () => ({ Component: (await import("./pages/TransactionDetails")).default }),
 					},
 					{
 						path: "/profile",

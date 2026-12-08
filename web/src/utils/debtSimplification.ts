@@ -25,15 +25,20 @@ export function toRupees(paise: number): number {
  * the same display name never get mixed up. Without IDs (guest/local mode) the name is the key.
  *
  * @param idToName optional map of userId -> display name for every group member
+ * @param simplify true (default): minimise the number of payments across the whole group.
+ *   false: keep debts between the same two people only (A owes B, nets out B owes A), so
+ *   nobody is asked to pay someone they never shared an expense with.
  */
 export function calculateGroupBalances(
 	members: string[],
 	splits: SplitExpense[],
-	idToName?: Record<string, string>
+	idToName?: Record<string, string>,
+	simplify: boolean = true
 ): { memberBalances: MemberBalance[]; debts: Debt[] } {
 	const balancesInPaise: Record<string, number> = {};
 	const names: Record<string, string> = {}; // key -> display name
 	const ids: Record<string, string | undefined> = {}; // key -> user id
+	const owedPaise: Record<string, Record<string, number>> = {}; // debtor key -> creditor key -> paise
 
 	const register = (key: string, name: string, id?: string) => {
 		if (!(key in balancesInPaise)) balancesInPaise[key] = 0;
@@ -71,6 +76,10 @@ export function calculateGroupBalances(
 			const share = baseShare + (remainder > 0 ? 1 : 0);
 			if (remainder > 0) remainder--;
 			balancesInPaise[key] -= share;
+			if (key !== payerKey) {
+				owedPaise[key] = owedPaise[key] || {};
+				owedPaise[key][payerKey] = (owedPaise[key][payerKey] || 0) + share;
+			}
 		});
 	});
 
@@ -79,6 +88,26 @@ export function calculateGroupBalances(
 		memberId: ids[key],
 		netAmount: toRupees(netPaise),
 	}));
+
+	if (!simplify) {
+		const pairDebts: Debt[] = [];
+		const keys = Object.keys(balancesInPaise);
+		keys.forEach((a, i) => {
+			keys.slice(i + 1).forEach((b) => {
+				const net = (owedPaise[a]?.[b] || 0) - (owedPaise[b]?.[a] || 0);
+				if (net === 0) return;
+				const [from, to] = net > 0 ? [a, b] : [b, a];
+				pairDebts.push({
+					from: names[from],
+					fromId: ids[from],
+					to: names[to],
+					toId: ids[to],
+					amount: toRupees(Math.abs(net)),
+				});
+			});
+		});
+		return { memberBalances, debts: pairDebts };
+	}
 
 	interface AccountPaise {
 		member: string;

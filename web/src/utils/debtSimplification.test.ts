@@ -77,3 +77,31 @@ describe('calculateGroupBalances', () => {
 		expect(debts).toEqual([{ from: 'You', fromId: undefined, to: 'A', toId: undefined, amount: 20 }]);
 	});
 });
+
+describe('calculateGroupBalances with simplify off', () => {
+	// A paid 30 for A,B ; B paid 30 for B,C -> B owes A 15, C owes B 15
+	const splits: SplitExpense[] = [
+		{ ...base, id: '1', title: 'x', amount: 30, paidBy: 'A', splitAmong: ['A', 'B'] },
+		{ ...base, id: '2', title: 'y', amount: 30, paidBy: 'B', splitAmong: ['B', 'C'] },
+	];
+
+	it('keeps debts between the people who shared each expense', () => {
+		const { debts } = calculateGroupBalances(['A', 'B', 'C'], splits, undefined, false);
+		expect(debts.map((d) => `${d.from}>${d.to}:${d.amount}`).sort()).toEqual(['B>A:15', 'C>B:15']);
+	});
+
+	it('simplifying cuts out the middle person', () => {
+		const { debts } = calculateGroupBalances(['A', 'B', 'C'], splits, undefined, true);
+		expect(debts.map((d) => `${d.from}>${d.to}:${d.amount}`)).toEqual(['C>A:15']);
+	});
+
+	it('nets opposite debts between the same two people', () => {
+		const more: SplitExpense[] = [
+			{ ...base, id: '1', title: 'x', amount: 40, paidBy: 'A', splitAmong: ['A', 'B'] },
+			{ ...base, id: '2', title: 'y', amount: 10, paidBy: 'B', splitAmong: ['A', 'B'] },
+		];
+		const { debts } = calculateGroupBalances(['A', 'B'], more, undefined, false);
+		expect(debts).toHaveLength(1);
+		expect(debts[0]).toMatchObject({ from: 'B', to: 'A', amount: 15 });
+	});
+});

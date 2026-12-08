@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import {
 	ArrowLeft,
 	Plus,
@@ -8,7 +9,7 @@ import {
 	ArrowRight,
 	Receipt,
 	CheckCircle2,
-	X,
+	ChevronRight,
 } from 'lucide-react';
 import { useSplitStore } from '../../stores/splitStore';
 import { statusSheet } from '../../stores/statusSheetStore';
@@ -30,7 +31,7 @@ interface GroupExpenseItemProps {
 }
 
 function GroupExpenseItem({ split, onDelete }: GroupExpenseItemProps) {
-	const [showActions, setShowActions] = useState(false);
+	const navigate = useNavigate();
 
 	const totalPaise = Math.round(split.amount * 100);
 	const count = split.splitAmong?.length || 1;
@@ -43,9 +44,7 @@ function GroupExpenseItem({ split, onDelete }: GroupExpenseItemProps) {
 		isSplit: true,
 	});
 
-	const handleCardClick = () => {
-		setShowActions((prev) => !prev);
-	};
+	const handleCardClick = () => navigate(`/split/expense/${split.id}`);
 
 	return (
 		<div
@@ -87,21 +86,11 @@ function GroupExpenseItem({ split, onDelete }: GroupExpenseItemProps) {
 				</div>
 			</div>
 
-			{/* Inline Action Swap */}
-			<div className="relative flex items-center justify-end shrink-0 min-w-[80px] h-9">
-				{/* Breakdown/Price */}
-				<div
-					className={`text-right transition-all duration-200 ease-out ${
-						showActions
-							? 'opacity-0 scale-90 pointer-events-none'
-							: 'opacity-100 scale-100'
-					}`}
-				>
+			<div className="flex items-center gap-2 shrink-0">
+				<div className="text-right">
 					{!split.splitAmong || split.splitAmong.length === 0 ? (
 						isUserPayer ? (
-							<span className="text-xs font-medium text-text block">
-								You paid ₹{split.amount.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-							</span>
+							<span className="text-xs font-medium text-text block">You paid ₹{split.amount.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
 						) : (
 							<span className="text-xs text-text-muted block">No split</span>
 						)
@@ -117,43 +106,19 @@ function GroupExpenseItem({ split, onDelete }: GroupExpenseItemProps) {
 						<span className="text-xs text-text-muted block">Not involved</span>
 					)}
 				</div>
-
-				{/* Inline Action Swap Buttons */}
-				<div
-					className={`absolute right-0 flex items-center gap-1.5 transition-all duration-200 ease-out ${
-						showActions
-							? 'opacity-100 scale-100 pointer-events-auto'
-							: 'opacity-0 scale-90 pointer-events-none'
-					}`}
-					onClick={(e) => e.stopPropagation()}
+				<button
+					type="button"
+					onClick={(e) => {
+						e.stopPropagation();
+						onDelete(split);
+					}}
+					className="w-7 h-7 rounded-full flex items-center justify-center bg-card text-text-muted hover:text-danger hover:bg-danger-soft transition-colors cursor-pointer"
+					title="Delete split expense"
+					aria-label="Delete split expense"
 				>
-					<button
-						type="button"
-						onClick={(e) => {
-							e.stopPropagation();
-							onDelete(split);
-						}}
-						className="w-7 h-7 rounded-full flex items-center justify-center bg-card text-danger hover:bg-danger-soft transition-colors cursor-pointer shadow-2xs border border-danger/30"
-						title="Delete split expense"
-						aria-label="Delete split expense"
-					>
-						<Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-					</button>
-
-					{/* Explicit Escape Hatch: Close (X) button */}
-					<button
-						type="button"
-						onClick={(e) => {
-							e.stopPropagation();
-							setShowActions(false);
-						}}
-						className="w-7 h-7 rounded-full flex items-center justify-center bg-card text-text-muted hover:text-text hover:bg-surface transition-colors cursor-pointer shadow-2xs border border-border/40"
-						title="Close actions"
-						aria-label="Close actions"
-					>
-						<X className="w-3.5 h-3.5" strokeWidth={2} />
-					</button>
-				</div>
+					<Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+				</button>
+				<ChevronRight className="w-4 h-4 text-text-muted" strokeWidth={1.5} />
 			</div>
 		</div>
 	);
@@ -167,16 +132,31 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 	const setAddSplitOpen = useSplitStore((s) => s.setAddSplitOpen);
 	const setSettleUpOpen = useSplitStore((s) => s.setSettleUpOpen);
 	const getGroupBalances = useSplitStore((s) => s.getGroupBalances);
+	const toggleSimplifyDebts = useSplitStore((s) => s.toggleSimplifyDebts);
 
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [splitToDelete, setSplitToDelete] = useState<SplitExpense | null>(null);
 	const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
+	const [isToggling, setIsToggling] = useState(false);
 
 	const group = groups.find((g) => g.id === groupId);
 	if (!group) return null;
 
 	const groupSplits = splits.filter((s) => s.groupId === groupId);
 	const { memberBalances, debts } = getGroupBalances(groupId);
+
+	const simplifyOn = group.simplifyDebts ?? true;
+	const handleToggleSimplify = async () => {
+		if (isToggling) return;
+		setIsToggling(true);
+		try {
+			await toggleSimplifyDebts(groupId);
+		} catch {
+			statusSheet.showError({ title: 'Could not update', message: 'Check your connection and try again' });
+		} finally {
+			setIsToggling(false);
+		}
+	};
 
 	const handleDeleteGroup = async () => {
 		await removeGroup(groupId);
@@ -283,6 +263,34 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 				<h3 className="font-medium text-[14px] text-text mb-3 flex items-center gap-2">
 					<UserCheck className="w-4 h-4 text-text-muted" strokeWidth={1.5} /> Member Balances & Settlement
 				</h3>
+
+				<div className="flex items-center justify-between gap-3 p-3 mb-3 rounded-[16px] bg-surface">
+					<div className="min-w-0">
+						<p className="text-[13px] font-medium text-text">Simplify debts</p>
+						<p className="text-[11px] text-text-muted mt-0.5">
+							{simplifyOn
+								? 'Fewest payments across the whole group'
+								: 'Each person settles only with who they shared expenses with'}
+						</p>
+					</div>
+					<button
+						type="button"
+						role="switch"
+						aria-checked={simplifyOn}
+						aria-label="Simplify debts"
+						disabled={isToggling}
+						onClick={handleToggleSimplify}
+						className={`relative w-11 h-6 rounded-full shrink-0 transition-colors cursor-pointer disabled:opacity-50 ${
+							simplifyOn ? 'bg-mint-deep' : 'bg-border'
+						}`}
+					>
+						<span
+							className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+								simplifyOn ? 'translate-x-5' : ''
+							}`}
+						/>
+					</button>
+				</div>
 
 				{debts.length === 0 ? (
 					<div className="flex items-center gap-2 p-3.5 rounded-[16px] bg-mint/30 text-mint-deep text-[13px] font-medium">
