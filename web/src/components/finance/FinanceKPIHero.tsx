@@ -49,7 +49,7 @@ export default function FinanceKPIHero({
 	return (
 		<div className="space-y-3">
 			{/* 1. Total savings Card (Dark Bento Card) */}
-			<div className="bg-ink rounded-[28px] p-5 text-white shadow-sm flex flex-col justify-between">
+			<div className="bg-ink rounded-[28px] p-4 sm:p-5 text-white shadow-sm flex flex-col justify-between">
 				<div className="flex items-center justify-between">
 					<span className="text-[13px] font-normal text-white/70">Total savings</span>
 					{onOpenAccounts && (
@@ -83,7 +83,7 @@ export default function FinanceKPIHero({
 			</div>
 
 			{/* 2. Month cashflow left Card (Mint Bento Card with Hatch Bar) */}
-			<div className="bg-mint rounded-[28px] p-5 text-text shadow-sm flex flex-col justify-between relative overflow-hidden">
+			<div className="bg-mint rounded-[28px] p-4 sm:p-5 text-text shadow-sm flex flex-col justify-between relative overflow-hidden">
 				<div className="flex items-center justify-between">
 					<span className="text-[13px] font-medium text-text/75">Month cashflow left</span>
 					<span className="bg-ink text-white px-3 py-1 rounded-full text-[11px] font-bold tracking-wide">
@@ -125,7 +125,7 @@ export default function FinanceKPIHero({
 				</div>
 
 				{/* Spent Card (Pure White) */}
-				<div className="bg-white rounded-[28px] p-4 text-text shadow-sm flex flex-col justify-between min-h-[148px]">
+				<div className="bg-card rounded-[28px] p-4 text-text shadow-sm flex flex-col justify-between min-h-[148px]">
 					<div className="flex items-center justify-between">
 						<span className="text-[13px] font-medium text-text/70">Spent</span>
 						{spendDiff !== null && (
@@ -152,9 +152,9 @@ export default function FinanceKPIHero({
 
 			{/* 4. Budget overspend Banner Card */}
 			{overspendTotal > 0 && (
-				<div className="bg-white rounded-[24px] p-3.5 px-4 flex items-center gap-3.5 shadow-sm">
+				<div className="bg-card rounded-[24px] p-3.5 px-4 flex items-center gap-3.5 shadow-sm">
 					{/* Striped hatch block */}
-					<div className="w-5 h-8 rounded-md hatched shrink-0 border border-black/10" />
+					<div className="w-5 h-8 rounded-md hatched shrink-0 border border-fg/10" />
 
 					<div className="min-w-0 flex-1">
 						<div className="text-[13px] font-bold text-text">

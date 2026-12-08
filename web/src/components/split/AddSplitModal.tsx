@@ -11,7 +11,7 @@ import { toast } from '../../stores/toastStore';
 import { getCategoryVisual } from '../../utils/indianCategoryIcons';
 
 const inputStyle =
-	'w-full bg-surface rounded-full h-11 px-4 text-sm font-normal text-text focus:outline-none focus:ring-2 focus:ring-ink/20';
+	'w-full bg-surface rounded-full h-11 px-4 text-sm font-normal text-text focus:outline-none focus:ring-2 focus:ring-fg/20';
 
 /** "Add split expense" on the Split screen: 2-step flow with details then splits. */
 export default function AddSplitModal() {

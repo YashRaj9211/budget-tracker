@@ -25,7 +25,7 @@ export default function SyncStatusBanner() {
 	if (!isAuthenticated) return null;
 
 	const baseClasses =
-		'pointer-events-auto rounded-full px-4 py-1.5 flex items-center justify-center gap-2 text-xs font-medium shadow-md backdrop-blur-md border border-ink/5 select-none';
+		'pointer-events-auto rounded-full px-4 py-1.5 flex items-center justify-center gap-2 text-xs font-medium shadow-md backdrop-blur-md border border-fg/5 select-none';
 
 	let bannerContent: ReactNode = null;
 	let bannerKey: string | null = null;
@@ -34,7 +34,7 @@ export default function SyncStatusBanner() {
 	if (!isOnline) {
 		bannerKey = 'offline';
 		bannerContent = (
-			<div role="status" className={`${baseClasses} bg-surface/95 text-text-muted border-ink/10`}>
+			<div role="status" className={`${baseClasses} bg-surface/95 text-text-muted border-fg/10`}>
 				<WifiOff className="w-3.5 h-3.5 text-text-muted shrink-0" strokeWidth={1.5} />
 				<span>Offline mode</span>
 				{pendingCount > 0 && (
@@ -69,13 +69,13 @@ export default function SyncStatusBanner() {
 	else if (lastError && pendingCount > 0) {
 		bannerKey = 'error';
 		bannerContent = (
-			<div role="status" className={`${baseClasses} bg-surface/95 text-text-muted border-ink/10`}>
+			<div role="status" className={`${baseClasses} bg-surface/95 text-text-muted border-fg/10`}>
 				<AlertCircle className="w-3.5 h-3.5 text-danger shrink-0" strokeWidth={1.5} />
 				<span>{pendingCount} unsynced change{pendingCount > 1 ? 's' : ''}</span>
 				<button
 					type="button"
 					onClick={() => syncService.syncAll({ force: true })}
-					className="text-ink font-semibold underline underline-offset-2 ml-1 cursor-pointer hover:opacity-80 active:scale-95 transition"
+					className="text-fg font-semibold underline underline-offset-2 ml-1 cursor-pointer hover:opacity-80 active:scale-95 transition"
 				>
 					Retry
 				</button>

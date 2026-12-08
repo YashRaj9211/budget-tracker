@@ -36,10 +36,10 @@ export const StatusActionSheet: React.FC = () => {
 			<div
 				role="dialog"
 				aria-modal="true"
-				className="relative z-10 w-full max-w-md bg-card rounded-t-[32px] sm:rounded-[32px] shadow-2xl px-6 pt-3 pb-8 flex flex-col items-center text-center animate-in slide-in-from-bottom duration-300"
+				className="relative z-10 w-full max-w-md bg-card rounded-t-[32px] sm:rounded-[32px] shadow-2xl px-4 sm:px-6 pt-3 pb-8 flex flex-col items-center text-center animate-in slide-in-from-bottom duration-300"
 			>
 				{/* Pull Bar / Drag Handle */}
-				<div className="w-10 h-1 bg-surface-muted bg-black/15 rounded-full mx-auto mb-6 shrink-0" />
+				<div className="w-10 h-1 bg-surface-muted bg-fg/15 rounded-full mx-auto mb-6 shrink-0" />
 
 				{/* State Visuals */}
 				{state === 'processing' && (

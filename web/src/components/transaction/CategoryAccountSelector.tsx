@@ -194,7 +194,7 @@ export const CategoryAccountSelector: React.FC<CategoryAccountSelectorProps> = (
 					<button
 						type="button"
 						onClick={() => setShowAddAccount(!showAddAccount)}
-						className="text-[11px] font-medium text-ink hover:underline cursor-pointer flex items-center gap-1"
+						className="text-[11px] font-medium text-fg hover:underline cursor-pointer flex items-center gap-1"
 					>
 						<Plus size={12} strokeWidth={2} />
 						<span>{showAddAccount ? 'Cancel' : 'Add method'}</span>
@@ -214,7 +214,7 @@ export const CategoryAccountSelector: React.FC<CategoryAccountSelectorProps> = (
 								}
 							}}
 							placeholder="e.g. Paytm, SBI, Amazon Pay..."
-							className="flex-1 bg-surface rounded-full px-3.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-ink/20"
+							className="flex-1 bg-surface rounded-full px-3.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-fg/20"
 							autoFocus
 						/>
 						<button
@@ -254,7 +254,7 @@ export const CategoryAccountSelector: React.FC<CategoryAccountSelectorProps> = (
 					<button
 						type="button"
 						onClick={() => setShowAddCategory(!showAddCategory)}
-						className="text-[11px] font-medium text-ink hover:underline cursor-pointer flex items-center gap-1"
+						className="text-[11px] font-medium text-fg hover:underline cursor-pointer flex items-center gap-1"
 					>
 						<Plus size={12} strokeWidth={2} />
 						<span>{showAddCategory ? 'Cancel' : 'Add category'}</span>
@@ -274,7 +274,7 @@ export const CategoryAccountSelector: React.FC<CategoryAccountSelectorProps> = (
 								}
 							}}
 							placeholder="e.g. Groceries, Gym, OTT..."
-							className="flex-1 bg-surface rounded-full px-3.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-ink/20"
+							className="flex-1 bg-surface rounded-full px-3.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-fg/20"
 							autoFocus
 						/>
 						<button

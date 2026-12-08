@@ -9,7 +9,7 @@ export interface ProgressBarProps {
 export function ProgressBar({ progress, splitProgress = 0, variant = 'ink', className = '' }: ProgressBarProps) {
 	const isInkCard = variant === 'ink';
 	const trackClass = isInkCard ? 'hatched-ink' : 'hatched';
-	const outlineClass = isInkCard ? '' : 'border border-ink';
+	const outlineClass = isInkCard ? '' : 'border border-fg';
 	const fillClass = isInkCard ? 'bg-mint' : 'bg-ink';
 	const splitClass = 'bg-lavender';
 

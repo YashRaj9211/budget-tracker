@@ -125,7 +125,7 @@ export const BudgetForm: React.FC<BudgetFormProps> = ({ onSave }) => {
 	};
 
 	return (
-		<Card variant="white" className="p-5">
+		<Card variant="white" className="p-4 sm:p-5">
 			<form onSubmit={handleFormSubmit}>
 				{/* Header */}
 				<div className="flex items-center gap-3 mb-5">
@@ -177,7 +177,7 @@ export const BudgetForm: React.FC<BudgetFormProps> = ({ onSave }) => {
 								type="date"
 								value={startDate}
 								onChange={(e) => setStartDate(e.target.value)}
-								className="w-full bg-surface rounded-full h-11 px-4 text-sm font-medium text-text focus:outline-none focus:ring-2 focus:ring-ink/20 cursor-pointer"
+								className="w-full bg-surface rounded-full h-11 px-4 text-sm font-medium text-text focus:outline-none focus:ring-2 focus:ring-fg/20 cursor-pointer"
 								required
 							/>
 						</div>
@@ -194,7 +194,7 @@ export const BudgetForm: React.FC<BudgetFormProps> = ({ onSave }) => {
 								value={endDate}
 								min={startDate}
 								onChange={(e) => setEndDate(e.target.value)}
-								className="w-full bg-surface rounded-full h-11 px-4 text-sm font-medium text-text focus:outline-none focus:ring-2 focus:ring-ink/20 cursor-pointer"
+								className="w-full bg-surface rounded-full h-11 px-4 text-sm font-medium text-text focus:outline-none focus:ring-2 focus:ring-fg/20 cursor-pointer"
 								required
 							/>
 						</div>
@@ -215,7 +215,7 @@ export const BudgetForm: React.FC<BudgetFormProps> = ({ onSave }) => {
 								type="number"
 								value={totalLimit}
 								onChange={(e) => setTotalLimit(e.target.value)}
-								className="w-full bg-surface rounded-full h-11 pl-8 pr-4 text-sm font-medium text-text focus:outline-none focus:ring-2 focus:ring-ink/20"
+								className="w-full bg-surface rounded-full h-11 pl-8 pr-4 text-sm font-medium text-text focus:outline-none focus:ring-2 focus:ring-fg/20"
 								placeholder="0.00"
 								min="1"
 								required

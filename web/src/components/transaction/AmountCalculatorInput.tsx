@@ -12,7 +12,7 @@ interface AmountCalculatorInputProps {
 const ACCENT_TEXT: Record<NonNullable<AmountCalculatorInputProps['accent']>, string> = {
 	danger: 'text-danger',
 	success: 'text-mint-deep',
-	ink: 'text-ink',
+	ink: 'text-fg',
 };
 
 export const AmountCalculatorInput: React.FC<AmountCalculatorInputProps> = ({
@@ -26,7 +26,7 @@ export const AmountCalculatorInput: React.FC<AmountCalculatorInputProps> = ({
 
 	return (
 		<div
-			className="bg-surface rounded-[24px] px-4 pt-3 pb-4 text-center cursor-text focus-within:ring-2 focus-within:ring-ink/20 transition-all"
+			className="bg-surface rounded-[24px] px-4 pt-3 pb-4 text-center cursor-text focus-within:ring-2 focus-within:ring-fg/20 transition-all"
 			onClick={() => inputRef.current?.focus()}
 		>
 			<label

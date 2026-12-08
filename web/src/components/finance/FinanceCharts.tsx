@@ -139,7 +139,7 @@ export function BudgetedVsExcludedBento({
 	const excludedPct = total > 0 ? 100 - budgetedPct : 0;
 
 	return (
-		<div className="bg-white rounded-[28px] p-5 text-text shadow-sm">
+		<div className="bg-card rounded-[28px] p-5 text-text shadow-sm">
 			<div>
 				<h2 className="text-[16px] font-bold text-text tracking-tight">Budgeted vs excluded</h2>
 				<p className="text-[12px] font-normal text-text-muted mt-0.5 mb-4">

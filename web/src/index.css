@@ -41,6 +41,9 @@ button {
 	--color-card: #FFFFFF;
 	--color-ink: #1E1E1E;
 	--color-ink-soft: #2A2A2A;
+	/* Foreground for borders/rings/text drawn on surfaces (flips in dark mode).
+	   `ink` stays dark in both themes: use it for dark fills and for text on mint/lavender. */
+	--color-fg: #1E1E1E;
 
 	/* Accents */
 	--color-mint: #A8F5A2;
@@ -96,6 +99,32 @@ button {
 	--shadow-pastel-yellow: 4px 4px 0px 0px var(--color-pastel-yellow);
 	--shadow-pastel-green: 4px 4px 0px 0px var(--color-pastel-green);
 	--shadow-pastel-red: 4px 4px 0px 0px var(--color-pastel-red);
+}
+
+/* Dark theme: overrides the semantic tokens when <html class="dark"> */
+.dark {
+	--color-canvas: #0F120F;
+	--color-surface: #181C18;
+	--color-card: #212621;
+	--color-ink: #0A0C0A;
+	--color-ink-soft: #151915;
+	--color-fg: #ECEFEA;
+
+	--color-mint: #A8F5A2;
+	--color-mint-deep: #6FD875;
+	--color-lavender: #AFA0F8;
+	--color-lavender-deep: #A596F5;
+
+	--color-text: #ECEFEA;
+	--color-text-muted: #9AA096;
+	--color-text-on-ink: #FFFFFF;
+	--color-text-on-ink-muted: #9A9F98;
+
+	--color-danger: #FF6B6B;
+	--color-danger-soft: #3A1E1E;
+	--color-warning-soft: #3A3314;
+
+	--hatch: repeating-linear-gradient(135deg, rgba(255,255,255,.28) 0 1px, transparent 1px 5px);
 }
 
 /* Custom Scrollbars */
@@ -180,4 +209,10 @@ button {
 
 .scrollbar-width-none{
 	scrollbar-width: none;
+}
+/* Pastel accent surfaces stay light in dark mode, so text on them keeps light-theme contrast */
+.dark :is([class~="bg-mint"], [class~="bg-lavender"], [class~="bg-pastel-pink"], [class~="bg-pastel-blue"], [class~="bg-pastel-purple"], [class~="bg-pastel-yellow"], [class~="bg-pastel-green"]) {
+	--color-text: #1C1C1C;
+	--color-text-muted: #4E544C;
+	--color-fg: #1E1E1E;
 }

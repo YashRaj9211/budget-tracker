@@ -49,7 +49,7 @@ function ToastCard({ item }: { item: ToastItem }) {
 			animate={{ opacity: 1, y: 0, scale: 1 }}
 			exit={{ opacity: 0, y: -12, scale: 0.92, transition: { duration: 0.15 } }}
 			transition={{ type: 'spring', stiffness: 500, damping: 32 }}
-			className="pointer-events-auto w-full bg-card rounded-[22px] p-3.5 shadow-xl border border-ink/5 flex flex-col gap-1 relative overflow-hidden"
+			className="pointer-events-auto w-full bg-card rounded-[22px] p-3.5 shadow-xl border border-fg/5 flex flex-col gap-1 relative overflow-hidden"
 			role="alert"
 		>
 			<div className="flex items-start gap-3">

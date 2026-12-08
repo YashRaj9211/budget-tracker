@@ -9,7 +9,7 @@ import {
 	ArrowRight,
 	Receipt,
 	CheckCircle2,
-	ChevronRight,
+	Info,
 } from 'lucide-react';
 import { useSplitStore } from '../../stores/splitStore';
 import { statusSheet } from '../../stores/statusSheetStore';
@@ -40,6 +40,9 @@ function formatDate(date: string): string {
 
 function GroupExpenseItem({ split, onDelete }: GroupExpenseItemProps) {
 	const navigate = useNavigate();
+	// Tapping the card swaps the amount for action buttons (same as home transactions).
+	const [showActions, setShowActions] = useState(false);
+
 	const inr = (n: number) =>
 		`₹${n.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
@@ -83,16 +86,16 @@ function GroupExpenseItem({ split, onDelete }: GroupExpenseItemProps) {
 		caption = 'not involved';
 	}
 
-	const splitLine =
-		people.length === 0
-			? 'Not split with anyone'
-			: split.isSettlement
-				? `Paid to ${people.join(', ')}`
-				: `Split between ${people.join(', ')}`;
+	// const splitLine =
+	// 	people.length === 0
+	// 		? 'Not split with anyone'
+	// 		: split.isSettlement
+	// 			? `Paid to ${people.join(', ')}`
+	// 			: `Split between ${people.join(', ')}`;
 
 	return (
 		<div
-			onClick={() => navigate(`/split/expense/${split.id}`)}
+			onClick={() => setShowActions((v) => !v)}
 			className={`p-3.5 rounded-[16px] cursor-pointer select-none transition-colors ${
 				split.isSettlement ? 'bg-mint/20 hover:bg-mint/30' : 'bg-surface hover:bg-surface/80'
 			}`}
@@ -114,34 +117,58 @@ function GroupExpenseItem({ split, onDelete }: GroupExpenseItemProps) {
 					<p className="text-[12px] text-text-muted mt-0.5">
 						<span className="text-text font-medium">{split.paidBy}</span> paid {inr(split.amount)}
 					</p>
-					<p className="text-[12px] text-text-muted line-clamp-2">{splitLine}</p>
+					{/* <p className="text-[12px] text-text-muted line-clamp-2">{splitLine}</p> */}
 				</div>
 
-				<div className="text-right shrink-0 pl-1">
-					<span className="block text-[11px] text-text-muted leading-tight">{caption}</span>
-					{amountText && (
-						<span className={`block text-[15px] font-semibold leading-tight mt-0.5 ${tone}`}>{amountText}</span>
-					)}
+				<div className="relative flex items-center justify-end min-h-8 min-w-[70px] shrink-0 pl-1">
+					<div
+						className={`text-right transition-all duration-200 ease-out ${
+							showActions ? 'opacity-0 scale-90 pointer-events-none' : 'opacity-100 scale-100'
+						}`}
+					>
+						<span className="block text-[11px] text-text-muted leading-tight">{caption}</span>
+						{amountText && (
+							<span className={`block text-[15px] font-semibold leading-tight mt-0.5 ${tone}`}>{amountText}</span>
+						)}
+					</div>
+
+					<div
+						className={`absolute right-0 flex items-center gap-1.5 transition-all duration-200 ease-out ${
+							showActions ? 'opacity-100 scale-100 pointer-events-auto' : 'opacity-0 scale-90 pointer-events-none'
+						}`}
+						onClick={(e) => e.stopPropagation()}
+					>
+						<button
+							type="button"
+							onClick={(e) => {
+								e.stopPropagation();
+								setShowActions(false);
+								onDelete(split);
+							}}
+							className="w-7 h-7 rounded-full flex items-center justify-center bg-card text-danger hover:bg-danger-soft transition-colors cursor-pointer shadow-2xs border border-danger/30"
+							title="Delete split expense"
+							aria-label="Delete split expense"
+						>
+							<Trash2 size={13} strokeWidth={1.5} />
+						</button>
+						<button
+							type="button"
+							onClick={(e) => {
+								e.stopPropagation();
+								navigate(`/split/expense/${split.id}`);
+							}}
+							className="w-7 h-7 rounded-full flex items-center justify-center bg-card text-text-muted hover:text-text hover:bg-surface transition-colors cursor-pointer shadow-2xs border border-border/40"
+							title="View details"
+							aria-label="View details"
+						>
+							<Info size={13} strokeWidth={1.75} />
+						</button>
+					</div>
 				</div>
 			</div>
 
-			<div className="flex items-center justify-between mt-2.5 pt-2.5 border-t border-black/5">
+			<div className="mt-2.5 pt-2.5 border-t border-fg/5">
 				<span className="text-[11px] text-text-muted">{formatDate(split.date)}</span>
-				<div className="flex items-center gap-1.5">
-					<button
-						type="button"
-						onClick={(e) => {
-							e.stopPropagation();
-							onDelete(split);
-						}}
-						className="w-7 h-7 rounded-full flex items-center justify-center bg-card text-text-muted hover:text-danger hover:bg-danger-soft transition-colors cursor-pointer"
-						title="Delete split expense"
-						aria-label="Delete split expense"
-					>
-						<Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-					</button>
-					<ChevronRight className="w-4 h-4 text-text-muted" strokeWidth={1.5} />
-				</div>
 			</div>
 		</div>
 	);
@@ -164,6 +191,7 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 	const [splitToDelete, setSplitToDelete] = useState<SplitExpense | null>(null);
 	const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
 	const [isToggling, setIsToggling] = useState(false);
+	const [showSimplifyInfo, setShowSimplifyInfo] = useState(false);
 
 	const group = groups.find((g) => g.id === groupId);
 	if (!group) return null;
@@ -285,20 +313,54 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 			</div>
 
 			{/* Summary / Who Owes Whom Section */}
-			<Card variant="white" className="p-5">
+			<Card variant="white" className="p-4 sm:p-5">
 				<h3 className="font-medium text-[14px] text-text mb-3 flex items-center gap-2">
 					<UserCheck className="w-4 h-4 text-text-muted" strokeWidth={1.5} /> Member Balances & Settlement
 				</h3>
 
-				<div className="flex items-center justify-between gap-3 p-3 mb-3 rounded-[16px] bg-surface">
-					<div className="min-w-0">
-						<p className="text-[13px] font-medium text-text">Simplify debts</p>
-						<p className="text-[11px] text-text-muted mt-0.5">
-							{simplifyOn
-								? 'Fewest payments across the whole group'
-								: 'Each person settles only with who they shared expenses with'}
-						</p>
+				<div className="relative flex items-center justify-between gap-3 px-3 py-2.5 mb-3 rounded-[16px] bg-surface">
+					<div className="flex items-center gap-1.5 min-w-0">
+						<span className="text-[13px] font-medium text-text">Simplify debts</span>
+						<button
+							type="button"
+							onClick={() => setShowSimplifyInfo((v) => !v)}
+							aria-label="What does simplify debts mean?"
+							aria-expanded={showSimplifyInfo}
+							className="w-6 h-6 rounded-full flex items-center justify-center text-text-muted hover:text-text hover:bg-card transition-colors cursor-pointer"
+						>
+							<Info className="w-4 h-4" strokeWidth={1.5} />
+						</button>
 					</div>
+
+					{showSimplifyInfo && (
+						<>
+							{/* Invisible backdrop: tap anywhere outside to dismiss */}
+							<button
+								type="button"
+								aria-label="Close"
+								tabIndex={-1}
+								onClick={() => setShowSimplifyInfo(false)}
+								className="fixed inset-0 z-40 cursor-default"
+							/>
+							<div
+								role="dialog"
+								className="absolute left-0 right-0 top-full mt-2 z-50 p-3.5 rounded-[16px] bg-card border border-border/50 shadow-xl text-left animate-in fade-in zoom-in-95 duration-150"
+							>
+								<p className="text-[13px] font-medium text-text">How simplify debts works</p>
+								<p className="text-[12px] text-text-muted mt-1 leading-relaxed">
+									<span className="font-medium text-text">On:</span> balances are netted across the whole group, so
+									everyone makes the fewest possible payments. You may pay someone who didn't share that expense with you.
+								</p>
+								<p className="text-[12px] text-text-muted mt-1.5 leading-relaxed">
+									<span className="font-medium text-text">Off:</span> each person settles only with the people they
+									actually shared expenses with.
+								</p>
+								<p className="text-[12px] text-text mt-2">
+									Currently <span className="font-medium">{simplifyOn ? 'on' : 'off'}</span>.
+								</p>
+							</div>
+						</>
+					)}
 					<button
 						type="button"
 						role="switch"
@@ -388,7 +450,7 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 			</Card>
 
 			{/* Group Expenses Activity Feed */}
-			<Card variant="white" className="p-5">
+			<Card variant="white" className="p-4 sm:p-5">
 				<h3 className="font-medium text-[14px] text-text mb-3 flex items-center gap-2">
 					<Receipt className="w-4 h-4 text-text-muted" strokeWidth={1.5} /> Group Expenses ({groupSplits.length})
 				</h3>

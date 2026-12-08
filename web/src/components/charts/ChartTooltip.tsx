@@ -23,7 +23,7 @@ export default function ChartTooltip({ active, payload, label, format = inr, tit
 	const rows = payload.filter((p) => typeof p.value === 'number' || typeof p.value === 'string');
 	if (rows.length === 0) return null;
 	return (
-		<div className="bg-card rounded-[14px] px-3.5 py-2.5 text-xs shadow-lg border border-ink/5 text-text">
+		<div className="bg-card rounded-[14px] px-3.5 py-2.5 text-xs shadow-lg border border-fg/5 text-text">
 			{label !== undefined && label !== '' && (
 				<div className="font-medium text-text mb-1">{title ? title(label) : label}</div>
 			)}

@@ -117,12 +117,12 @@ export default function AccountsPanel({
                   key={account.id}
                   type="button"
                   onClick={() => setSelectedAccountId(isSelected ? null : account.id)}
-                  className={`snap-center shrink-0 w-[85%] min-w-[280px] max-w-[340px] relative overflow-hidden rounded-[32px] p-6 text-left transition-all duration-300 border shadow-sm ${theme.bg} ${theme.text} ${theme.border} ${isSelected ? 'ring-2 ring-ink ring-offset-2 scale-[0.98]' : 'hover:scale-[1.02]'}`}
+                  className={`snap-center shrink-0 w-[85%] min-w-[280px] max-w-[340px] relative overflow-hidden rounded-[32px] p-6 text-left transition-all duration-300 border shadow-sm ${theme.bg} ${theme.text} ${theme.border} ${isSelected ? 'ring-2 ring-fg ring-offset-2 scale-[0.98]' : 'hover:scale-[1.02]'}`}
                 >
                   {/* Decorative concentric circles inspired by reference image */}
-                  <div className="absolute -right-8 top-1/2 -translate-y-1/2 w-48 h-48 rounded-full border-[1.5px] border-black/5 pointer-events-none" />
-                  <div className="absolute -right-2 top-1/2 -translate-y-1/2 w-36 h-36 rounded-full border-[1.5px] border-black/5 pointer-events-none" />
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 w-24 h-24 rounded-full border-[1.5px] border-black/5 pointer-events-none" />
+                  <div className="absolute -right-8 top-1/2 -translate-y-1/2 w-48 h-48 rounded-full border-[1.5px] border-fg/5 pointer-events-none" />
+                  <div className="absolute -right-2 top-1/2 -translate-y-1/2 w-36 h-36 rounded-full border-[1.5px] border-fg/5 pointer-events-none" />
+                  <div className="absolute right-4 top-1/2 -translate-y-1/2 w-24 h-24 rounded-full border-[1.5px] border-fg/5 pointer-events-none" />
 
                   <div className="relative z-10 flex items-center justify-between h-full">
                     <div className="flex-1 pr-4">
@@ -165,8 +165,8 @@ export default function AccountsPanel({
       )}
 
       {/* Add account form */}
-      <details className="group overflow-hidden rounded-4xl bg-white shadow-sm">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 marker:hidden">
+      <details className="group overflow-hidden rounded-4xl bg-card shadow-sm">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:p-5 marker:hidden">
           <div className="flex items-center gap-4">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-ink text-white">
               <Plus size={22} />
@@ -178,7 +178,7 @@ export default function AccountsPanel({
           </div>
           <ChevronDown size={20} className="text-text-muted transition-transform group-open:rotate-180" />
         </summary>
-        <div className="border-t border-gray-400 px-5 pb-6 pt-5">
+        <div className="border-t border-gray-400 px-4 sm:px-5 pb-5 sm:pb-6 pt-4 sm:pt-5">
           <AddAccountForm onCreated={onChanged} />
         </div>
       </details>
@@ -236,7 +236,7 @@ function AccountDetailView({
   };
 
   return (
-    <Card variant="white" className="!rounded-[32px] !p-5">
+    <Card variant="white" className="!rounded-[32px] !p-4 sm:!p-5">
       <div className="flex items-center justify-between mb-5">
         <h4 className="text-sm font-bold text-text flex items-center gap-2">
           <History size={16} className="text-text-muted" />

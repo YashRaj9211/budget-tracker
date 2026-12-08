@@ -48,10 +48,10 @@ export default function SalaryPanel({ salaries, onChanged }: { salaries: SalaryE
       <SectionHead title="Income Configuration" hint="Set your baseline salary for budget tracking" />
 
       {/* Styled to match the pastel card UI from the image */}
-      <div className="relative mb-6 overflow-hidden rounded-[32px] bg-[#d3f4d6] p-6 text-[#1e5c26] shadow-sm">
+      <div className="relative mb-6 overflow-hidden rounded-[32px] bg-[#d3f4d6] p-4 sm:p-6 text-[#1e5c26] shadow-sm">
         {/* Decorative elements */}
-        <div className="absolute -right-8 top-1/2 -translate-y-1/2 w-48 h-48 rounded-full border-[1.5px] border-black/5 pointer-events-none" />
-        <div className="absolute -right-2 top-1/2 -translate-y-1/2 w-36 h-36 rounded-full border-[1.5px] border-black/5 pointer-events-none" />
+        <div className="absolute -right-8 top-1/2 -translate-y-1/2 w-48 h-48 rounded-full border-[1.5px] border-fg/5 pointer-events-none" />
+        <div className="absolute -right-2 top-1/2 -translate-y-1/2 w-36 h-36 rounded-full border-[1.5px] border-fg/5 pointer-events-none" />
         
         <div className="relative z-10 flex items-center justify-between">
           <div>

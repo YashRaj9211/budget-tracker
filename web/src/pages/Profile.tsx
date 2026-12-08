@@ -15,7 +15,9 @@ import {
 	Wallet,
 	Receipt,
 	Bell,
+	Palette,
 } from 'lucide-react';
+import { useThemePref } from '../utils/theme';
 import { useAuthStore } from '../stores/authStore';
 import ExcelTools from '../components/common/ExcelTools';
 import { Card } from '../components/ui/Card';
@@ -33,6 +35,7 @@ export default function Profile() {
 	const [showAndroidGuide, setShowAndroidGuide] = useState(false);
 	const [showIOSGuide, setShowIOSGuide] = useState(false);
 	const push = usePushNotifications();
+		const [themePref, setThemePref] = useThemePref();
 
 	const handleLogout = () => {
 		logout();
@@ -128,7 +131,7 @@ export default function Profile() {
 				].map((row, i) => (
 					<div
 						key={row.label}
-						className={`flex items-center gap-3 px-5 py-3.5 ${i > 0 ? 'border-t border-black/5' : ''}`}
+						className={`flex items-center gap-3 px-5 py-3.5 ${i > 0 ? 'border-t border-fg/5' : ''}`}
 					>
 						<row.icon size={16} className="text-text-muted shrink-0" strokeWidth={1.5} />
 						<div>
@@ -147,7 +150,7 @@ export default function Profile() {
 						<Link key={s.to} to={s.to} className="block active:scale-[0.98] transition-transform">
 							<Card variant={s.variant} nested className="flex flex-col gap-2">
 								<div
-									className={`w-8 h-8 rounded-full flex items-center justify-center ${s.variant === 'white' ? 'bg-surface text-text' : 'bg-black/10 text-text'}`}
+									className={`w-8 h-8 rounded-full flex items-center justify-center ${s.variant === 'white' ? 'bg-surface text-text' : 'bg-fg/10 text-text'}`}
 								>
 									<s.icon size={16} strokeWidth={1.5} />
 								</div>
@@ -158,6 +161,37 @@ export default function Profile() {
 					))}
 				</div>
 			</div>
+
+			{/* Appearance */}
+			<Card variant="white" className="space-y-3">
+				<div className="flex items-center gap-3">
+					<div className="w-10 h-10 rounded-full bg-lavender flex items-center justify-center shrink-0">
+						<Palette size={18} className="text-ink" strokeWidth={1.5} />
+					</div>
+					<div className="flex-1 min-w-0">
+						<h3 className="text-[14px] font-medium text-text">Appearance</h3>
+						<p className="text-[12px] text-text-muted">Choose light, dark or follow your device</p>
+					</div>
+				</div>
+				<div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Theme">
+					{(['system', 'light', 'dark'] as const).map((opt) => (
+						<button
+							key={opt}
+							type="button"
+							role="radio"
+							aria-checked={themePref === opt}
+							onClick={() => setThemePref(opt)}
+							className={`px-3 py-2 text-xs font-medium rounded-xl cursor-pointer active:scale-95 transition-all capitalize ${
+								themePref === opt
+									? 'bg-ink text-text-on-ink'
+									: 'bg-card hover:bg-surface border border-fg/10 text-text'
+							}`}
+						>
+							{opt}
+						</button>
+					))}
+				</div>
+			</Card>
 
 			{/* Push notifications */}
 			<Card variant="white" className="space-y-3">
@@ -183,7 +217,7 @@ export default function Profile() {
 						<button
 							type="button"
 							onClick={() => setShowIOSGuide(true)}
-							className="w-full px-3 py-2 text-xs font-medium bg-card hover:bg-surface border border-black/10 rounded-xl cursor-pointer text-text active:scale-95 transition-all shadow-xs"
+							className="w-full px-3 py-2 text-xs font-medium bg-card hover:bg-surface border border-fg/10 rounded-xl cursor-pointer text-text active:scale-95 transition-all shadow-xs"
 						>
 							How to add to Home Screen
 						</button>
@@ -200,7 +234,7 @@ export default function Profile() {
 						type="button"
 						disabled={push.busy}
 						onClick={push.subscribed ? push.disable : push.enable}
-						className="w-full px-3 py-2 text-xs font-medium bg-card hover:bg-surface border border-black/10 rounded-xl cursor-pointer text-text active:scale-95 transition-all shadow-xs disabled:opacity-50"
+						className="w-full px-3 py-2 text-xs font-medium bg-card hover:bg-surface border border-fg/10 rounded-xl cursor-pointer text-text active:scale-95 transition-all shadow-xs disabled:opacity-50"
 					>
 						{push.busy
 							? 'Working…'
@@ -236,7 +270,7 @@ export default function Profile() {
 					<Chip variant="neutral">Mobile-First v1.0</Chip>
 				</div> */}
 
-				{/* <div className="pt-2 border-t border-ink/5 flex items-center justify-between">
+				{/* <div className="pt-2 border-t border-fg/5 flex items-center justify-between">
 					<div className="flex items-center gap-3">
 						<button
 							type="button"
@@ -265,14 +299,14 @@ export default function Profile() {
 					</Link>
 				</div> */}
 
-				<div className="pt-2.5 border-t border-ink/5">
+				<div className="pt-2.5 border-t border-fg/5">
 					<div className="text-[12px] font-medium text-text mb-1">PWA Install Guides</div>
 					<p className="text-[11px] text-text-muted mb-2"></p>
 					<div className="flex gap-2">
 						<button
 							type="button"
 							onClick={() => setShowAndroidGuide(true)}
-							className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium bg-card hover:bg-surface border border-black/10 rounded-xl cursor-pointer text-text active:scale-95 transition-all shadow-xs"
+							className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium bg-card hover:bg-surface border border-fg/10 rounded-xl cursor-pointer text-text active:scale-95 transition-all shadow-xs"
 						>
 							<Download size={13} className="text-mint-deep" />
 							Android
@@ -280,7 +314,7 @@ export default function Profile() {
 						<button
 							type="button"
 							onClick={() => setShowIOSGuide(true)}
-							className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium bg-card hover:bg-surface border border-black/10 rounded-xl cursor-pointer text-text active:scale-95 transition-all shadow-xs"
+							className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium bg-card hover:bg-surface border border-fg/10 rounded-xl cursor-pointer text-text active:scale-95 transition-all shadow-xs"
 						>
 							<Download size={13} className="text-mint-deep" />
 							iOS

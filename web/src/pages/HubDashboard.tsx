@@ -199,7 +199,7 @@ export default function HubDashboard() {
 						type="button"
 						aria-label="Previous month"
 						onClick={() => setMonth((m) => shiftMonth(m, -1))}
-						className="h-8 w-8 rounded-full text-text/70 hover:bg-[#eef2ee] active:scale-95 transition-all cursor-pointer text-lg leading-none"
+						className="h-8 w-8 rounded-full text-text/70 hover:bg-surface active:scale-95 transition-all cursor-pointer text-lg leading-none"
 					>
 						‹
 					</button>
@@ -233,7 +233,7 @@ export default function HubDashboard() {
 						type="button"
 						aria-label="Next month"
 						onClick={() => setMonth((m) => shiftMonth(m, 1))}
-						className="h-8 w-8 rounded-full text-text/70 hover:bg-[#eef2ee] active:scale-95 transition-all cursor-pointer text-lg leading-none"
+						className="h-8 w-8 rounded-full text-text/70 hover:bg-surface active:scale-95 transition-all cursor-pointer text-lg leading-none"
 					>
 						›
 					</button>

@@ -21,7 +21,7 @@ export const Card = ({ children, className = '', variant = 'white', nested = fal
 	
 	// Add padding based on whether it's nested (maybe less padding) but generally p-4 or p-5 as per design.
 	// We'll let the user add custom padding if needed, but default to p-5 for top level and p-4 for nested.
-	const paddingClasses = nested ? 'p-4' : 'p-5';
+	const paddingClasses = nested ? 'p-3 sm:p-4' : 'p-4 sm:p-5';
 	
 	return (
 		<div className={`${baseClasses} ${paddingClasses} ${variantClasses[variant]} ${className}`} {...props}>

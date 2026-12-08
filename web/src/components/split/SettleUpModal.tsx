@@ -137,7 +137,7 @@ export default function SettleUpModal() {
 							value={amount}
 							onChange={(e) => setAmount(e.target.value)}
 							required
-							className="w-full bg-surface rounded-full h-12 pl-8 pr-4 text-[16px] font-semibold text-text focus:outline-none focus:ring-2 focus:ring-ink/20"
+							className="w-full bg-surface rounded-full h-12 pl-8 pr-4 text-[16px] font-semibold text-text focus:outline-none focus:ring-2 focus:ring-fg/20"
 						/>
 					</div>
 				</div>
@@ -156,7 +156,7 @@ export default function SettleUpModal() {
 								className={`py-2 px-3 rounded-[14px] text-xs font-medium transition-all cursor-pointer ${
 									amount === val.toString()
 										? 'bg-ink text-white shadow-xs'
-										: 'bg-surface text-text hover:bg-black/5 active:scale-95'
+										: 'bg-surface text-text hover:bg-fg/5 active:scale-95'
 								}`}
 							>
 								₹{val.toLocaleString()}

@@ -367,7 +367,7 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 								return (
 									<div
 										key={i}
-										className="bg-card text-text rounded-[22px] p-3.5 flex flex-col gap-2.5 shadow-sm border border-black/5 transition-all"
+										className="bg-card text-text rounded-[22px] p-3.5 flex flex-col gap-2.5 shadow-sm border border-fg/5 transition-all"
 									>
 										{/* Row 1: Category icon, Description, Amount, Delete */}
 										<div className="flex items-center gap-2.5">
@@ -382,7 +382,7 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 												placeholder="Description..."
 												className="flex-1 min-w-0 font-medium text-text text-[15px] bg-transparent outline-none px-2 py-1 -ml-1 rounded-lg hover:bg-surface/60 focus:bg-surface/80 transition-colors"
 											/>
-											<div className="flex items-center bg-surface px-2.5 py-1 rounded-full border border-transparent focus-within:border-ink/20 focus-within:bg-card transition-all shrink-0">
+											<div className="flex items-center bg-surface px-2.5 py-1 rounded-full border border-transparent focus-within:border-fg/20 focus-within:bg-card transition-all shrink-0">
 												<span
 													className={`text-xs font-semibold mr-0.5 ${
 														t.type === 'income' ? 'text-mint-deep' : 'text-text-muted'

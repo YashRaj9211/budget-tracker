@@ -85,7 +85,7 @@ export const BudgetListItem: React.FC<BudgetListItemProps> = ({ budget, today, o
 			</div>
 
 			{/* Right Side: Financials & Action */}
-			<div className="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto pt-3 sm:pt-0 mt-1 sm:mt-0 border-t sm:border-t-0 border-black/30">
+			<div className="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto pt-3 sm:pt-0 mt-1 sm:mt-0 border-t sm:border-t-0 border-fg/30">
 				{/* Money Metrics */}
 				<div className="flex flex-col sm:items-end justify-center">
 					<span className="font-semibold text-text text-[15px]">

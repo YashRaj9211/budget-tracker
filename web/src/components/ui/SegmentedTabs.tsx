@@ -21,7 +21,7 @@ export function SegmentedTabs({ tabs, activeId, onChange, className = '' }: Segm
 						key={tab.id}
 						onClick={() => onChange(tab.id)}
 						className={`flex-1 rounded-full py-2 text-sm text-center transition-colors font-medium ${
-							isActive ? 'bg-ink text-white' : 'text-text-muted hover:text-ink'
+							isActive ? 'bg-ink text-white' : 'text-text-muted hover:text-fg'
 						}`}
 					>
 						{tab.label}

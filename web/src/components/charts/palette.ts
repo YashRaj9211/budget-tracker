@@ -23,10 +23,10 @@ export const COLORS = {
 	actual: '#7c9cd6',
 	ideal: '#9aa5b1',
 	over: '#f08a8a',
-	previous: '#d6dae1',
+	previous: 'color-mix(in srgb, var(--color-fg) 22%, transparent)',
 	current: '#8ecae6',
-	grid: '#e8eaee',
-	axis: '#6b7280',
+	grid: 'color-mix(in srgb, var(--color-fg) 10%, transparent)',
+	axis: 'var(--color-text-muted)',
 };
 
 /** Fixed colours for the default categories, so "Food" looks the same on every chart. */

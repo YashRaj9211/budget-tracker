@@ -106,7 +106,7 @@ export const IOSInstallGuide: React.FC<IOSInstallGuideProps> = ({
     <BottomSheet isOpen={isOpen} onClose={handleClose} hideCloseButton hideHandle maxHeight="max-h-[92vh]">
       <div className="relative pt-1 pb-2 flex flex-col">
         {/* Header bar */}
-        <div className="flex items-center justify-between pb-3 border-b border-black/5">
+        <div className="flex items-center justify-between pb-3 border-b border-fg/5">
           <div className="flex items-center gap-2.5">
             <img
               src="/budget-tracker-icon.svg"
@@ -145,7 +145,7 @@ export const IOSInstallGuide: React.FC<IOSInstallGuideProps> = ({
           </p>
 
           {/* Screenshot Container with Device mockup feel */}
-          <div className="relative w-full max-w-[270px] aspect-[9/16] max-h-[380px] rounded-3xl overflow-hidden shadow-xl border border-black/10 bg-black/5 flex items-center justify-center">
+          <div className="relative w-full max-w-[270px] aspect-[9/16] max-h-[380px] rounded-3xl overflow-hidden shadow-xl border border-fg/10 bg-fg/5 flex items-center justify-center">
             <img
               src={step.image}
               alt={step.title}
@@ -187,7 +187,7 @@ export const IOSInstallGuide: React.FC<IOSInstallGuideProps> = ({
                 onClick={() => setCurrentStep(idx)}
                 aria-label={`Go to step ${idx + 1}`}
                 className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                  idx === currentStep ? 'w-6 bg-ink' : 'w-2 bg-black/20 hover:bg-black/40'
+                  idx === currentStep ? 'w-6 bg-ink' : 'w-2 bg-fg/20 hover:bg-black/40'
                 }`}
               />
             ))}
@@ -200,7 +200,7 @@ export const IOSInstallGuide: React.FC<IOSInstallGuideProps> = ({
             <button
               type="button"
               onClick={prevStep}
-              className="py-3 px-4 rounded-2xl bg-surface hover:bg-black/5 text-text font-medium text-xs transition-colors cursor-pointer flex items-center justify-center gap-1"
+              className="py-3 px-4 rounded-2xl bg-surface hover:bg-fg/5 text-text font-medium text-xs transition-colors cursor-pointer flex items-center justify-center gap-1"
             >
               <ChevronLeft size={16} />
               <span>Back</span>

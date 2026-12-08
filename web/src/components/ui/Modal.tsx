@@ -31,7 +31,7 @@ export const Modal = ({ isOpen, onClose, title, children, asBottomSheet = true }
 	return (
 		<div
 			className={`fixed inset-0 z-[60] flex bg-ink/40 backdrop-blur-xs animate-in fade-in duration-200 ${
-				asBottomSheet ? 'items-end sm:items-center justify-center p-0 sm:p-4' : 'items-center justify-center p-4'
+				asBottomSheet ? 'items-end sm:items-center justify-center p-0 sm:p-4' : 'items-center justify-center p-3 sm:p-4'
 			}`}
 		>
 			<div className="absolute inset-0 touch-none" onClick={onClose} aria-hidden="true" />
@@ -45,10 +45,10 @@ export const Modal = ({ isOpen, onClose, title, children, asBottomSheet = true }
 			>
 				{asBottomSheet && (
 					<div className="pt-3 pb-1 flex justify-center shrink-0">
-						<div className="w-10 h-1 bg-black/15 hover:bg-black/25 rounded-full transition-colors" />
+						<div className="w-10 h-1 bg-fg/15 hover:bg-black/25 rounded-full transition-colors" />
 					</div>
 				)}
-				<div className="flex items-center justify-between px-6 py-3 border-b border-surface bg-card shrink-0">
+				<div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-surface bg-card shrink-0">
 					<h2 className="text-[17px] font-medium text-text">{title}</h2>
 					<button
 						onClick={onClose}
@@ -58,7 +58,7 @@ export const Modal = ({ isOpen, onClose, title, children, asBottomSheet = true }
 						<X size={16} strokeWidth={1.5} />
 					</button>
 				</div>
-				<div className="p-6 overflow-y-auto overscroll-contain flex-1">{children}</div>
+				<div className="p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1">{children}</div>
 			</div>
 		</div>
 	);

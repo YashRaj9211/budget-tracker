@@ -10,7 +10,7 @@ export interface StatTileProps {
 
 export function StatTile({ label, value, trend, className = '' }: StatTileProps) {
 	return (
-		<div className={`rounded-[20px] p-4 bg-white flex flex-col justify-between ${className}`}>
+		<div className={`rounded-[20px] p-4 bg-card flex flex-col justify-between ${className}`}>
 			<div className="flex justify-between items-start mb-2">
 				<span className="text-[12px] text-text-muted">{label}</span>
 				{trend && (

@@ -19,7 +19,7 @@ export default function PageLoader({
 				fullScreen ? 'fixed inset-0 z-50' : 'w-full py-16'
 			} animate-fadeIn`}
 		>
-			<div className="w-[320px] max-w-[90%] bg-card rounded-[32px] p-8 flex flex-col items-center text-center shadow-lg border border-ink/5">
+			<div className="w-[320px] max-w-[90%] bg-card rounded-[32px] p-8 flex flex-col items-center text-center shadow-lg border border-fg/5">
 				{/* Squircle Animated Icon */}
 				<div className="relative mb-4 flex items-center justify-center">
 					<AnimatedLogo state="loading" size={72} title="Loading workspace" />

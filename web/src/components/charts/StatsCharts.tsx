@@ -37,7 +37,7 @@ export function MonthlyTrendChart({ data }: { data: MonthPoint[] }) {
 				<CartesianGrid stroke={COLORS.grid} vertical={false} />
 				<XAxis dataKey="label" {...axisProps} />
 				<YAxis {...axisProps} tickFormatter={inrCompact} />
-				<Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(0,0,0,0.04)' }} />
+				<Tooltip content={<ChartTooltip />} cursor={{ fill: 'color-mix(in srgb, var(--color-fg) 6%, transparent)' }} />
 				<Legend wrapperStyle={legendStyle} iconType="circle" />
 				<Bar dataKey="income" name="Income" fill={COLORS.income} radius={[4, 4, 0, 0]} maxBarSize={22} />
 				<Bar dataKey="expense" name="Expenses" fill={COLORS.expense} radius={[4, 4, 0, 0]} maxBarSize={22} />
@@ -68,7 +68,7 @@ export function CategoryDonut({ data, centerLabel = 'Total' }: { data: SliceItem
 			<div className="relative">
 				<ResponsiveContainer width="100%" height={200}>
 					<PieChart>
-						<Pie data={slices} dataKey="amount" nameKey="name" innerRadius={58} outerRadius={86} paddingAngle={2} stroke="#fff" strokeWidth={2}>
+						<Pie data={slices} dataKey="amount" nameKey="name" innerRadius={58} outerRadius={86} paddingAngle={2} stroke="var(--color-card)" strokeWidth={2}>
 							{slices.map((d, i) => (
 								<Cell key={d.name} fill={colorOf(d, i)} />
 							))}
@@ -78,16 +78,16 @@ export function CategoryDonut({ data, centerLabel = 'Total' }: { data: SliceItem
 				</ResponsiveContainer>
 				<div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
 					<span className="text-[10px] uppercase font-bold text-gray-500">{centerLabel}</span>
-					<span className="text-lg font-black text-black">{inrCompact(total)}</span>
+					<span className="text-lg font-black text-text">{inrCompact(total)}</span>
 				</div>
 			</div>
 			<ul className="mt-2 space-y-1.5">
 				{slices.map((d, i) => (
 					<li key={d.name} className="flex items-center gap-2 text-xs">
-						<span className="w-3 h-3 border border-black/30 shrink-0" style={{ background: colorOf(d, i) }} />
-						<span className="font-bold text-black truncate">{d.name}</span>
+						<span className="w-3 h-3 border border-fg/30 shrink-0" style={{ background: colorOf(d, i) }} />
+						<span className="font-bold text-text truncate">{d.name}</span>
 						<span className="ml-auto text-gray-700">{inr(d.amount)}</span>
-						<span className="w-10 text-right font-bold text-black">{total > 0 ? Math.round((d.amount / total) * 100) : 0}%</span>
+						<span className="w-10 text-right font-bold text-text">{total > 0 ? Math.round((d.amount / total) * 100) : 0}%</span>
 					</li>
 				))}
 			</ul>
@@ -105,7 +105,7 @@ export function DailySpendChart({ data, budgetLimit }: { data: DayPoint[]; budge
 				<XAxis dataKey="day" {...axisProps} interval="preserveStartEnd" minTickGap={14} />
 				<YAxis yAxisId="day" {...axisProps} tickFormatter={inrCompact} />
 				<YAxis yAxisId="total" orientation="right" {...axisProps} tickFormatter={inrCompact} />
-				<Tooltip content={<ChartTooltip title={(l) => `Day ${l}`} />} cursor={{ fill: 'rgba(0,0,0,0.04)' }} />
+				<Tooltip content={<ChartTooltip title={(l) => `Day ${l}`} />} cursor={{ fill: 'color-mix(in srgb, var(--color-fg) 6%, transparent)' }} />
 				<Legend wrapperStyle={legendStyle} iconType="circle" />
 				<Bar yAxisId="day" dataKey="spent" name="Spent that day" fill={COLORS.expense} radius={[3, 3, 0, 0]} maxBarSize={14} />
 				<Line yAxisId="total" dataKey="cumulative" name="Running total" stroke={COLORS.savings} strokeWidth={2} dot={false} type="monotone" />
@@ -127,7 +127,7 @@ export function WeekdayChart({ data }: { data: WeekdayPoint[] }) {
 				<CartesianGrid stroke={COLORS.grid} vertical={false} />
 				<XAxis dataKey="day" {...axisProps} />
 				<YAxis {...axisProps} tickFormatter={inrCompact} />
-				<Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(0,0,0,0.04)' }} />
+				<Tooltip content={<ChartTooltip />} cursor={{ fill: 'color-mix(in srgb, var(--color-fg) 6%, transparent)' }} />
 				<Bar dataKey="average" name="Average per day" radius={[4, 4, 0, 0]} maxBarSize={30}>
 					{data.map((d) => (
 						<Cell key={d.day} fill={d.average === max && max > 0 ? COLORS.expense : COLORS.current} />
@@ -148,7 +148,7 @@ export function CategoryCompareChart({ data, currentLabel, previousLabel }: { da
 				<CartesianGrid stroke={COLORS.grid} horizontal={false} />
 				<XAxis type="number" {...axisProps} tickFormatter={inrCompact} />
 				<YAxis type="category" dataKey="name" width={92} {...axisProps} />
-				<Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(0,0,0,0.04)' }} />
+				<Tooltip content={<ChartTooltip />} cursor={{ fill: 'color-mix(in srgb, var(--color-fg) 6%, transparent)' }} />
 				<Legend wrapperStyle={legendStyle} iconType="circle" />
 				<Bar dataKey="previous" name={previousLabel} fill={COLORS.previous} radius={[0, 4, 4, 0]} maxBarSize={14} />
 				<Bar dataKey="current" name={currentLabel} fill={COLORS.current} radius={[0, 4, 4, 0]} maxBarSize={14} />
@@ -191,7 +191,7 @@ export function AccountChart({ data }: { data: { name: string; income: number; e
 				<CartesianGrid stroke={COLORS.grid} horizontal={false} />
 				<XAxis type="number" {...axisProps} tickFormatter={inrCompact} />
 				<YAxis type="category" dataKey="name" width={64} {...axisProps} />
-				<Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(0,0,0,0.04)' }} />
+				<Tooltip content={<ChartTooltip />} cursor={{ fill: 'color-mix(in srgb, var(--color-fg) 6%, transparent)' }} />
 				<Legend wrapperStyle={legendStyle} iconType="circle" />
 				<Bar dataKey="income" name="In" fill={COLORS.income} radius={[0, 4, 4, 0]} maxBarSize={14} />
 				<Bar dataKey="expense" name="Out" fill={COLORS.expense} radius={[0, 4, 4, 0]} maxBarSize={14} />

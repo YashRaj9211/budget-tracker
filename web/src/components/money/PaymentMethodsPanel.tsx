@@ -146,7 +146,7 @@ export default function PaymentMethodsPanel({ accounts, transactions, onGoToAcco
 			<MotionStyles />
 
 			{/* Slim summary */}
-			<div className="space-y-3 rounded-[28px] bg-ink p-5 text-white shadow-sm">
+			<div className="space-y-3 rounded-[28px] bg-ink p-4 sm:p-5 text-white shadow-sm">
 				<div className="flex items-center justify-between gap-3">
 					<div>
 						<p className="text-[11px] font-medium uppercase tracking-widest opacity-60">Payment Hub</p>
@@ -255,7 +255,7 @@ export default function PaymentMethodsPanel({ accounts, transactions, onGoToAcco
 						type="button"
 						onClick={() => setShowBreakdown((v) => !v)}
 						aria-expanded={showBreakdown}
-						className="flex w-full cursor-pointer items-center justify-between gap-3 p-5 text-left"
+						className="flex w-full cursor-pointer items-center justify-between gap-3 p-4 sm:p-5 text-left"
 					>
 						<div>
 							<p className="text-[14px] font-bold text-text">Balance breakdown</p>
@@ -295,7 +295,7 @@ function Breakdown({
 	transactions: Transaction[];
 }) {
 	return (
-		<div className="pm-in space-y-2.5 px-5 pb-5">
+		<div className="pm-in space-y-2.5 px-4 sm:px-5 pb-4 sm:pb-5">
 			{accounts.map((a) => {
 				const d = getAccountDeduction(a, methods, transactions);
 				const spendPct = d.baseBalance > 0 ? Math.min((d.totalSpent / d.baseBalance) * 100, 100) : 0;
@@ -362,7 +362,7 @@ function AddMethodForm({ onDone, onCreated }: { onDone: () => void; onCreated: (
 		<form
 			onSubmit={submit}
 			onKeyDown={(e) => e.key === 'Escape' && onDone()}
-			className="pm-in space-y-4 rounded-[28px] border border-canvas bg-card p-5 shadow-xs"
+			className="pm-in space-y-4 rounded-[28px] border border-canvas bg-card p-4 sm:p-5 shadow-xs"
 		>
 			<div className="flex items-center gap-3">
 				<div
@@ -373,7 +373,7 @@ function AddMethodForm({ onDone, onCreated }: { onDone: () => void; onCreated: (
 					<PreviewIcon size={22} />
 				</div>
 				<input
-					className={`h-11 min-w-0 flex-1 rounded-full border bg-surface px-4 text-[13px] text-text transition-colors placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-ink/20 ${
+					className={`h-11 min-w-0 flex-1 rounded-full border bg-surface px-4 text-[13px] text-text transition-colors placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-fg/20 ${
 						nameError ? 'pm-shake border-danger' : 'border-canvas'
 					}`}
 					placeholder="Name — e.g. HDFC Credit Card, Google Pay"

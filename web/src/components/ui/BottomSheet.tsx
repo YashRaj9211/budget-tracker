@@ -56,13 +56,13 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
 				{/* Pull Bar / Drag Handle */}
 				{!hideHandle && (
 					<div className="pt-3 pb-1 flex justify-center shrink-0">
-						<div className="w-10 h-1 bg-black/15 hover:bg-black/25 rounded-full transition-colors" />
+						<div className="w-10 h-1 bg-fg/15 hover:bg-black/25 rounded-full transition-colors" />
 					</div>
 				)}
 
 				{/* Header (optional if title or close button provided) */}
 				{(title || !hideCloseButton) && (
-					<div className="flex items-center justify-between px-6 py-3 border-b border-surface shrink-0">
+					<div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-surface shrink-0">
 						<div className="text-[17px] font-medium text-text flex items-center gap-2">
 							{title}
 						</div>
@@ -80,7 +80,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
 				)}
 
 				{/* Content */}
-				<div className="p-6 overflow-y-auto overscroll-contain flex-1">
+				<div className="p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1">
 					{children}
 				</div>
 			</div>

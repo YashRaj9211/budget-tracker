@@ -479,7 +479,7 @@ export default function LinkBoard({ accounts, methods, transactions, selectedId,
 							type="button"
 							onClick={onAdd}
 							aria-label="Add payment method"
-							className="flex h-[52px] w-[52px] cursor-pointer items-center justify-center rounded-full border-2 border-dashed border-canvas-soft bg-surface text-text-muted transition-all hover:scale-110 hover:border-ink hover:text-ink active:scale-95"
+							className="flex h-[52px] w-[52px] cursor-pointer items-center justify-center rounded-full border-2 border-dashed border-canvas-soft bg-surface text-text-muted transition-all hover:scale-110 hover:border-fg hover:text-fg active:scale-95"
 						>
 							<Plus size={20} />
 						</button>

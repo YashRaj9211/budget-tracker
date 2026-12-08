@@ -50,7 +50,7 @@ export default function HomeSnapshot() {
 						{changeText}
 					</Chip>
 				</div>
-				<Link to="/stats" className="text-text-muted hover:text-ink transition-colors flex items-center gap-1 text-[12px] font-medium bg-card px-3 py-1.5 rounded-full shadow-sm">
+				<Link to="/stats" className="text-text-muted hover:text-fg transition-colors flex items-center gap-1 text-[12px] font-medium bg-card px-3 py-1.5 rounded-full shadow-sm">
 					Analytics
 				</Link>
 			</div>

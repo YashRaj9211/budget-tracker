@@ -378,13 +378,13 @@ export default function Auth() {
 											handleSwitchMode('welcome');
 										}
 									}}
-									className="w-9 h-9 rounded-full bg-white/80 backdrop-blur-md border border-white/60 shadow-2xs flex items-center justify-center text-text hover:bg-white transition-colors cursor-pointer"
+									className="w-9 h-9 rounded-full bg-card/80 backdrop-blur-md border border-white/60 shadow-2xs flex items-center justify-center text-text hover:bg-card transition-colors cursor-pointer"
 									aria-label="Go back"
 								>
 									<ArrowLeft className="w-4 h-4" strokeWidth={2} />
 								</button>
 
-								<div className="flex items-center gap-1.5 bg-white/80 backdrop-blur-md pl-1.5 pr-3 py-1 rounded-full border border-white/60 shadow-2xs">
+								<div className="flex items-center gap-1.5 bg-card/80 backdrop-blur-md pl-1.5 pr-3 py-1 rounded-full border border-white/60 shadow-2xs">
 									<AnimatedLogo
 										state={isLoading ? 'loading' : error ? 'error' : 'idle'}
 										size={20}
@@ -450,7 +450,7 @@ export default function Auth() {
 														value={name}
 														onChange={(e) => handleNameChange(e.target.value)}
 														placeholder="e.g. Yash Raj"
-														className="w-full bg-surface rounded-full pl-11 pr-4 h-11 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-ink/20 focus:bg-white focus:outline-none focus:ring-2 focus:ring-mint transition-all"
+														className="w-full bg-surface rounded-full pl-11 pr-4 h-11 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-fg/20 focus:bg-card focus:outline-none focus:ring-2 focus:ring-mint transition-all"
 													/>
 												</div>
 											</div>
@@ -472,7 +472,7 @@ export default function Auth() {
 															if (error) clearError();
 														}}
 														placeholder="yashraj"
-														className="w-full bg-surface rounded-full pl-11 pr-4 h-11 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-ink/20 focus:bg-white focus:outline-none focus:ring-2 focus:ring-mint transition-all font-mono text-[13px]"
+														className="w-full bg-surface rounded-full pl-11 pr-4 h-11 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-fg/20 focus:bg-card focus:outline-none focus:ring-2 focus:ring-mint transition-all font-mono text-[13px]"
 													/>
 												</div>
 												{usernameStatus.state !== 'idle' && (
@@ -503,7 +503,7 @@ export default function Auth() {
 														if (error) clearError();
 													}}
 													placeholder="name@example.com"
-													className="w-full bg-surface rounded-full pl-11 pr-4 h-11 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-ink/20 focus:bg-white focus:outline-none focus:ring-2 focus:ring-mint transition-all"
+													className="w-full bg-surface rounded-full pl-11 pr-4 h-11 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-fg/20 focus:bg-card focus:outline-none focus:ring-2 focus:ring-mint transition-all"
 												/>
 											</div>
 											{/* Option to return to password login if currently in OTP mode */}
@@ -542,7 +542,7 @@ export default function Auth() {
 														if (error) clearError();
 													}}
 													placeholder="••••••••"
-													className="w-full bg-surface rounded-full pl-11 pr-11 h-11 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-ink/20 focus:bg-white focus:outline-none focus:ring-2 focus:ring-mint transition-all"
+													className="w-full bg-surface rounded-full pl-11 pr-11 h-11 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-fg/20 focus:bg-card focus:outline-none focus:ring-2 focus:ring-mint transition-all"
 												/>
 												<button
 													type="button"
@@ -562,7 +562,7 @@ export default function Auth() {
 															setLoginMethod('otp');
 															clearError();
 														}}
-														className="text-[11px] font-medium text-mint-deep hover:text-ink flex items-center gap-1 cursor-pointer transition-colors"
+														className="text-[11px] font-medium text-mint-deep hover:text-fg flex items-center gap-1 cursor-pointer transition-colors"
 													>
 														<KeyRound size={12} strokeWidth={1.75} />
 														<span>Forgot password? Sign in with Email OTP</span>
@@ -586,7 +586,7 @@ export default function Auth() {
 													value={phone}
 													onChange={(e) => setPhone(e.target.value)}
 													placeholder="+91 98765 43210"
-													className="w-full bg-surface rounded-full pl-11 pr-4 h-11 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-ink/20 focus:bg-white focus:outline-none focus:ring-2 focus:ring-mint transition-all"
+													className="w-full bg-surface rounded-full pl-11 pr-4 h-11 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-fg/20 focus:bg-card focus:outline-none focus:ring-2 focus:ring-mint transition-all"
 												/>
 											</div>
 										</div>
@@ -599,7 +599,7 @@ export default function Auth() {
 											<div className="flex flex-col items-center justify-center my-2">
 												<div
 													id="auth-otp-badge"
-													className="w-16 h-16 rounded-[22px] bg-white border border-mint flex items-center justify-center p-1.5 shadow-sm mb-2 relative"
+													className="w-16 h-16 rounded-[22px] bg-card border border-mint flex items-center justify-center p-1.5 shadow-sm mb-2 relative"
 												>
 													<AnimatedLogo
 														state={isLoading ? 'loading' : error ? 'error' : 'idle'}
@@ -633,8 +633,8 @@ export default function Auth() {
 														onKeyDown={(e) => handleOtpKeyDown(index, e)}
 														className={`w-11 h-13 sm:w-12 sm:h-14 text-center text-xl font-bold font-mono rounded-[18px] bg-surface text-text border transition-all focus:outline-none ${
 															digit
-																? 'border-ink bg-white shadow-2xs ring-2 ring-mint/60'
-																: 'border-ink/10 focus:border-ink focus:bg-white focus:ring-2 focus:ring-mint'
+																? 'border-fg bg-card shadow-2xs ring-2 ring-mint/60'
+																: 'border-fg/10 focus:border-fg focus:bg-card focus:ring-2 focus:ring-mint'
 														}`}
 													/>
 												))}
@@ -667,7 +667,7 @@ export default function Auth() {
 														}
 														setResendCooldown(30);
 													}}
-													className="text-mint-deep hover:text-ink font-medium flex items-center gap-1 disabled:text-text-muted/50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+													className="text-mint-deep hover:text-fg font-medium flex items-center gap-1 disabled:text-text-muted/50 disabled:cursor-not-allowed cursor-pointer transition-colors"
 												>
 													<RefreshCw className={`w-3.5 h-3.5 ${resendCooldown > 0 ? '' : 'hover:rotate-180 transition-transform'}`} />
 													<span>{resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}</span>
@@ -722,7 +722,7 @@ export default function Auth() {
 											<button
 												type="button"
 												onClick={() => handleSwitchMode('login')}
-												className="text-ink font-semibold hover:underline ml-1 cursor-pointer transition-colors"
+												className="text-fg font-semibold hover:underline ml-1 cursor-pointer transition-colors"
 											>
 												Sign In
 											</button>
@@ -733,7 +733,7 @@ export default function Auth() {
 											<button
 												type="button"
 												onClick={() => handleSwitchMode('signup')}
-												className="text-ink font-semibold hover:underline ml-1 cursor-pointer transition-colors"
+												className="text-fg font-semibold hover:underline ml-1 cursor-pointer transition-colors"
 											>
 												Create Account
 											</button>

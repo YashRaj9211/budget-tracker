@@ -63,7 +63,7 @@ export default function ExcelTools({ className = '' }: ExcelToolsProps) {
 				type="button"
 				onClick={handleExport}
 				disabled={isProcessing}
-				className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full border border-ink/20 text-ink bg-surface hover:bg-surface/80 text-xs font-medium active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+				className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full border border-fg/20 text-fg bg-surface hover:bg-surface/80 text-xs font-medium active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
 				title="Export transactions to Excel"
 			>
 				<Download size={14} strokeWidth={1.5} />

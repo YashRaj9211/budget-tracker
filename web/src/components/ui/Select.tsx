@@ -123,7 +123,7 @@ export function Select({
 
 	const variantClasses =
 		variant === 'card'
-			? 'bg-card border border-ink/5 shadow-2xs hover:bg-card/90'
+			? 'bg-card border border-fg/5 shadow-2xs hover:bg-card/90'
 			: 'bg-surface hover:bg-surface/80';
 
 	return (
@@ -152,7 +152,7 @@ export function Select({
 							if (isOpen) setSearch('');
 						}
 					}}
-					className={`w-full rounded-full font-medium text-text cursor-pointer flex items-center justify-between text-left transition-all focus:outline-none focus:ring-2 focus:ring-ink/20 ${sizeClasses} ${variantClasses} ${
+					className={`w-full rounded-full font-medium text-text cursor-pointer flex items-center justify-between text-left transition-all focus:outline-none focus:ring-2 focus:ring-fg/20 ${sizeClasses} ${variantClasses} ${
 						disabled ? 'opacity-60 cursor-not-allowed pointer-events-none' : ''
 					} ${triggerClassName}`}
 				>
@@ -181,7 +181,7 @@ export function Select({
 				{/* Floating Options Popover */}
 				{isOpen && (
 					<div
-						className={`absolute z-50 top-full mt-1.5 bg-card rounded-[20px] shadow-xl border border-ink/5 max-h-64 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100 ${
+						className={`absolute z-50 top-full mt-1.5 bg-card rounded-[20px] shadow-xl border border-fg/5 max-h-64 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100 ${
 							align === 'right'
 								? 'right-0 min-w-full sm:min-w-[190px]'
 								: align === 'left'
@@ -399,7 +399,7 @@ export function MultiSelect({
 
 	const variantClasses =
 		variant === 'card'
-			? 'bg-card border border-ink/5 shadow-2xs hover:bg-card/90'
+			? 'bg-card border border-fg/5 shadow-2xs hover:bg-card/90'
 			: 'bg-surface hover:bg-surface/80';
 
 	// Compute summary text
@@ -442,7 +442,7 @@ export function MultiSelect({
 							if (isOpen) setSearch('');
 						}
 					}}
-					className={`w-full rounded-full font-medium text-text cursor-pointer flex items-center justify-between text-left transition-all focus:outline-none focus:ring-2 focus:ring-ink/20 ${sizeClasses} ${variantClasses} ${
+					className={`w-full rounded-full font-medium text-text cursor-pointer flex items-center justify-between text-left transition-all focus:outline-none focus:ring-2 focus:ring-fg/20 ${sizeClasses} ${variantClasses} ${
 						disabled ? 'opacity-60 cursor-not-allowed pointer-events-none' : ''
 					} ${triggerClassName}`}
 				>
@@ -462,7 +462,7 @@ export function MultiSelect({
 				{/* Floating Options Popover */}
 				{isOpen && (
 					<div
-						className={`absolute z-50 top-full mt-1.5 bg-card rounded-[20px] shadow-xl border border-ink/5 max-h-72 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100 ${
+						className={`absolute z-50 top-full mt-1.5 bg-card rounded-[20px] shadow-xl border border-fg/5 max-h-72 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100 ${
 							align === 'right'
 								? 'right-0 min-w-full sm:min-w-[190px]'
 								: align === 'left'

@@ -136,7 +136,7 @@ export default function SplitExpenseFields({ draft, hideCategory }: { draft: Spl
 							<ul className="space-y-1.5">
 								{people.filter(p => selectedIds.includes(p.id)).map((p) => {
 									return (
-										<li key={p.id} className="flex items-center gap-2 p-2.5 rounded-[16px] border border-ink/10 bg-surface/50">
+										<li key={p.id} className="flex items-center gap-2 p-2.5 rounded-[16px] border border-fg/10 bg-surface/50">
 											<span className="text-sm font-medium text-text truncate flex-1">{p.name}</span>
 											{splitType !== 'EQUAL' && (
 												<div className="flex items-center justify-end gap-2">
@@ -149,7 +149,7 @@ export default function SplitExpenseFields({ draft, hideCategory }: { draft: Spl
 														placeholder="0"
 														value={draft.values[p.id] ?? (splitType === 'SHARES' ? '1' : '')}
 														onChange={(e) => draft.setValue(p.id, e.target.value)}
-														className="w-24 bg-card rounded-full px-3 py-1.5 text-right text-sm font-medium text-text border border-ink/10 focus:outline-none focus:border-ink/30"
+														className="w-24 bg-card rounded-full px-3 py-1.5 text-right text-sm font-medium text-text border border-fg/10 focus:outline-none focus:border-fg/30"
 													/>
 													<span className="text-xs text-text-muted w-4 font-medium">{current.unit}</span>
 												</div>

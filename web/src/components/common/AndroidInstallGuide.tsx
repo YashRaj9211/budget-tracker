@@ -120,7 +120,7 @@ export const AndroidInstallGuide: React.FC<AndroidInstallGuideProps> = ({
 						{/* Android 1-Step Install Action */}
 						{canInstallDirectly ? (
 							<div className="space-y-4">
-								<div className="p-3.5 bg-surface/70 rounded-2xl border border-black/5 flex items-start gap-3">
+								<div className="p-3.5 bg-surface/70 rounded-2xl border border-fg/5 flex items-start gap-3">
 									<div className="w-7 h-7 rounded-xl bg-mint/30 text-mint-deep flex items-center justify-center shrink-0 mt-0.5">
 										<Download size={16} />
 									</div>
@@ -146,7 +146,7 @@ export const AndroidInstallGuide: React.FC<AndroidInstallGuideProps> = ({
 						) : (
 							/* Fallback Manual 1-Step Guide (if browser did not fire beforeinstallprompt yet or in custom browser) */
 							<div className="space-y-4">
-								<div className="p-3.5 bg-surface/80 rounded-2xl border border-black/5">
+								<div className="p-3.5 bg-surface/80 rounded-2xl border border-fg/5">
 									<div className="flex items-center gap-2 mb-2">
 										<span className="w-5 h-5 rounded-full bg-ink text-white text-[11px] font-bold flex items-center justify-center">
 											1
@@ -159,7 +159,7 @@ export const AndroidInstallGuide: React.FC<AndroidInstallGuideProps> = ({
 									<ol className="text-xs text-text space-y-2.5 pl-1">
 										<li className="flex items-center gap-2">
 											<span>Tap Chrome menu</span>
-											<span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-card border border-black/10 font-medium text-[11px]">
+											<span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-card border border-fg/10 font-medium text-[11px]">
 												<MoreVertical size={13} /> 3 dots
 											</span>
 											<span>at top right</span>
@@ -176,7 +176,7 @@ export const AndroidInstallGuide: React.FC<AndroidInstallGuideProps> = ({
 								<button
 									type="button"
 									onClick={handleClose}
-									className="w-full py-3 px-4 bg-surface hover:bg-black/5 text-text font-medium text-xs rounded-2xl transition-colors cursor-pointer"
+									className="w-full py-3 px-4 bg-surface hover:bg-fg/5 text-text font-medium text-xs rounded-2xl transition-colors cursor-pointer"
 								>
 									Got it, close
 								</button>

@@ -125,7 +125,7 @@ export default function Friends() {
 							value={identifierInput}
 							onChange={(e) => setIdentifierInput(e.target.value)}
 							required
-							className="w-full pl-10 pr-4 h-12 bg-surface text-text placeholder:text-text-muted rounded-full focus:outline-none focus:ring-2 focus:ring-ink/40 transition-shadow text-[14px]"
+							className="w-full pl-10 pr-4 h-12 bg-surface text-text placeholder:text-text-muted rounded-full focus:outline-none focus:ring-2 focus:ring-fg/40 transition-shadow text-[14px]"
 						/>
 					</div>
 					<button
@@ -173,7 +173,7 @@ export default function Friends() {
 						<p className="text-[12px] text-text-muted mt-1">Invite someone with their email or username above!</p>
 					</div>
 				) : (
-					<Card variant="white" className="!p-0 divide-y divide-black/5">
+					<Card variant="white" className="!p-0 divide-y divide-fg/5">
 						{friends.map((f) => (
 							<div key={f.user_id} className="flex items-center justify-between px-5 py-3">
 								<div className="flex items-center gap-3">
@@ -196,7 +196,7 @@ export default function Friends() {
 						<p className="text-[14px] font-medium text-text-muted">No pending friendship requests.</p>
 					</div>
 				) : (
-					<Card variant="white" className="!p-0 divide-y divide-black/5">
+					<Card variant="white" className="!p-0 divide-y divide-fg/5">
 						{pendingRequests.map((req) => (
 							<div key={req.id} className="flex items-center justify-between px-5 py-3">
 								<div>

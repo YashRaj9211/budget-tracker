@@ -514,7 +514,7 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 										value={description}
 										onChange={handleDescriptionChange}
 										placeholder="e.g. Chai tapri, Auto fare, Blinkit"
-										className="w-full bg-surface rounded-full h-12 pl-12 pr-4 text-sm text-text placeholder:text-text-muted/60 focus:outline-none focus:ring-2 focus:ring-ink/20"
+										className="w-full bg-surface rounded-full h-12 pl-12 pr-4 text-sm text-text placeholder:text-text-muted/60 focus:outline-none focus:ring-2 focus:ring-fg/20"
 										required
 									/>
 								</div>

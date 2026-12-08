@@ -136,7 +136,7 @@ export default function AddMemberToGroupModal({ isOpen, onClose, group }: AddMem
 												className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
 													isSelected
 														? 'bg-mint border-transparent text-ink'
-														: 'border-black/20 bg-card'
+														: 'border-fg/20 bg-card'
 												}`}
 											>
 												{isSelected && <Check className="w-3 h-3 stroke-[2.5]" />}

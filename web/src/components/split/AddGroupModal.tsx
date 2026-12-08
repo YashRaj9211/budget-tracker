@@ -120,7 +120,7 @@ export default function AddGroupModal() {
 						value={name}
 						onChange={(e) => setName(e.target.value)}
 						required
-						className="w-full bg-surface rounded-full h-11 px-4 text-sm font-normal text-text focus:outline-none focus:ring-2 focus:ring-ink/20"
+						className="w-full bg-surface rounded-full h-11 px-4 text-sm font-normal text-text focus:outline-none focus:ring-2 focus:ring-fg/20"
 					/>
 				</div>
 
@@ -134,7 +134,7 @@ export default function AddGroupModal() {
 						placeholder="e.g. Shared expenses for our trip"
 						value={description}
 						onChange={(e) => setDescription(e.target.value)}
-						className="w-full bg-surface rounded-full h-11 px-4 text-sm font-normal text-text focus:outline-none focus:ring-2 focus:ring-ink/20"
+						className="w-full bg-surface rounded-full h-11 px-4 text-sm font-normal text-text focus:outline-none focus:ring-2 focus:ring-fg/20"
 					/>
 				</div>
 
@@ -151,7 +151,7 @@ export default function AddGroupModal() {
 								onClick={() => setSelectedColor(c.class)}
 								className={`w-9 h-9 rounded-full flex items-center justify-center transition-transform cursor-pointer ${
 									c.class
-								} ${selectedColor === c.class ? 'ring-2 ring-ink ring-offset-2 scale-105' : 'opacity-70 hover:opacity-100'}`}
+								} ${selectedColor === c.class ? 'ring-2 ring-fg ring-offset-2 scale-105' : 'opacity-70 hover:opacity-100'}`}
 								title={c.name}
 							>
 								{selectedColor === c.class && <Check className="w-4 h-4" strokeWidth={2} />}
@@ -216,7 +216,7 @@ export default function AddGroupModal() {
 												className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
 													isSelected
 														? 'bg-mint border-transparent text-ink'
-														: 'border-black/20 bg-card'
+														: 'border-fg/20 bg-card'
 												}`}
 											>
 												{isSelected && <Check className="w-3 h-3 stroke-[2.5]" />}

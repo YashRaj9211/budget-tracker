@@ -6,7 +6,7 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
 }
 
 export function IconButton({ className = '', variant = 'outline', children, ...props }: IconButtonProps) {
-	const variantClasses = variant === 'outline' ? 'border border-ink/40 bg-transparent' : 'bg-surface border-transparent';
+	const variantClasses = variant === 'outline' ? 'border border-fg/40 bg-transparent' : 'bg-surface border-transparent';
 	
 	const baseClasses = `w-10 h-10 rounded-full flex items-center justify-center transition-transform active:scale-[0.98] ${variantClasses}`;
 

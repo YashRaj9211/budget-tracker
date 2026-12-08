@@ -28,7 +28,7 @@ export function ServerTrendChart({ data }: { data: ServerMonth[] }) {
 				<CartesianGrid stroke={COLORS.grid} vertical={false} />
 				<XAxis dataKey="label" {...axisProps} />
 				<YAxis {...axisProps} tickFormatter={inrCompact} />
-				<Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(0,0,0,0.04)' }} />
+				<Tooltip content={<ChartTooltip />} cursor={{ fill: 'color-mix(in srgb, var(--color-fg) 6%, transparent)' }} />
 				<Legend wrapperStyle={legendStyle} iconType="circle" />
 				<Bar dataKey="personal" name="Personal" stackId="spend" fill={COLORS.personal} maxBarSize={28} />
 				<Bar dataKey="shared" name="My share of splits" stackId="spend" fill={COLORS.shared} radius={[4, 4, 0, 0]} maxBarSize={28} />
@@ -47,7 +47,7 @@ export function GroupSpendChart({ data }: { data: { name: string; amount: number
 				<CartesianGrid stroke={COLORS.grid} horizontal={false} />
 				<XAxis type="number" {...axisProps} tickFormatter={inrCompact} />
 				<YAxis type="category" dataKey="name" width={92} {...axisProps} />
-				<Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(0,0,0,0.04)' }} />
+				<Tooltip content={<ChartTooltip />} cursor={{ fill: 'color-mix(in srgb, var(--color-fg) 6%, transparent)' }} />
 				<Legend wrapperStyle={legendStyle} iconType="circle" />
 				<Bar dataKey="total" name="Group total" fill={COLORS.previous} radius={[0, 4, 4, 0]} maxBarSize={14} />
 				<Bar dataKey="amount" name="My share" fill={COLORS.shared} radius={[0, 4, 4, 0]} maxBarSize={14} />
@@ -65,8 +65,8 @@ export function FriendBalanceChart({ data }: { data: { name: string; balance: nu
 				<CartesianGrid stroke={COLORS.grid} horizontal={false} />
 				<XAxis type="number" {...axisProps} tickFormatter={inrCompact} />
 				<YAxis type="category" dataKey="name" width={70} {...axisProps} />
-				<Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(0,0,0,0.04)' }} />
-				<ReferenceLine x={0} stroke="#000" strokeWidth={1} />
+				<Tooltip content={<ChartTooltip />} cursor={{ fill: 'color-mix(in srgb, var(--color-fg) 6%, transparent)' }} />
+				<ReferenceLine x={0} stroke="var(--color-fg)" strokeWidth={1} />
 				<Bar dataKey="balance" name="Balance" radius={4} maxBarSize={18}>
 					{rows.map((r) => (
 						<Cell key={r.name} fill={r.balance >= 0 ? COLORS.income : COLORS.expense} />
@@ -85,7 +85,7 @@ export function DailyTimelineChart({ data }: { data: { date: string; day: string
 				<CartesianGrid stroke={COLORS.grid} vertical={false} />
 				<XAxis dataKey="date" {...axisProps} tickFormatter={(d: string) => d.slice(8)} interval="preserveStartEnd" minTickGap={12} />
 				<YAxis {...axisProps} tickFormatter={inrCompact} />
-				<Tooltip content={<ChartTooltip title={(l) => String(l)} />} cursor={{ fill: 'rgba(0,0,0,0.04)' }} />
+				<Tooltip content={<ChartTooltip title={(l) => String(l)} />} cursor={{ fill: 'color-mix(in srgb, var(--color-fg) 6%, transparent)' }} />
 				<Legend wrapperStyle={legendStyle} iconType="circle" />
 				<Bar dataKey="personal" name="Personal" stackId="d" fill={COLORS.personal} maxBarSize={16} />
 				<Bar dataKey="borrowed" name="Split / borrowed" stackId="d" fill={COLORS.borrowed} radius={[3, 3, 0, 0]} maxBarSize={16} />
