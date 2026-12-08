@@ -10,7 +10,7 @@ import VoiceCaptureOverlay from '../voice/VoiceCaptureOverlay';
 import type { VoiceTransaction } from '../../api/voiceApi';
 import { Button } from '../common/Button';
 import { BottomSheet } from '../ui/BottomSheet';
-import { statusSheet } from '../../stores/statusSheetStore';
+import { toast } from '../../stores/toastStore';
 import { getCategoryVisual, suggestCategoryFromText } from '../../utils/indianCategoryIcons';
 import { formatFriendlyDate } from '../../utils/date';
 
@@ -20,15 +20,25 @@ import { Checkbox } from '../ui';
 interface AddTransactionFormProps {
 	dateContext?: string;
 	onClose?: () => void;
+	/** Pin the form to one group: it opens as a group expense and the group can't be changed. */
+	fixedGroupId?: string;
 }
 
-export const AddTransactionForm: React.FC<AddTransactionFormProps> = ({ dateContext, onClose }) => {
+export interface AddTransactionFormHandle {
+	open: () => void;
+}
+
+export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, AddTransactionFormProps>(function AddTransactionForm(
+	{ dateContext, onClose, fixedGroupId },
+	ref,
+) {
+	const initialType = fixedGroupId ? 'split' : 'expense';
 	const [isOpen, setIsOpen] = useState(false);
 	const [voiceOpen, setVoiceOpen] = useState(false);
 	const [holding, setHolding] = useState(false);
 	const holdTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 	const longPressed = React.useRef(false);
-	const [type, setType] = useState<'expense' | 'income' | 'split'>('expense');
+	const [type, setType] = useState<'expense' | 'income' | 'split'>(initialType);
 	const [splitStep, setSplitStep] = useState<1 | 2>(1);
 	const [description, setDescription] = useState('');
 	const [amountInput, setAmountInput] = useState('');
@@ -93,7 +103,7 @@ export const AddTransactionForm: React.FC<AddTransactionFormProps> = ({ dateCont
 
 	const isSplit = type === 'split';
 	const numAmount = evaluatedAmount ?? (parseFloat(amountInput) || 0);
-	const draft = useSplitDraft({ active: isOpen && isSplit, allowFriends: true, amount: numAmount });
+	const draft = useSplitDraft({ active: isOpen && isSplit, allowFriends: !fixedGroupId, amount: numAmount, fixedGroupId });
 
 	const detectedVisual = getCategoryVisual({
 		description,
@@ -186,7 +196,7 @@ export const AddTransactionForm: React.FC<AddTransactionFormProps> = ({ dateCont
 		setDescription('');
 		setAmountInput('');
 		setEvaluatedAmount(null);
-		setType('expense');
+		setType(initialType);
 		setUserOverrodeCategory(false);
 		setIncludeInBudget(true);
 		setEditingTransaction(null);
@@ -209,56 +219,51 @@ export const AddTransactionForm: React.FC<AddTransactionFormProps> = ({ dateCont
 		const activeEdit = editingTransaction;
 		const currentInclude = currentType === 'expense' ? includeInBudget : true;
 
+		// Split expenses are validated before we close, so a bad split keeps the form open.
+		if (!activeEdit && isSplit && (draft.error || !draft.result.ok)) {
+			setSubmitError(draft.error ?? (draft.result.ok ? 'Check the split' : draft.result.error));
+			return;
+		}
+
 		handleClose();
 
-		await statusSheet.execute({
-			action: async () => {
-				if (activeEdit) {
-					await editTransaction(activeEdit.id, {
-						amount: finalAmount,
-						type: currentType as 'income' | 'expense',
-
-						includeInBudget: currentInclude,
-						category: currentCategory,
-						account: currentAccount,
-						date: currentDate,
-						description: desc,
-					});
-				} else if (isSplit) {
-					await draft.submit({
-						description: desc,
-						date: currentDate,
-						amount: finalAmount,
-						category: currentCategory,
-						account: currentAccount,
-					});
-					draft.reset();
-				} else {
-					await addTransaction({
-						amount: finalAmount,
-						type: currentType as 'income' | 'expense',
-
-						includeInBudget: currentInclude,
-						category: currentCategory,
-						account: currentAccount,
-						date: currentDate,
-						description: desc,
-					});
-				}
-			},
-			processingTitle: activeEdit ? 'Updating...' : 'Processing...',
-			processingMessage: activeEdit
-				? `Updating ${currentType} of ₹${finalAmount.toLocaleString()}`
-				: `Recording ${currentType} of ₹${finalAmount.toLocaleString()}`,
-			successTitle: activeEdit ? 'Updated!' : 'Success!',
-			successMessage: activeEdit
-				? `Transaction "${desc}" updated`
-				: `₹${finalAmount.toLocaleString()} recorded for "${desc}"`,
-			buttonText: 'Nice one!',
-			onError: (err) => {
-				setSubmitError(errorMessage(err));
-			},
-		});
+		// No confirmation sheet: the entry shows up immediately and syncs in the background.
+		// Everything is saved on the device first, so this works offline too.
+		try {
+			if (activeEdit) {
+				await editTransaction(activeEdit.id, {
+					amount: finalAmount,
+					type: currentType as 'income' | 'expense',
+					includeInBudget: currentInclude,
+					category: currentCategory,
+					account: currentAccount,
+					date: currentDate,
+					description: desc,
+				});
+			} else if (isSplit) {
+				const pending = draft.submit({
+					description: desc,
+					date: currentDate,
+					amount: finalAmount,
+					category: currentCategory,
+					account: currentAccount,
+				});
+				draft.reset(); // submit has already captured the values it needs
+				await pending;
+			} else {
+				await addTransaction({
+					amount: finalAmount,
+					type: currentType as 'income' | 'expense',
+					includeInBudget: currentInclude,
+					category: currentCategory,
+					account: currentAccount,
+					date: currentDate,
+					description: desc,
+				});
+			}
+		} catch (err) {
+			toast.error(errorMessage(err), { title: activeEdit ? 'Could not update' : 'Could not add expense' });
+		}
 	};
 
 	// A voice row sent over from the overlay: prefill the form (creating an unknown category) and open it
@@ -316,12 +321,14 @@ export const AddTransactionForm: React.FC<AddTransactionFormProps> = ({ dateCont
 		setDescription('');
 		setAmountInput('');
 		setEvaluatedAmount(null);
-		setType('expense');
+		setType(initialType);
 		setUserOverrodeCategory(false);
 		setDate(initialDate);
 		setIncludeInBudget(true);
 		setIsOpen(true);
 	};
+
+	React.useImperativeHandle(ref, () => ({ open: openAddForm }));
 
 	return (
 		<>
@@ -407,7 +414,7 @@ export const AddTransactionForm: React.FC<AddTransactionFormProps> = ({ dateCont
 						'Edit transaction'
 					) : isSplit ? (
 						<div className="flex items-center justify-between w-full pr-4 gap-2">
-							<span>Split an expense</span>
+							<span>{fixedGroupId ? 'Add group expense' : 'Split an expense'}</span>
 							<span className="text-xs font-normal text-text-muted">Step {splitStep} of 2</span>
 						</div>
 					) : (
@@ -416,7 +423,8 @@ export const AddTransactionForm: React.FC<AddTransactionFormProps> = ({ dateCont
 				}
 			>
 				<form onSubmit={handleSubmit} className="space-y-4 text-left pb-20">
-					{/* Transaction Type Selector */}
+					{/* Transaction Type Selector (hidden for a group-only form) */}
+					{!fixedGroupId && (
 					<div
 						className="flex bg-surface p-1 rounded-full gap-1"
 						role="group"
@@ -451,6 +459,7 @@ export const AddTransactionForm: React.FC<AddTransactionFormProps> = ({ dateCont
 							</button>
 						))}
 					</div>
+					)}
 
 					{/* Step indicators for Split */}
 					{isSplit && (
@@ -643,6 +652,6 @@ export const AddTransactionForm: React.FC<AddTransactionFormProps> = ({ dateCont
 			</BottomSheet>
 		</>
 	);
-};
+});
 
 export default AddTransactionForm;

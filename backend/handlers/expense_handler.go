@@ -135,23 +135,34 @@ func SettleExpense(c *gin.Context) {
 	}
 
 	var expenseSplit models.ExpenseSplit
-	if err := database.DB.Where("id = ? AND user_id = ?", splitId, userId).First(&expenseSplit).Error; err != nil {
+	if err := database.DB.Where("id = ?", splitId).First(&expenseSplit).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{"error": "Split not found (you can only settle your own share)"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "Split not found"})
 			return
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to settle expense"})
 		return
 	}
 
-	if err := database.DB.Model(&expenseSplit).Update("is_paid", true).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update split"})
-		return
-	}
-
 	var exp models.Expense
 	if err := database.DB.Where("id = ?", expenseSplit.ExpenseID).First(&exp).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to find expense"})
+		return
+	}
+
+	// The person who owes the share can mark it paid, and so can whoever paid the
+	// expense (confirming they got the money back). Nobody else.
+	if userId != expenseSplit.UserID && userId != exp.UserID {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Split not found (only the person who owes it or the payer can settle a share)"})
+		return
+	}
+	if exp.IsSettlement {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Settlement payments cannot be settled again"})
+		return
+	}
+
+	if err := database.DB.Model(&expenseSplit).Update("is_paid", true).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update split"})
 		return
 	}
 
@@ -181,11 +192,21 @@ func SettleExpense(c *gin.Context) {
 	}
 	websocket.AppHub.BroadcastToUsers(targets, []byte(`{"event":"REFETCH_EXPENSES"}`))
 
+	// Tell the other party. If the debtor settled, notify the payer; if the payer
+	// confirmed, notify the debtor.
+	other := exp.UserID
+	if userId == exp.UserID {
+		other = expenseSplit.UserID
+	}
 	var settler models.User
-	if err := database.DB.Where("id = ?", userId).First(&settler).Error; err == nil && exp.UserID != userId {
-		go services.NotifyUser(exp.UserID, services.PushPayload{
+	if err := database.DB.Where("id = ?", userId).First(&settler).Error; err == nil && other != userId {
+		body := settler.Name + " settled their share of " + exp.Description
+		if userId == exp.UserID {
+			body = settler.Name + " marked your share of " + exp.Description + " as settled"
+		}
+		go services.NotifyUser(other, services.PushPayload{
 			Title: "Share settled",
-			Body:  settler.Name + " settled their share of " + exp.Description,
+			Body:  body,
 			URL:   "/split/expense/" + exp.ID,
 			Tag:   "settled-" + expenseSplit.ID,
 			Type:  "settlement",

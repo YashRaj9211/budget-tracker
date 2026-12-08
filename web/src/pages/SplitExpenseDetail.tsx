@@ -1,9 +1,11 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { ArrowLeft, CalendarDays, Users, Wallet } from 'lucide-react';
+import { ArrowLeft, CalendarDays, CheckCircle2, Users, Wallet } from 'lucide-react';
 import { useSplitStore } from '../stores/splitStore';
 import { Card } from '../components/ui/Card';
 import { getCategoryVisual } from '../utils/indianCategoryIcons';
+import { statusSheet } from '../stores/statusSheetStore';
+import { toast } from '../stores/toastStore';
 
 const AVATAR_COLORS = ['bg-blue-500', 'bg-orange-500', 'bg-emerald-500', 'bg-purple-500', 'bg-rose-500', 'bg-cyan-600'];
 
@@ -30,6 +32,8 @@ export default function SplitExpenseDetail() {
 	const group = useSplitStore((s) => s.groups.find((g) => g.id === split?.groupId));
 	const isLoading = useSplitStore((s) => s.isLoading);
 	const loadData = useSplitStore((s) => s.loadData);
+	const settleShare = useSplitStore((s) => s.settleShare);
+	const [confirmIndex, setConfirmIndex] = useState<number | null>(null);
 
 	useEffect(() => {
 		// Opened directly (e.g. page refresh): data isn't loaded yet.
@@ -73,12 +77,44 @@ export default function SplitExpenseDetail() {
 
 	const visual = getCategoryVisual({ description: split.title, isSplit: true });
 	const payerIsYou = split.paidBy === 'You';
-	const myShare = shares.find((s) => s.name === 'You')?.amount ?? 0;
+	const isPaidAt = (i: number) => !!split.splitPaid?.[i];
+	const myIndex = shares.findIndex((s) => s.name === 'You');
+	const myShare = myIndex >= 0 ? shares[myIndex].amount : 0;
+	const myShareSettled = myIndex >= 0 && isPaidAt(myIndex);
+	// What others still owe you on this expense (payer view), excluding shares already settled.
+	const lentOpen = shares.reduce(
+		(sum, s, i) => (s.name === split.paidBy || isPaidAt(i) ? sum : sum + s.amount),
+		0,
+	);
+	// Individual settling needs the server record, so only synced, non-settlement expenses.
+	const canSettle = !split.isSettlement && split.syncStatus !== 'pending' && !!split.splitIds?.length;
 
 	let summary = { text: 'You are not involved', cls: 'bg-surface text-text-muted' };
 	if (shares.length === 0) summary = { text: payerIsYou ? 'You paid · not split' : 'Not split', cls: 'bg-surface text-text-muted' };
-	else if (payerIsYou) summary = { text: `You lent ${inr(split.amount - myShare)}`, cls: 'bg-mint/30 text-mint-deep' };
-	else if (myShare > 0) summary = { text: `You owe ${inr(myShare)}`, cls: 'bg-danger-soft text-danger' };
+	else if (payerIsYou) {
+		summary = lentOpen > 0
+			? { text: `You lent ${inr(lentOpen)}`, cls: 'bg-mint/30 text-mint-deep' }
+			: { text: 'Everyone settled', cls: 'bg-mint/30 text-mint-deep' };
+	} else if (myShare > 0) {
+		summary = myShareSettled
+			? { text: 'Your share is settled', cls: 'bg-mint/30 text-mint-deep' }
+			: { text: `You owe ${inr(myShare)}`, cls: 'bg-danger-soft text-danger' };
+	}
+
+	const handleSettle = async (index: number) => {
+		setConfirmIndex(null);
+		const who = shares[index].name === 'You' ? 'your' : `${shares[index].name}'s`;
+		await statusSheet.execute({
+			action: () => settleShare(split.id, index),
+			processingTitle: 'Settling...',
+			processingMessage: `Marking ${who} share as settled`,
+			successTitle: 'Settled!',
+			successMessage: `${inr(shares[index].amount)} marked as settled for this expense`,
+			buttonText: 'Done',
+			minProcessingMs: 600,
+			onError: (err) => toast.error(err?.message || 'Could not settle this share', { title: 'Settle failed' }),
+		});
+	};
 
 	return (
 		<div className="space-y-4 p-4 max-w-2xl mx-auto">
@@ -132,16 +168,60 @@ export default function SplitExpenseDetail() {
 					<ul className="divide-y divide-surface">
 						{shares.map((s, i) => {
 							const isPayer = s.name === split.paidBy;
+							const paid = isPaidAt(i);
+							const canActOnRow = canSettle && !isPayer && !paid && (s.name === 'You' || payerIsYou);
 							return (
-								<li key={`${s.name}-${i}`} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-									<Avatar name={s.name} />
-									<div className="flex-1 min-w-0">
-										<p className="text-[14px] text-text font-medium truncate">{s.name}</p>
-										<p className={`text-[12px] ${isPayer ? 'text-mint-deep' : 'text-danger'}`}>
-											{split.isSettlement ? 'Received' : isPayer ? 'Paid · own share' : `Owes ${split.paidBy}`}
-										</p>
+								<li key={`${s.name}-${i}`} className="py-3 first:pt-0 last:pb-0">
+									<div className="flex items-center gap-3">
+										<Avatar name={s.name} />
+										<div className="flex-1 min-w-0">
+											<p className="text-[14px] text-text font-medium truncate">{s.name}</p>
+											<p className={`text-[12px] ${isPayer || paid ? 'text-mint-deep' : 'text-danger'}`}>
+												{split.isSettlement
+													? 'Received'
+													: isPayer
+														? 'Paid · own share'
+														: paid
+															? 'Settled'
+															: `Owes ${split.paidBy}`}
+											</p>
+										</div>
+										<div className="flex flex-col items-end gap-1">
+											<span className={`text-[14px] font-medium ${paid ? 'text-text-muted line-through' : 'text-text'}`}>
+												{inr(s.amount)}
+											</span>
+											{paid && !isPayer && (
+												<CheckCircle2 className="w-4 h-4 text-mint-deep" strokeWidth={1.5} aria-label="Settled" />
+											)}
+										</div>
 									</div>
-									<span className="text-[14px] font-medium text-text">{inr(s.amount)}</span>
+									{canActOnRow &&
+										(confirmIndex === i ? (
+											<div className="flex gap-2 mt-2.5 pl-[52px]">
+												<button
+													type="button"
+													onClick={() => setConfirmIndex(null)}
+													className="flex-1 py-2 rounded-full bg-surface text-[12px] font-medium text-text active:scale-95 transition-all cursor-pointer"
+												>
+													Cancel
+												</button>
+												<button
+													type="button"
+													onClick={() => handleSettle(i)}
+													className="flex-1 py-2 rounded-full bg-ink text-white text-[12px] font-medium active:scale-95 transition-all cursor-pointer"
+												>
+													Confirm {inr(s.amount)}
+												</button>
+											</div>
+										) : (
+											<button
+												type="button"
+												onClick={() => setConfirmIndex(i)}
+												className="mt-2.5 ml-[52px] px-3 py-1.5 rounded-full bg-mint/40 text-mint-deep text-[12px] font-medium active:scale-95 transition-all cursor-pointer"
+											>
+												{s.name === 'You' ? 'Settle my share' : 'Mark as received'}
+											</button>
+										))}
 								</li>
 							);
 						})}

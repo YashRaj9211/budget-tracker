@@ -75,6 +75,12 @@ export function calculateGroupBalances(
 			register(key, name, id);
 			const share = baseShare + (remainder > 0 ? 1 : 0);
 			if (remainder > 0) remainder--;
+			// A share settled on its own is closed: the payer got that money back, so it
+			// no longer counts as a debit for the person or a credit for the payer.
+			if (key !== payerKey && s.splitPaid?.[i] && !s.isSettlement) {
+				balancesInPaise[payerKey] -= share;
+				return;
+			}
 			balancesInPaise[key] -= share;
 			if (key !== payerKey) {
 				owedPaise[key] = owedPaise[key] || {};

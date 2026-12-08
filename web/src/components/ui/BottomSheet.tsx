@@ -1,5 +1,6 @@
 import React, { useEffect, useCallback } from 'react';
 import { X } from 'lucide-react';
+import { useScrollLock } from '../../hooks/useScrollLock';
 
 export interface BottomSheetProps {
 	isOpen: boolean;
@@ -31,17 +32,12 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
 		[onClose]
 	);
 
+	useScrollLock(isOpen);
+
 	useEffect(() => {
-		if (isOpen) {
-			document.body.style.overflow = 'hidden';
-			window.addEventListener('keydown', handleKeyDown);
-		} else {
-			document.body.style.overflow = 'unset';
-		}
-		return () => {
-			document.body.style.overflow = 'unset';
-			window.removeEventListener('keydown', handleKeyDown);
-		};
+		if (!isOpen) return;
+		window.addEventListener('keydown', handleKeyDown);
+		return () => window.removeEventListener('keydown', handleKeyDown);
 	}, [isOpen, handleKeyDown]);
 
 	if (!isOpen) return null;
@@ -49,7 +45,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
 	return (
 		<div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-ink/40 backdrop-blur-xs animate-in fade-in duration-200">
 			{/* Backdrop click dismiss */}
-			<div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
+			<div className="absolute inset-0 touch-none" onClick={onClose} aria-hidden="true" />
 
 			{/* Bottom Sheet Drawer */}
 			<div
@@ -84,7 +80,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
 				)}
 
 				{/* Content */}
-				<div className="p-6 overflow-y-auto flex-1">
+				<div className="p-6 overflow-y-auto overscroll-contain flex-1">
 					{children}
 				</div>
 			</div>

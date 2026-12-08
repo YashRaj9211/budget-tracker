@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React from 'react';
+import { useScrollLock } from '../../hooks/useScrollLock';
 import { useStatusSheetStore } from '../../stores/statusSheetStore';
 import AnimatedLogo from '../common/AnimatedLogo';
 
@@ -7,16 +8,7 @@ export const StatusActionSheet: React.FC = () => {
 	const config = useStatusSheetStore((s) => s.config);
 	const close = useStatusSheetStore((s) => s.close);
 
-	useEffect(() => {
-		if (isOpen) {
-			document.body.style.overflow = 'hidden';
-		} else {
-			document.body.style.overflow = 'unset';
-		}
-		return () => {
-			document.body.style.overflow = 'unset';
-		};
-	}, [isOpen]);
+	useScrollLock(isOpen);
 
 	if (!isOpen) return null;
 

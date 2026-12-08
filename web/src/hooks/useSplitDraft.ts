@@ -27,7 +27,18 @@ export function errorMessage(err: unknown, fallback = 'Something went wrong. Ple
  * All the state behind the "split this expense" form: group or friends, who paid,
  * who shares it, and how it is divided. Used by both the home form and the Split screen.
  */
-export function useSplitDraft({ active, allowFriends = true, amount }: { active: boolean; allowFriends?: boolean; amount: number }) {
+export function useSplitDraft({
+	active,
+	allowFriends = true,
+	amount,
+	fixedGroupId,
+}: {
+	active: boolean;
+	allowFriends?: boolean;
+	amount: number;
+	/** Pin the expense to this group: no friends mode and no group picker. */
+	fixedGroupId?: string;
+}) {
 	const me = useAuthStore((s) => s.user);
 	const groups = useSplitStore((s) => s.groups);
 	const selectedGroupId = useSplitStore((s) => s.selectedGroupId);
@@ -66,8 +77,11 @@ export function useSplitDraft({ active, allowFriends = true, amount }: { active:
 	}, [active, me?.id]);
 
 	// Effective choices (fall back to sensible defaults without extra effects)
-	const mode: SplitWith = allowFriends ? splitWith : 'group';
-	const groupId = groups.some((g) => g.id === groupChoice)
+	const lockedGroup = Boolean(fixedGroupId);
+	const mode: SplitWith = lockedGroup || !allowFriends ? 'group' : splitWith;
+	const groupId = lockedGroup
+		? (fixedGroupId as string)
+		: groups.some((g) => g.id === groupChoice)
 		? groupChoice
 		: groups.some((g) => g.id === selectedGroupId)
 			? (selectedGroupId as string)
@@ -305,8 +319,8 @@ export function useSplitDraft({ active, allowFriends = true, amount }: { active:
 	};
 
 	return {
-		mode, switchMode, allowFriends,
-		groups, groupId, switchGroup,
+		mode, switchMode, allowFriends: allowFriends && !lockedGroup, lockedGroup,
+		groups, group, groupId, switchGroup,
 		people, selectedIds, toggle, selectAll, selectNone, setSelectedIds,
 		payerId, setPayerChoice,
 		splitType, setSplitType, values, setValue,

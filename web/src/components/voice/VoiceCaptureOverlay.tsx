@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useScrollLock } from '../../hooks/useScrollLock';
 import { createPortal } from 'react-dom';
 import {
 	Mic,
@@ -176,13 +177,13 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 		[isListening, transcript, categories, allPaymentMethodNames, today]
 	);
 
+	useScrollLock(true); // the overlay is mounted only while open
+
 	// Start the mic as soon as the overlay opens (component mounts fresh each time)
 	useEffect(() => {
 		if (isSupported) start();
-		document.body.style.overflow = 'hidden';
 		return () => {
 			cancel();
-			document.body.style.overflow = 'unset';
 		};
 	}, [isSupported, start, cancel]);
 

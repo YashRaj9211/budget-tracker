@@ -7,7 +7,7 @@ import SplitExpenseFields from './SplitExpenseFields';
 import { Select } from '../ui/Select';
 import { Button } from '../common/Button';
 import { BottomSheet } from '../ui/BottomSheet';
-import { statusSheet } from '../../stores/statusSheetStore';
+import { toast } from '../../stores/toastStore';
 import { getCategoryVisual } from '../../utils/indianCategoryIcons';
 
 const inputStyle =
@@ -59,20 +59,14 @@ export default function AddSplitModal() {
 		setTitle('');
 		setAmount('');
 
-		await statusSheet.execute({
-			action: async () => {
-				await draft.submit({ description: currentTitle, date: currentDate, amount: currentAmount });
-				draft.reset();
-			},
-			processingTitle: 'Processing...',
-			processingMessage: `Splitting ₹${currentAmount.toLocaleString()} among members`,
-			successTitle: 'Success!',
-			successMessage: `₹${currentAmount.toLocaleString()} split recorded for "${currentTitle}"`,
-			buttonText: 'Nice one!',
-			onError: (err) => {
-				setError(errorMessage(err));
-			},
-		});
+		// No confirmation sheet: it is saved on the device first and synced in the background.
+		try {
+			const pending = draft.submit({ description: currentTitle, date: currentDate, amount: currentAmount });
+			draft.reset(); // submit has already captured the values it needs
+			await pending;
+		} catch (err) {
+			toast.error(errorMessage(err), { title: 'Could not add expense' });
+		}
 	};
 
 	return (

@@ -215,10 +215,31 @@ func TestExpenseAuthorizationAndValidation(t *testing.T) {
 			bobSplitID = asMap(s)["id"].(string)
 		}
 	}
-	code, _ = a.call("PUT", "/expenses/settle/"+bobSplitID, alice.Token, nil)
-	a.expect("alice settles bob's share", 404, code)
+	code, _ = a.call("PUT", "/expenses/settle/"+bobSplitID, carol.Token, nil)
+	a.expect("a stranger settles bob's share", 404, code)
 	code, _ = a.call("PUT", "/expenses/settle/"+bobSplitID, bob.Token, nil)
 	a.expect("bob settles his own share", 200, code)
+
+	// The payer can also confirm a share as settled.
+	_, out = a.call("POST", "/expenses", alice.Token, map[string]any{"amount": "40", "description": "lunch", "type": "SPLIT", "splits": []any{split(alice.ID, "20"), split(bob.ID, "20")}})
+	for _, s := range asList(asMap(out)["splits"]) {
+		if asMap(s)["userId"] == bob.ID {
+			bobSplitID = asMap(s)["id"].(string)
+		}
+	}
+	code, _ = a.call("PUT", "/expenses/settle/"+bobSplitID, alice.Token, nil)
+	a.expect("alice (payer) settles bob's share", 200, code)
+	var paid bool
+	a.db.Model(&models.ExpenseSplit{}).Where("id = ?", bobSplitID).Select("is_paid").Scan(&paid)
+	if !paid {
+		t.Error("share should be marked paid")
+	}
+
+	// Settlement payments themselves cannot be settled.
+	_, out = a.call("POST", "/expenses", bob.Token, map[string]any{"amount": "10", "description": "Settlement: bob paid alice", "type": "SPLIT", "isSettlement": true, "splits": []any{split(alice.ID, "10")}})
+	settlementSplitID := asMap(asList(asMap(out)["splits"])[0])["id"].(string)
+	code, _ = a.call("PUT", "/expenses/settle/"+settlementSplitID, alice.Token, nil)
+	a.expect("settling a settlement payment", 400, code)
 }
 
 func TestGroupRules(t *testing.T) {

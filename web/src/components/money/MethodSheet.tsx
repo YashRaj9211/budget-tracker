@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useScrollLock } from '../../hooks/useScrollLock';
 import { Landmark, Plus, Trash2, X } from 'lucide-react';
 import { PAYMENT_KIND_META, usePaymentMethodStore, type PaymentMethod } from '../../stores/paymentMethodStore';
 import type { SavingsAccount } from '../../api/financeHubApi';
@@ -37,6 +38,7 @@ export default function MethodSheet({
 	);
 	const linked = accounts.filter((a) => method.linkedAccountIds.includes(a.id));
 
+	useScrollLock(true); // mounted only while open
 	useEffect(() => () => clearTimeout(timer.current), []);
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -57,11 +59,11 @@ export default function MethodSheet({
 
 	return (
 		<div className="fixed inset-0 z-40 flex items-end justify-center">
-			<div className="pm-fade absolute inset-0 bg-ink/40" onClick={onClose} aria-hidden />
+			<div className="pm-fade absolute inset-0 touch-none bg-ink/40" onClick={onClose} aria-hidden />
 			<div
 				role="dialog"
 				aria-label={`${method.name} details`}
-				className="pm-sheet relative max-h-[78vh] w-full max-w-xl space-y-4 overflow-y-auto rounded-t-[32px] bg-card p-5 pb-8 shadow-2xl"
+				className="pm-sheet relative max-h-[78vh] w-full max-w-xl space-y-4 overflow-y-auto overscroll-contain rounded-t-[32px] bg-card p-5 pb-8 shadow-2xl"
 			>
 				<div className="flex items-start justify-between gap-3">
 					<div className="flex min-w-0 items-center gap-3">

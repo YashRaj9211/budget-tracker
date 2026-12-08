@@ -22,6 +22,7 @@ interface SplitState {
 	isAddGroupOpen: boolean;
 	isAddSplitOpen: boolean;
 	isSettleUpOpen: boolean;
+	settleUpPrefill: { payer: string; receiver: string; amount: number } | null;
 	isLoading: boolean;
 	error: string | null;
 
@@ -30,11 +31,12 @@ interface SplitState {
 	setSelectedGroupId: (id: string | null) => void;
 	setAddGroupOpen: (open: boolean) => void;
 	setAddSplitOpen: (open: boolean) => void;
-	setSettleUpOpen: (open: boolean) => void;
+	setSettleUpOpen: (open: boolean, prefill?: { payer: string; receiver: string; amount: number }) => void;
 
 	addGroup: (groupData: { name: string; description?: string; memberIds?: string[]; avatarColor?: string }) => Promise<void>;
 	addGroupMember: (groupId: string, memberId: string) => Promise<void>;
 	removeGroup: (id: string) => Promise<void>;
+	settleShare: (expenseId: string, shareIndex: number) => Promise<void>;
 	addSplit: (splitData: {
 		groupId: string;
 		title: string;
@@ -119,9 +121,11 @@ function transformApiExpense(exp: ApiExpense, currentUserId?: string, group?: Gr
 	const splitAmong: string[] = [];
 	const splitAmongIds: string[] = [];
 	const splitIds: string[] = [];
+	const splitPaid: boolean[] = [];
 
 	(exp.splits || []).forEach((s) => {
 		splitIds.push(s.id);
+		splitPaid.push(!!s.isPaid);
 		splitAmongIds.push(s.userId);
 		if (s.userId === currentUserId) {
 			splitAmong.push('You');
@@ -147,6 +151,7 @@ const isSettlement = !!exp.isSettlement;
 		splitAmong,
 		splitAmongIds,
 		splitIds,
+		splitPaid,
 		date: exp.expenseDate ? exp.expenseDate.split('T')[0] : new Date(exp.createdAt).toLocaleDateString('en-CA'),
 		createdAt: new Date(exp.createdAt).getTime(),
 		isSettlement,
@@ -162,6 +167,7 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 	isAddGroupOpen: false,
 	isAddSplitOpen: false,
 	isSettleUpOpen: false,
+	settleUpPrefill: null,
 	isLoading: false,
 	error: null,
 
@@ -240,7 +246,7 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 	setSelectedGroupId: (id) => set({ selectedGroupId: id }),
 	setAddGroupOpen: (open) => set({ isAddGroupOpen: open }),
 	setAddSplitOpen: (open) => set({ isAddSplitOpen: open }),
-	setSettleUpOpen: (open) => set({ isSettleUpOpen: open }),
+	setSettleUpOpen: (open, prefill) => set({ isSettleUpOpen: open, settleUpPrefill: open ? (prefill ?? null) : null }),
 
 	addGroup: async ({ name, description = '', memberIds = [], avatarColor = 'pastel-pink' }) => {
 		const auth = useAuthStore.getState();
@@ -348,6 +354,24 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 			splits: state.splits.filter((s) => s.groupId !== id),
 			selectedGroupId: state.selectedGroupId === id ? null : state.selectedGroupId,
 		}));
+	},
+
+	/**
+	 * Marks one person's share of one expense as settled, without touching the rest of the
+	 * group's balances. Needs a connection: the server is the source of truth for who paid.
+	 */
+	settleShare: async (expenseId, shareIndex) => {
+		const split = get().splits.find((x) => x.id === expenseId);
+		const splitId = split?.splitIds?.[shareIndex];
+		if (!split || !splitId || split.isSettlement) throw new Error('This share cannot be settled');
+		if (!navigator.onLine) throw new Error('You need to be online to settle a share');
+
+		await expenseApi.settleSplit(splitId);
+
+		const splitPaid = split.splitAmong.map((_, i) => (i === shareIndex ? true : !!split.splitPaid?.[i]));
+		const updated: SplitExpense = { ...split, splitPaid };
+		await saveSplit(updated);
+		set((state) => ({ splits: state.splits.map((x) => (x.id === expenseId ? updated : x)) }));
 	},
 
 	addSplit: async (splitData) => {

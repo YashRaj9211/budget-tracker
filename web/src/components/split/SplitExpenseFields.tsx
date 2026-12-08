@@ -53,7 +53,17 @@ export default function SplitExpenseFields({ draft, hideCategory }: { draft: Spl
 				</div>
 			)}
 
-			{mode === 'group' && (
+			{mode === 'group' && draft.lockedGroup && (
+				<div>
+					<label className={labelStyle}>Group</label>
+					<div className="flex items-center gap-2 rounded-full bg-surface h-11 px-4 text-sm font-medium text-text">
+						<Layers size={14} strokeWidth={1.5} className="text-text-muted shrink-0" />
+						<span className="truncate">{draft.group?.name ?? 'This group'}</span>
+					</div>
+				</div>
+			)}
+
+			{mode === 'group' && !draft.lockedGroup && (
 				<div>
 					<label className={labelStyle}>Group</label>
 					{groups.length === 0 ? (

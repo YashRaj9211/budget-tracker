@@ -15,6 +15,7 @@ export default function SettleUpModal() {
 	const groups = useSplitStore((s) => s.groups);
 	const selectedGroupId = useSplitStore((s) => s.selectedGroupId);
 	const addSplit = useSplitStore((s) => s.addSplit);
+	const prefill = useSplitStore((s) => s.settleUpPrefill);
 
 	const activeGroup = groups.find((g) => g.id === selectedGroupId);
 
@@ -23,12 +24,18 @@ export default function SettleUpModal() {
 	const [amount, setAmount] = useState('');
 
 	useEffect(() => {
-		if (activeGroup && activeGroup.members.length > 1) {
+		if (!isSettleUpOpen) return;
+		if (prefill) {
+			setPayer(prefill.payer);
+			setReceiver(prefill.receiver);
+			setAmount(prefill.amount.toFixed(2));
+		} else if (activeGroup && activeGroup.members.length > 1) {
 			setPayer('You');
 			const otherMember = activeGroup.members.find((m) => m !== 'You') || activeGroup.members[1];
 			setReceiver(otherMember);
+			setAmount('');
 		}
-	}, [activeGroup, isSettleUpOpen]);
+	}, [activeGroup, isSettleUpOpen, prefill]);
 
 	if (!isSettleUpOpen || !activeGroup) return null;
 

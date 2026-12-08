@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
 	ArrowLeft,
@@ -17,6 +17,7 @@ import { Card } from '../ui/Card';
 import { Button } from '../common/Button';
 import { BottomSheet } from '../ui/BottomSheet';
 import AddMemberToGroupModal from './AddMemberToGroupModal';
+import AddTransactionForm, { type AddTransactionFormHandle } from '../transaction/AddTransactionForm';
 import { getCategoryVisual } from '../../utils/indianCategoryIcons';
 import type { SplitExpense } from '../../types/split';
 
@@ -30,106 +31,131 @@ interface GroupExpenseItemProps {
 	onDelete: (split: SplitExpense) => void;
 }
 
+function formatDate(date: string): string {
+	const d = new Date(`${date}T00:00:00`);
+	return Number.isNaN(d.getTime())
+		? date
+		: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 function GroupExpenseItem({ split, onDelete }: GroupExpenseItemProps) {
 	const navigate = useNavigate();
+	const inr = (n: number) =>
+		`₹${n.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
+	const people = split.splitAmong ?? [];
+	const count = people.length || 1;
 	const totalPaise = Math.round(split.amount * 100);
-	const count = split.splitAmong?.length || 1;
 	const baseSharePaise = Math.floor(totalPaise / count);
 	const isUserPayer = split.paidBy === 'You';
-	const isUserInvolved = split.splitAmong?.includes('You');
-	const userShareAmount = baseSharePaise / 100;
-	const visual = getCategoryVisual({
-		description: split.title,
-		isSplit: true,
-	});
+	const myIndex = people.indexOf('You');
+	const isUserInvolved = myIndex >= 0;
+	const userShare = baseSharePaise / 100;
+	// Shares already settled on their own no longer count as lent / owed.
+	const lentOpen = people.reduce(
+		(sum, name, i) => (name === split.paidBy || split.splitPaid?.[i] ? sum : sum + baseSharePaise / 100),
+		0,
+	);
+	const myShareSettled = isUserInvolved && !!split.splitPaid?.[myIndex];
+	const visual = getCategoryVisual({ description: split.title, isSplit: true });
 
-	const handleCardClick = () => navigate(`/split/expense/${split.id}`);
+	// Right-hand summary: a short caption over the amount.
+	let caption: string;
+	let amountText = '';
+	let tone = 'text-text-muted';
+	if (people.length === 0) {
+		caption = isUserPayer ? 'you paid' : 'not split';
+		amountText = isUserPayer ? inr(split.amount) : '';
+		tone = isUserPayer ? 'text-text' : 'text-text-muted';
+	} else if (split.isSettlement) {
+		caption = isUserPayer ? 'you paid' : isUserInvolved ? 'you received' : 'payment';
+		amountText = inr(split.amount);
+		tone = isUserPayer ? 'text-text' : isUserInvolved ? 'text-mint-deep' : 'text-text-muted';
+	} else if (isUserPayer) {
+		caption = lentOpen > 0 ? 'you lent' : 'all settled';
+		amountText = lentOpen > 0 ? inr(lentOpen) : '';
+		tone = 'text-mint-deep';
+	} else if (isUserInvolved) {
+		caption = myShareSettled ? 'settled' : 'you owe';
+		amountText = inr(userShare);
+		tone = myShareSettled ? 'text-mint-deep' : 'text-danger';
+	} else {
+		caption = 'not involved';
+	}
+
+	const splitLine =
+		people.length === 0
+			? 'Not split with anyone'
+			: split.isSettlement
+				? `Paid to ${people.join(', ')}`
+				: `Split between ${people.join(', ')}`;
 
 	return (
 		<div
-			onClick={handleCardClick}
-			className={`p-3.5 rounded-[16px] flex items-center justify-between gap-3 cursor-pointer select-none transition-colors ${
-				split.isSettlement
-					? 'bg-mint/20 hover:bg-mint/30'
-					: 'bg-surface hover:bg-surface/80'
+			onClick={() => navigate(`/split/expense/${split.id}`)}
+			className={`p-3.5 rounded-[16px] cursor-pointer select-none transition-colors ${
+				split.isSettlement ? 'bg-mint/20 hover:bg-mint/30' : 'bg-surface hover:bg-surface/80'
 			}`}
 		>
-			<div className="flex items-center gap-3 min-w-0">
-				<div
-					className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${visual.bg}`}
-				>
+			<div className="flex items-start gap-3">
+				<div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${visual.bg}`}>
 					{visual.icon}
 				</div>
-				<div className="min-w-0">
+
+				<div className="flex-1 min-w-0">
 					<div className="flex items-center gap-2">
-						<span className="font-medium text-[14px] text-text truncate">
-							{split.title}
-						</span>
+						<span className="font-medium text-[14px] text-text truncate">{split.title}</span>
 						{split.isSettlement && (
 							<span className="text-[10px] bg-mint text-ink font-medium px-2 py-0.5 rounded-full shrink-0">
 								Settlement
 							</span>
 						)}
 					</div>
-					<p className="text-[12px] text-text-muted mt-0.5 truncate">
-						<span className="text-text font-medium">{split.paidBy}</span> paid ₹
-						{split.amount.toLocaleString(undefined, {
-							minimumFractionDigits: 0,
-							maximumFractionDigits: 2,
-						})}
-						{split.splitAmong && split.splitAmong.length > 0
-							? ` • split among ${split.splitAmong.join(', ')}`
-							: ' • not split'}
+					<p className="text-[12px] text-text-muted mt-0.5">
+						<span className="text-text font-medium">{split.paidBy}</span> paid {inr(split.amount)}
 					</p>
-					<p className="text-[11px] text-text-muted mt-0.5">{split.date}</p>
+					<p className="text-[12px] text-text-muted line-clamp-2">{splitLine}</p>
+				</div>
+
+				<div className="text-right shrink-0 pl-1">
+					<span className="block text-[11px] text-text-muted leading-tight">{caption}</span>
+					{amountText && (
+						<span className={`block text-[15px] font-semibold leading-tight mt-0.5 ${tone}`}>{amountText}</span>
+					)}
 				</div>
 			</div>
 
-			<div className="flex items-center gap-2 shrink-0">
-				<div className="text-right">
-					{!split.splitAmong || split.splitAmong.length === 0 ? (
-						isUserPayer ? (
-							<span className="text-xs font-medium text-text block">You paid ₹{split.amount.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
-						) : (
-							<span className="text-xs text-text-muted block">No split</span>
-						)
-					) : isUserPayer ? (
-						<span className="text-xs font-medium text-mint-deep block">
-							You lent ₹{(split.amount - (isUserInvolved ? userShareAmount : 0)).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-						</span>
-					) : isUserInvolved ? (
-						<span className="text-xs font-medium text-danger block">
-							You owe ₹{userShareAmount.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-						</span>
-					) : (
-						<span className="text-xs text-text-muted block">Not involved</span>
-					)}
+			<div className="flex items-center justify-between mt-2.5 pt-2.5 border-t border-black/5">
+				<span className="text-[11px] text-text-muted">{formatDate(split.date)}</span>
+				<div className="flex items-center gap-1.5">
+					<button
+						type="button"
+						onClick={(e) => {
+							e.stopPropagation();
+							onDelete(split);
+						}}
+						className="w-7 h-7 rounded-full flex items-center justify-center bg-card text-text-muted hover:text-danger hover:bg-danger-soft transition-colors cursor-pointer"
+						title="Delete split expense"
+						aria-label="Delete split expense"
+					>
+						<Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+					</button>
+					<ChevronRight className="w-4 h-4 text-text-muted" strokeWidth={1.5} />
 				</div>
-				<button
-					type="button"
-					onClick={(e) => {
-						e.stopPropagation();
-						onDelete(split);
-					}}
-					className="w-7 h-7 rounded-full flex items-center justify-center bg-card text-text-muted hover:text-danger hover:bg-danger-soft transition-colors cursor-pointer"
-					title="Delete split expense"
-					aria-label="Delete split expense"
-				>
-					<Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-				</button>
-				<ChevronRight className="w-4 h-4 text-text-muted" strokeWidth={1.5} />
 			</div>
 		</div>
 	);
 }
+
+const formatINR = (n: number) =>
+	`₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProps) {
 	const groups = useSplitStore((s) => s.groups);
 	const splits = useSplitStore((s) => s.splits);
 	const removeSplit = useSplitStore((s) => s.removeSplit);
 	const removeGroup = useSplitStore((s) => s.removeGroup);
-	const setAddSplitOpen = useSplitStore((s) => s.setAddSplitOpen);
+	const addExpenseRef = useRef<AddTransactionFormHandle>(null);
 	const setSettleUpOpen = useSplitStore((s) => s.setSettleUpOpen);
 	const getGroupBalances = useSplitStore((s) => s.getGroupBalances);
 	const toggleSimplifyDebts = useSplitStore((s) => s.toggleSimplifyDebts);
@@ -241,7 +267,7 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 			<div className="grid grid-cols-2 gap-3">
 				<Button
 					variant="primary"
-					onClick={() => setAddSplitOpen(true)}
+					onClick={() => addExpenseRef.current?.open()}
 					className="flex items-center justify-center gap-2 py-3"
 				>
 					<Plus className="w-4 h-4" strokeWidth={1.5} />
@@ -299,35 +325,43 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 					</div>
 				) : (
 					<div className="space-y-2">
-						{debts.map((debt, idx) => (
-							<div
-								key={idx}
-								className="flex items-center justify-between p-3 rounded-[16px] bg-surface text-[13px] font-medium text-text"
-							>
-								<div className="flex items-center gap-2">
-									<span className={debt.from === 'You' ? 'font-medium text-danger' : 'text-text'}>
-										{debt.from}
-									</span>
-									<ArrowRight className="w-3.5 h-3.5 text-text-muted" strokeWidth={1.5} />
-									<span className={debt.to === 'You' ? 'font-medium text-mint-deep' : 'text-text'}>
-										{debt.to}
-									</span>
-								</div>
-								<div className="flex items-center gap-2.5">
-									<span className="font-medium text-text bg-card px-2.5 py-1 rounded-full text-xs shadow-2xs">
-										₹{debt.amount.toLocaleString()}
-									</span>
-									{(debt.from === 'You' || debt.to === 'You') && (
-										<button
-											onClick={() => setSettleUpOpen(true)}
-											className="px-3 py-1 bg-mint text-ink text-xs font-medium rounded-full hover:bg-mint/80 transition-colors"
+						{debts.map((debt, idx) => {
+							const youOwe = debt.from === 'You';
+							const owedToYou = debt.to === 'You';
+							const involved = youOwe || owedToYou;
+							return (
+								<div key={idx} className="p-3.5 rounded-[16px] bg-surface">
+									<div className="flex items-center justify-between gap-3">
+										<div className="min-w-0">
+											<p className="text-[13px] font-medium text-text truncate">
+												{youOwe ? `You owe ${debt.to}` : owedToYou ? `${debt.from} owes you` : `${debt.from} owes ${debt.to}`}
+											</p>
+											<p className="text-[11px] text-text-muted mt-0.5 flex items-center gap-1 truncate">
+												{debt.from} <ArrowRight className="w-3 h-3 shrink-0" strokeWidth={1.5} /> {debt.to}
+											</p>
+										</div>
+										<span
+											className={`shrink-0 text-[15px] font-semibold ${
+												youOwe ? 'text-danger' : owedToYou ? 'text-mint-deep' : 'text-text'
+											}`}
 										>
-											Settle
+											{formatINR(debt.amount)}
+										</span>
+									</div>
+									{involved && (
+										<button
+											type="button"
+											onClick={() =>
+												setSettleUpOpen(true, { payer: debt.from, receiver: debt.to, amount: debt.amount })
+											}
+											className="mt-3 w-full py-2 bg-mint text-ink text-[13px] font-medium rounded-full hover:bg-mint/80 active:scale-[0.98] transition-all cursor-pointer"
+										>
+											{youOwe ? `Pay ${formatINR(debt.amount)}` : 'Record payment received'}
 										</button>
 									)}
 								</div>
-							</div>
-						))}
+							);
+						})}
 					</div>
 				)}
 
@@ -346,7 +380,7 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 						>
 							{b.member}:{' '}
 							<span>
-								{b.netAmount > 0 ? `+₹${b.netAmount}` : b.netAmount < 0 ? `-₹${Math.abs(b.netAmount)}` : '₹0'}
+								{b.netAmount > 0 ? `+${formatINR(b.netAmount)}` : b.netAmount < 0 ? `-${formatINR(Math.abs(b.netAmount))}` : '₹0'}
 							</span>
 						</div>
 					))}
@@ -375,6 +409,9 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 					</div>
 				)}
 			</Card>
+
+			{/* Same add-expense form as the home screen, pinned to this group */}
+			<AddTransactionForm ref={addExpenseRef} fixedGroupId={groupId} />
 
 			<AddMemberToGroupModal
 				isOpen={isAddMemberOpen}

@@ -105,3 +105,35 @@ describe('calculateGroupBalances with simplify off', () => {
 		expect(debts[0]).toMatchObject({ from: 'B', to: 'A', amount: 15 });
 	});
 });
+
+describe('settling one share on its own', () => {
+	const dinner: SplitExpense = {
+		...base, id: '1', title: 'Dinner', amount: 90, paidBy: 'You', splitAmong: ['You', 'A', 'B'],
+	};
+	const trip: SplitExpense = {
+		...base, id: '2', title: 'Taxi', amount: 60, paidBy: 'You', splitAmong: ['You', 'A', 'B'],
+	};
+
+	it('drops only that person\'s share from that expense', () => {
+		const settled = { ...dinner, splitPaid: [false, true, false] }; // A paid back their 30
+		const { memberBalances } = calculateGroupBalances(['You', 'A', 'B'], [settled, trip]);
+		const net = (m: string) => memberBalances.find((b) => b.member === m)?.netAmount;
+		expect(net('A')).toBe(-20); // still owes the taxi share only
+		expect(net('B')).toBe(-50); // untouched: 30 + 20
+		expect(net('You')).toBe(70);
+		const total = memberBalances.reduce((sum, m) => sum + Math.round(m.netAmount * 100), 0);
+		expect(total).toBe(0);
+	});
+
+	it('leaves everything unchanged when nothing is settled', () => {
+		const a = calculateGroupBalances(['You', 'A', 'B'], [dinner, trip]);
+		const b = calculateGroupBalances(['You', 'A', 'B'], [{ ...dinner, splitPaid: [true, false, false] }, trip]);
+		expect(b.memberBalances).toEqual(a.memberBalances); // the payer's own flag is ignored
+	});
+
+	it('clears the debt entirely once every share is settled', () => {
+		const all = { ...dinner, splitPaid: [true, true, true] };
+		const { debts } = calculateGroupBalances(['You', 'A', 'B'], [all]);
+		expect(debts).toHaveLength(0);
+	});
+});

@@ -29,6 +29,7 @@ export interface SplitExpense {
 	splitAmong: string[]; // Member names who share the expense
 	splitAmongIds?: string[]; // Member user IDs
 	splitIds?: string[]; // Server ExpenseSplit IDs for settling
+	splitPaid?: boolean[]; // Aligned with splitAmong: true once that share was settled on its own
 	date: string; // 'YYYY-MM-DD'
 	createdAt: number;
 	isSettlement?: boolean; // true if this is a settle-up transaction

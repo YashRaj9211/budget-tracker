@@ -1,5 +1,6 @@
 import React, { useEffect, useCallback } from 'react';
 import { X } from 'lucide-react';
+import { useScrollLock } from '../../hooks/useScrollLock';
 
 export interface ModalProps {
 	isOpen: boolean;
@@ -17,17 +18,12 @@ export const Modal = ({ isOpen, onClose, title, children, asBottomSheet = true }
 		[onClose]
 	);
 
+	useScrollLock(isOpen);
+
 	useEffect(() => {
-		if (isOpen) {
-			document.body.style.overflow = 'hidden';
-			window.addEventListener('keydown', handleKeyDown);
-		} else {
-			document.body.style.overflow = 'unset';
-		}
-		return () => {
-			document.body.style.overflow = 'unset';
-			window.removeEventListener('keydown', handleKeyDown);
-		};
+		if (!isOpen) return;
+		window.addEventListener('keydown', handleKeyDown);
+		return () => window.removeEventListener('keydown', handleKeyDown);
 	}, [isOpen, handleKeyDown]);
 
 	if (!isOpen) return null;
@@ -38,7 +34,7 @@ export const Modal = ({ isOpen, onClose, title, children, asBottomSheet = true }
 				asBottomSheet ? 'items-end sm:items-center justify-center p-0 sm:p-4' : 'items-center justify-center p-4'
 			}`}
 		>
-			<div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
+			<div className="absolute inset-0 touch-none" onClick={onClose} aria-hidden="true" />
 			<div
 				className={`w-full max-w-md bg-card shadow-2xl max-h-[92vh] flex flex-col overflow-hidden relative z-10 animate-in ${
 					asBottomSheet
@@ -62,7 +58,7 @@ export const Modal = ({ isOpen, onClose, title, children, asBottomSheet = true }
 						<X size={16} strokeWidth={1.5} />
 					</button>
 				</div>
-				<div className="p-6 overflow-y-auto flex-1">{children}</div>
+				<div className="p-6 overflow-y-auto overscroll-contain flex-1">{children}</div>
 			</div>
 		</div>
 	);

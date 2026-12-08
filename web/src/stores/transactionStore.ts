@@ -136,43 +136,8 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 		// Save locally immediately for 100% offline-first availability
 		await db.addTransaction(transaction);
 
-		// If online and authenticated, attempt immediate cloud sync
-		const auth = useAuthStore.getState();
-		if (auth.isAuthenticated && navigator.onLine) {
-			try {
-				const catId = await resolveCategoryId(data.category);
-				const created = await expenseApi.create({
-					type: data.type === 'income' ? 'INCOME' : 'PERSONAL',
-					includeInBudget: data.includeInBudget !== false,
-					amount: data.amount,
-					description: data.description || 'Personal Transaction',
-					currency: 'INR',
-					expenseDate: data.date ? new Date(data.date).toISOString() : new Date().toISOString(),
-					categoryId: catId,
-				});
-				transaction.syncStatus = 'synced';
-				transaction.serverId = created.id;
-				await db.addTransaction(transaction);
-			} catch (err) {
-				console.warn('[transactionStore] Immediate sync failed. Enqueuing for background sync:', err);
-				await syncService.enqueue({
-					entityType: 'transaction',
-					action: 'create',
-					recordId: transaction.id,
-					payload: transaction,
-				});
-			}
-		} else {
-			// Enqueue for background sync once online/authenticated
-			await syncService.enqueue({
-				entityType: 'transaction',
-				action: 'create',
-				recordId: transaction.id,
-				payload: transaction,
-			});
-		}
-
-		// Reload current month if the transaction belongs to it
+		// Show it right away. Syncing happens in the background so the UI never waits on the
+		// network (and nothing changes when there is no connection).
 		const { selectedYear, selectedMonth } = get();
 		const txMonthKey = data.date.slice(0, 7); // 'YYYY-MM'
 		if (txMonthKey === toMonthKey(selectedYear, selectedMonth)) {
@@ -180,6 +145,40 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 		}
 		// Always refresh allTransactions so the budget card stays in sync
 		await get().loadAllTransactions();
+
+		void (async () => {
+			const auth = useAuthStore.getState();
+			if (auth.isAuthenticated && navigator.onLine) {
+				try {
+					const catId = await resolveCategoryId(data.category);
+					const created = await expenseApi.create({
+						type: data.type === 'income' ? 'INCOME' : 'PERSONAL',
+						includeInBudget: data.includeInBudget !== false,
+						amount: data.amount,
+						description: data.description || 'Personal Transaction',
+						currency: 'INR',
+						expenseDate: data.date ? new Date(data.date).toISOString() : new Date().toISOString(),
+						categoryId: catId,
+					});
+					transaction.syncStatus = 'synced';
+					transaction.serverId = created.id;
+					await db.addTransaction(transaction);
+					await get().loadAllTransactions();
+					const { selectedYear: y, selectedMonth: m } = get();
+					if (txMonthKey === toMonthKey(y, m)) await get().loadMonth(y, m);
+					return;
+				} catch (err) {
+					console.warn('[transactionStore] Background sync failed. Enqueuing for retry:', err);
+				}
+			}
+			// Offline, signed out, or the request failed: queue it for the sync service.
+			await syncService.enqueue({
+				entityType: 'transaction',
+				action: 'create',
+				recordId: transaction.id,
+				payload: transaction,
+			});
+		})();
 	},
 
 	async deleteTransaction(id) {
@@ -236,7 +235,8 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 					await expenseApi.update(existing.serverId, {
 						amount: updated.amount,
 						description: updated.description,
-						type: updated.type === 'income' ? 'INCOME' : 'PERSONAL',
+						type: updated.type === 'income' ? 'INCOME' : 'PERSONAL',
+
 						includeInBudget: updated.includeInBudget !== false,
 						expenseDate: updated.date ? new Date(updated.date).toISOString() : new Date().toISOString(),
 						categoryId: catId,
