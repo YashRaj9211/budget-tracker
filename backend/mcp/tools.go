@@ -11,17 +11,15 @@ import (
 
 func RegisterTools(s *server.MCPServer) {
 	// 1. search_friends
-	searchFriendsTool := mcp.NewTool("search_friends", 
-		mcp.WithDescription("Search for friends of the requesting user to find their exact User ID."),
-		mcp.WithString("requesting_user_id", mcp.Required(), mcp.Description("The ID of the user making the request.")),
+	searchFriendsTool := mcp.NewTool("search_friends",
+		mcp.WithDescription("Search the signed-in user's accepted friends to find their exact User ID."),
 		mcp.WithString("query", mcp.Required(), mcp.Description("The name or username to search for.")),
 	)
 	s.AddTool(searchFriendsTool, handleSearchFriends)
 
 	// 2. get_user_groups
 	getUserGroupsTool := mcp.NewTool("get_user_groups",
-		mcp.WithDescription("Get the list of groups the requesting user belongs to."),
-		mcp.WithString("requesting_user_id", mcp.Required(), mcp.Description("The ID of the user making the request.")),
+		mcp.WithDescription("Get the groups the signed-in user belongs to."),
 	)
 	s.AddTool(getUserGroupsTool, handleGetUserGroups)
 }
@@ -31,9 +29,9 @@ func handleSearchFriends(ctx context.Context, request mcp.CallToolRequest) (*mcp
 	if !ok {
 		return mcp.NewToolResultError("arguments must be a map"), nil
 	}
-	reqUserId, ok := args["requesting_user_id"].(string)
+	reqUserId, ok := userIDFromContext(ctx)
 	if !ok {
-		return mcp.NewToolResultError("requesting_user_id requires a string"), nil
+		return mcp.NewToolResultError("not signed in"), nil
 	}
 	query, ok := args["query"].(string)
 	if !ok {
@@ -61,13 +59,9 @@ func handleSearchFriends(ctx context.Context, request mcp.CallToolRequest) (*mcp
 }
 
 func handleGetUserGroups(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	args, ok := request.Params.Arguments.(map[string]interface{})
+	reqUserId, ok := userIDFromContext(ctx)
 	if !ok {
-		return mcp.NewToolResultError("arguments must be a map"), nil
-	}
-	reqUserId, ok := args["requesting_user_id"].(string)
-	if !ok {
-		return mcp.NewToolResultError("requesting_user_id requires a string"), nil
+		return mcp.NewToolResultError("not signed in"), nil
 	}
 
 	var groups []struct {
