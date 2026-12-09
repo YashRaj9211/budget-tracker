@@ -102,13 +102,14 @@ budget-tracker/
 
 ## 🧪 Testing with Bruno API Client
 
-A complete Bruno collection is available under the [`bruno/`](file:///d:/Codes/budget-tracker/bruno) folder:
+The [`bruno/`](bruno) folder documents every API route: who may call it, every field, a real response, and the errors. Start with the collection docs (click the collection name).
 
 1. Open **Bruno** and choose **Open Collection** -> select the `bruno/` directory.
-2. Select the `local` environment (`environments/local.bru`).
-3. Run **Auth > Sign Up** or **Auth > Login**:
-   - The login request runs a post-response script that automatically updates `{{authToken}}` and `{{userId}}` in your environment.
-4. Execute authenticated requests across **Dashboard**, **Expenses**, **Friendships**, and **Groups**.
+2. Select the `local` environment. Only use it with a local database, because requests create and delete data.
+3. Run **Auth > Login** and **Auth > Login As Friend**. Tokens and IDs are saved for you.
+4. Run the other folders from top to bottom. From a terminal: `bru run -r --env local --exclude-tags manual` inside `bruno/`.
+
+The `production` environment blocks requests that change data unless `allowWrites` is `yes`.
 
 ---
 

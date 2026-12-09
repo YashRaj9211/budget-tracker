@@ -75,7 +75,9 @@ This project uses **Bruno** (an open-source API client like Postman) for API tes
 1. Download and install [Bruno](https://www.usebruno.com/).
 2. Open Bruno and click **Open Collection**.
 3. Select the `bruno` folder located in the root of this repository.
-4. You can now run all predefined API requests against your local Go server.
+4. Pick the `local` environment, run **Auth > Login** and **Auth > Login As Friend**, then any other request. Every request has docs with its fields, a real response and its errors.
+
+Only run requests that change data against a local database. Check `DATABASE_URL` in `backend/.env` first.
 
 ---
 
