@@ -20,7 +20,6 @@ interface SplitState {
 	splits: SplitExpense[];
 	selectedGroupId: string | null;
 	isAddGroupOpen: boolean;
-	isAddSplitOpen: boolean;
 	isSettleUpOpen: boolean;
 	settleUpPrefill: { payer: string; receiver: string; amount: number } | null;
 	isLoading: boolean;
@@ -30,7 +29,6 @@ interface SplitState {
 	loadData: () => Promise<void>;
 	setSelectedGroupId: (id: string | null) => void;
 	setAddGroupOpen: (open: boolean) => void;
-	setAddSplitOpen: (open: boolean) => void;
 	setSettleUpOpen: (open: boolean, prefill?: { payer: string; receiver: string; amount: number }) => void;
 
 	addGroup: (groupData: { name: string; description?: string; memberIds?: string[]; avatarColor?: string }) => Promise<void>;
@@ -120,11 +118,13 @@ function transformApiExpense(exp: ApiExpense, currentUserId?: string, group?: Gr
 
 	const splitAmong: string[] = [];
 	const splitAmongIds: string[] = [];
+	const splitAmounts: number[] = [];
 	const splitIds: string[] = [];
 	const splitPaid: boolean[] = [];
 
 	(exp.splits || []).forEach((s) => {
 		splitIds.push(s.id);
+		splitAmounts.push(parseFloat(s.amount) || 0);
 		splitPaid.push(!!s.isPaid);
 		splitAmongIds.push(s.userId);
 		if (s.userId === currentUserId) {
@@ -150,6 +150,7 @@ const isSettlement = !!exp.isSettlement;
 		paidById: exp.userId,
 		splitAmong,
 		splitAmongIds,
+		splitAmounts,
 		splitIds,
 		splitPaid,
 		date: exp.expenseDate ? exp.expenseDate.split('T')[0] : new Date(exp.createdAt).toLocaleDateString('en-CA'),
@@ -165,7 +166,6 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 	splits: [],
 	selectedGroupId: null,
 	isAddGroupOpen: false,
-	isAddSplitOpen: false,
 	isSettleUpOpen: false,
 	settleUpPrefill: null,
 	isLoading: false,
@@ -202,7 +202,9 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 				for (const ls of localSplits) {
 					if (!ls.id.startsWith('demo-') && (ls.serverId || ls.syncStatus === 'synced')) {
 						const match = (ls.serverId && serverSplitIds.has(ls.serverId)) || serverSplitIds.has(ls.id);
-						if (!match && ls.syncStatus !== 'pending') {
+						// Added offline and uploaded since: the server's version is saved under its own ID below
+						const replaced = !!ls.serverId && ls.serverId !== ls.id && serverSplitIds.has(ls.serverId);
+						if ((!match || replaced) && ls.syncStatus !== 'pending') {
 							await dbDeleteSplit(ls.id);
 						}
 					}
@@ -245,7 +247,6 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 
 	setSelectedGroupId: (id) => set({ selectedGroupId: id }),
 	setAddGroupOpen: (open) => set({ isAddGroupOpen: open }),
-	setAddSplitOpen: (open) => set({ isAddSplitOpen: open }),
 	setSettleUpOpen: (open, prefill) => set({ isSettleUpOpen: open, settleUpPrefill: open ? (prefill ?? null) : null }),
 
 	addGroup: async ({ name, description = '', memberIds = [], avatarColor = 'pastel-pink' }) => {
@@ -304,13 +305,20 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 
 	removeGroup: async (id) => {
 		const auth = useAuthStore.getState();
-		const group = get().groups.find((g) => g.id === id);
+		await syncService.cancelUpload(id);
+		const group = (await getAllGroups()).find((g) => g.id === id) ?? get().groups.find((g) => g.id === id);
 		const serverId = group?.serverId || id;
+		const neverUploaded = group?.syncStatus === 'pending' && !group.serverId;
 
-		// Collect all splits belonging to this group BEFORE deleting
-		const groupSplits = get().splits.filter((s) => s.groupId === id);
+		// Collect all splits belonging to this group BEFORE deleting. Ones still waiting to
+		// upload may only be in the local database.
+		const groupSplits = new Map(
+			[...get().splits, ...(await getAllSplits())].filter((s) => s.groupId === id).map((s) => [s.id, s])
+		);
 
-		if (auth.isAuthenticated && auth.user && navigator.onLine) {
+		if (neverUploaded) {
+			// The server doesn't know this group, so there is nothing to delete there
+		} else if (auth.isAuthenticated && auth.user && navigator.onLine) {
 			try {
 				await groupApi.deleteGroup(serverId);
 			} catch (err) {
@@ -335,9 +343,11 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 
 		// BUG FIX #2: Delete the mirrored Transaction records for every split in this group
 		// so they stop showing in Home feed, Stats charts, and Budget calculations.
-		if (groupSplits.length > 0) {
+		if (groupSplits.size > 0) {
 			const { deleteTransaction } = await import('../db');
-			for (const s of groupSplits) {
+			for (const s of groupSplits.values()) {
+				await syncService.cancelUpload(s.id);
+				await dbDeleteSplit(s.id);
 				try {
 					await deleteTransaction(s.id);
 				} catch {
@@ -485,12 +495,6 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 		};
 
 		await saveSplit(localSplit);
-		await syncService.enqueue({
-			entityType: 'split',
-			action: 'create',
-			recordId: localSplit.id,
-			payload: expensePayload,
-		});
 
 		if (!splitData.isSettlement) {
 			const totalAmount = splitData.amount;
@@ -526,6 +530,13 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 		}
 
 		set((state) => ({ splits: [localSplit, ...state.splits] }));
+		// Queue it only once both records are saved: syncing can start right away and links them
+		await syncService.enqueue({
+			entityType: 'split',
+			action: 'create',
+			recordId: localSplit.id,
+			payload: expensePayload,
+		});
 	},
 
 	toggleSimplifyDebts: async (groupId) => {
@@ -557,6 +568,7 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 	},
 
 	removeSplit: async (id) => {
+		await syncService.cancelUpload(id);
 		const auth = useAuthStore.getState();
 		const split = get().splits.find((s) => s.id === id);
 
@@ -610,10 +622,13 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 		// BUG FIX #1: Also delete the mirrored Transaction record that was created by addSplit.
 		// Without this, the expense keeps showing in Home feed, Stats charts, and Budget.
 		try {
-			const { deleteTransaction } = await import('../db');
+			const { deleteTransaction, getAllTransactions } = await import('../db');
 			await deleteTransaction(id); // split id === transaction id (set in addSplit)
-			if (serverId && serverId !== id) {
-				await deleteTransaction(serverId);
+			if (serverId) {
+				// Added offline: the copy keeps its local ID and points to the server's
+				for (const t of await getAllTransactions()) {
+					if (t.id === serverId || t.serverId === serverId) await deleteTransaction(t.id);
+				}
 			}
 		} catch {
 			// best-effort — transaction mirror may not exist for demo/old splits

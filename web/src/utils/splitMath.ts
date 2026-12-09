@@ -65,6 +65,20 @@ export function computeSplits(total: number, type: SplitType, people: SplitPerso
 	};
 }
 
+/**
+ * With amounts or percentages, the last person's share is whatever is left. When exactly one
+ * person is still blank, return their value so nobody has to work it out.
+ */
+export function remainderForLastBlank(total: number, type: SplitType, people: SplitPerson[]): { userId: string; value: string } | null {
+	if (type !== 'EXACT' && type !== 'PERCENTAGE') return null;
+	const blank = people.filter((p) => !p.value?.trim());
+	if (people.length < 2 || blank.length !== 1) return null;
+	const whole = type === 'EXACT' ? toPaise(total) : 10000;
+	const used = people.reduce((sum, p) => sum + (p === blank[0] ? 0 : toPaise(Number(p.value))), 0);
+	const left = whole - used;
+	return left > 0 ? { userId: blank[0].userId, value: String(left / 100) } : null;
+}
+
 /** Split `totalPaise` in proportion to `weights`; leftover paise go to the largest remainders. */
 export function distribute(totalPaise: number, weights: number[]): number[] {
 	const sum = weights.reduce((a, b) => a + b, 0);

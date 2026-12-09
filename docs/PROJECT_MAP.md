@@ -46,7 +46,7 @@ Backend runs two ways: normal server (`ENV=local`) or AWS Lambda. Production is 
 | Home `/` | IndexedDB (transactions, budget) + small spend chart (`components/home/HomeSnapshot.tsx`) |
 | Budget `/budget` | IndexedDB (budgets, categories, accounts) |
 | Analytics `/stats` | Switch: **This device** (IndexedDB) or **My account** (server `/dashboard/analytics`, `AccountAnalytics.tsx`) |
-| Split `/split` | Server when logged in (`splitStore`); "+ Split" popup = `AddSplitModal` |
+| Split `/split` | Server when logged in (`splitStore`); "+ Split" opens `AddTransactionForm` with `splitOnly` |
 | HubDashboard `/hub` | Server (`dashboardApi`, analytics) + WebSocket refresh; charts in `HubCharts.tsx` |
 | Friends `/friends` | Server (`friendshipApi`) + WebSocket |
 | Auth / Profile | Server (`authApi`) / authStore |
@@ -55,7 +55,7 @@ Backend runs two ways: normal server (`ENV=local`) or AWS Lambda. Production is 
 Income / Expense save to IndexedDB. **Split** saves to the server via `useSplitDraft` (`hooks/`), `splitMath.ts` (`utils/`) and `SplitExpenseFields.tsx` (`components/split/`). Group or Friends mode, payer, Equal/Amounts/Percent/Shares, category (from `GET /categories`). Server rules: group mode = everyone must be a member; friends mode = payer is you and others must be accepted friends; split amounts must equal the total.
 
 ### Biggest files (refactor candidates)
-`AddTransactionForm.tsx` 405 · `db/index.ts` 314 · `Budget.tsx` 309 · `financeHubApi.ts` 300 · `Calendar.tsx` 286 · `AddSplitModal.tsx` 272
+`AddTransactionForm.tsx` 405 · `db/index.ts` 314 · `Budget.tsx` 309 · `financeHubApi.ts` 300 · `Calendar.tsx` 286
 
 ## 5. Backend map (`backend/`)
 | Path | What it does |

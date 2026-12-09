@@ -102,6 +102,12 @@ function TransactionDetails() {
 				<Row label="Sync" value={t.syncStatus === 'pending' ? 'Not synced yet' : 'Synced'} />
 			</Card>
 
+			{t.isSplit && (
+				<p className="text-[12px] text-text-muted mt-3 px-1">
+					Split expenses can't be edited yet. To change one, delete it and add it again.
+				</p>
+			)}
+
 			<div className="flex gap-3 mt-4">
 				{t.isSplit && t.groupId ? (
 					<button
@@ -116,7 +122,7 @@ function TransactionDetails() {
 					>
 						<Users size={15} /> View group
 					</button>
-				) : (
+				) : t.isSplit ? null : (
 					<button
 						type="button"
 						onClick={() => {

@@ -133,6 +133,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 			createdAt: Date.now(),
 			syncStatus: 'pending',
 		};
+		syncService.uploading.add(transaction.id); // uploaded below, so a sync meanwhile must not send it too
 		// Save locally immediately for 100% offline-first availability
 		await db.addTransaction(transaction);
 
@@ -146,7 +147,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 		// Always refresh allTransactions so the budget card stays in sync
 		await get().loadAllTransactions();
 
-		void (async () => {
+		const upload = async () => {
 			const auth = useAuthStore.getState();
 			if (auth.isAuthenticated && navigator.onLine) {
 				try {
@@ -160,6 +161,11 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 						expenseDate: data.date ? new Date(data.date).toISOString() : new Date().toISOString(),
 						categoryId: catId,
 					});
+					if (!(await db.getTransaction(transaction.id))) {
+						// Deleted here while it was uploading
+						await syncService.undoUpload('transaction', transaction.id, created.id);
+						return;
+					}
 					transaction.syncStatus = 'synced';
 					transaction.serverId = created.id;
 					await db.addTransaction(transaction);
@@ -171,6 +177,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 					console.warn('[transactionStore] Background sync failed. Enqueuing for retry:', err);
 				}
 			}
+			if (!(await db.getTransaction(transaction.id))) return; // deleted meanwhile
 			// Offline, signed out, or the request failed: queue it for the sync service.
 			await syncService.enqueue({
 				entityType: 'transaction',
@@ -178,10 +185,12 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 				recordId: transaction.id,
 				payload: transaction,
 			});
-		})();
+		};
+		void upload().finally(() => syncService.uploading.delete(transaction.id));
 	},
 
 	async deleteTransaction(id) {
+		await syncService.cancelUpload(id);
 		const existing = await db.getTransaction(id);
 		if (existing?.serverId) {
 			const auth = useAuthStore.getState();
@@ -208,6 +217,13 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 		}
 
 		await db.deleteTransaction(id);
+		if (existing?.isSplit) {
+			// The split itself goes too, or it would stay in its group and still be uploaded
+			const ids = [id, existing.serverId].filter((x): x is string => !!x);
+			for (const splitId of ids) await db.deleteSplit(splitId);
+			const { useSplitStore } = await import('./splitStore');
+			useSplitStore.setState((s) => ({ splits: s.splits.filter((x) => !ids.includes(x.id)) }));
+		}
 		const { selectedYear, selectedMonth } = get();
 		await get().loadMonth(selectedYear, selectedMonth);
 		await get().loadAllTransactions();
@@ -216,6 +232,9 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 	async editTransaction(id, data) {
 		const existing = await db.getTransaction(id);
 		if (!existing) throw new Error('Transaction not found');
+		// This record only holds my share. Saving it as a normal expense would overwrite the bill
+		// on the server and delete everyone else's share.
+		if (existing.isSplit) throw new Error('Split expenses cannot be edited here');
 		// id and createdAt never change; everything else can be edited
 		const updated: Transaction = {
 			...existing,
@@ -227,6 +246,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 		if (!(updated.amount > 0) || !updated.date) throw new Error('Amount and date are required');
 		await db.addTransaction(updated); // IndexedDB "put" replaces the old record
 
+		await syncService.dropQueued(id); // this version replaces any that is still waiting
 		const auth = useAuthStore.getState();
 		if (existing.serverId) {
 			if (auth.isAuthenticated && navigator.onLine) {

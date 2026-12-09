@@ -1,10 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Plus, Users, ArrowUpRight, ArrowDownRight, Scale } from 'lucide-react';
 import { useSplitStore } from '../stores/splitStore';
 import GroupCard from '../components/split/GroupCard';
 import GroupDetailView from '../components/split/GroupDetailView';
 import AddGroupModal from '../components/split/AddGroupModal';
-import AddSplitModal from '../components/split/AddSplitModal';
+import AddTransactionForm, { type AddTransactionFormHandle } from '../components/transaction/AddTransactionForm';
 import SettleUpModal from '../components/split/SettleUpModal';
 import { useWebSocket } from '../hooks/useWebSocket';
 import { Card } from '../components/ui/Card';
@@ -21,6 +21,8 @@ export default function Split() {
 	const getTotalUserBalance = useSplitStore((s) => s.getTotalUserBalance);
 	const isLoading = useSplitStore((s) => s.isLoading);
 	const error = useSplitStore((s) => s.error);
+
+	const addSplitRef = useRef<AddTransactionFormHandle>(null);
 
 	const { onEvent } = useWebSocket();
 
@@ -60,13 +62,15 @@ export default function Split() {
 					>
 						<Plus className="w-3.5 h-3.5" /> Group
 					</Button>
-					{/* <Button
-						variant="primary"
-						onClick={() => setAddSplitOpen(true)}
-						className="flex items-center gap-1 text-xs px-3.5 py-1.5 whitespace-nowrap"
-					>
-						<Plus className="w-3.5 h-3.5" /> Split
-					</Button> */}
+					{!selectedGroupId && (
+						<Button
+							variant="primary"
+							onClick={() => addSplitRef.current?.open()}
+							className="flex items-center gap-1 text-xs px-3.5 py-1.5 whitespace-nowrap"
+						>
+							<Plus className="w-3.5 h-3.5" /> Split
+						</Button>
+					)}
 				</div>
 			</div>
 
@@ -156,7 +160,7 @@ export default function Split() {
 
 			{/* Modals */}
 			<AddGroupModal />
-			<AddSplitModal />
+			{!selectedGroupId && <AddTransactionForm ref={addSplitRef} splitOnly />}
 			<SettleUpModal />
 		</div>
 	);

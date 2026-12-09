@@ -4,7 +4,8 @@ import { matchCategoryToApi } from '../utils/categoryMatcher';
 import { suggestCategoryFromText } from '../utils/indianCategoryIcons';
 import { useAuthStore } from '../stores/authStore';
 import { useSplitStore } from '../stores/splitStore';
-import { computeSplits, type SplitResult } from '../utils/splitMath';
+import { computeSplits, remainderForLastBlank, type SplitResult } from '../utils/splitMath';
+import { loadEntryDefaults, saveEntryDefaults } from '../utils/entryDefaults';
 import * as db from '../db';
 import { syncService } from '../services/syncService';
 import type { SplitExpense } from '../types/split';
@@ -25,7 +26,7 @@ export function errorMessage(err: unknown, fallback = 'Something went wrong. Ple
 
 /**
  * All the state behind the "split this expense" form: group or friends, who paid,
- * who shares it, and how it is divided. Used by both the home form and the Split screen.
+ * who shares it, and how it is divided.
  */
 export function useSplitDraft({
 	active,
@@ -47,14 +48,14 @@ export function useSplitDraft({
 	const [friends, setFriends] = useState<FriendItem[]>([]);
 	const [categories, setCategories] = useState<ApiCategory[]>([]);
 	const [loadError, setLoadError] = useState<string | null>(null);
+	const [ready, setReady] = useState(false); // groups and friends have been fetched (or failed to)
 
-	const [splitWith, setSplitWith] = useState<SplitWith>('group');
+	const [splitWith, setSplitWith] = useState<SplitWith | null>(null); // null = last used
 	const [groupChoice, setGroupChoice] = useState('');
-	const [chosen, setChosen] = useState<Set<string> | null>(null); // null = everyone
+	const [chosen, setChosen] = useState<Set<string> | null>(null); // null = the default people
 	const [payerChoice, setPayerChoice] = useState('');
-	const [splitType, setSplitType] = useState<SplitType>('EQUAL');
+	const [splitType, setType] = useState<SplitType>('EQUAL');
 	const [values, setValues] = useState<Record<string, string>>({});
-	const [categoryId, setCategoryId] = useState('');
 
 	// Load groups, friends and categories the first time the split form is shown
 	useEffect(() => {
@@ -69,6 +70,9 @@ export function useSplitDraft({
 			})
 			.catch((err) => {
 				if (!cancelled) setLoadError(errorMessage(err, 'Could not load your groups and friends.'));
+			})
+			.finally(() => {
+				if (!cancelled) setReady(true);
 			});
 		return () => {
 			cancelled = true;
@@ -76,13 +80,19 @@ export function useSplitDraft({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [active, me?.id]);
 
+	// What was used last time. Re-read each time the form opens, so it is always current.
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	const last = useMemo(() => loadEntryDefaults(me?.id), [me?.id, active]);
+
 	// Effective choices (fall back to sensible defaults without extra effects)
 	const lockedGroup = Boolean(fixedGroupId);
-	const mode: SplitWith = lockedGroup || !allowFriends ? 'group' : splitWith;
+	const mode: SplitWith = lockedGroup || !allowFriends ? 'group' : (splitWith ?? last.splitWith ?? (groups.length === 0 && friends.length > 0 ? 'friends' : 'group'));
 	const groupId = lockedGroup
 		? (fixedGroupId as string)
 		: groups.some((g) => g.id === groupChoice)
 		? groupChoice
+		: groups.some((g) => g.id === last.groupId)
+		? (last.groupId as string)
 		: groups.some((g) => g.id === selectedGroupId)
 			? (selectedGroupId as string)
 			: groups[0]?.id ?? '';
@@ -105,13 +115,16 @@ export function useSplitDraft({
 		return [{ id: me.id, name: 'You' }, ...friends.map((f) => ({ id: f.user_id, name: f.name }))];
 	}, [me, mode, group, friends]);
 
-	// Friends mode starts with everyone if 1 friend, or just 'You'; group mode starts with everyone.
+	// Group mode starts with everyone. Friends mode starts with the people from last time,
+	// or everyone if there is only 1 friend, or just 'You'.
 	const selectedIds = useMemo(() => {
 		if (chosen) return people.filter((p) => chosen.has(p.id)).map((p) => p.id);
 		if (mode === 'group') return people.map((p) => p.id);
+		const again = people.filter((p) => last.friendIds?.includes(p.id)).map((p) => p.id);
+		if (again.some((id) => id !== me?.id)) return again;
 		if (people.length === 2) return people.map((p) => p.id);
 		return me ? [me.id] : [];
-	}, [chosen, people, mode, me]);
+	}, [chosen, people, mode, me, last]);
 
 	const payerId = people.some((p) => p.id === payerChoice) ? payerChoice : me?.id ?? people[0]?.id ?? '';
 
@@ -129,14 +142,6 @@ export function useSplitDraft({
 		setChosen(new Set(people.map((p) => p.id)));
 	}, [people]);
 
-	const selectNone = useCallback(() => {
-		setChosen(new Set());
-	}, []);
-
-	const setSelectedIds = useCallback((ids: string[]) => {
-		setChosen(new Set(ids));
-	}, []);
-
 	const switchMode = (m: SplitWith) => {
 		setSplitWith(m);
 		setChosen(null);
@@ -149,26 +154,33 @@ export function useSplitDraft({
 		setValues({});
 		setPayerChoice('');
 	};
+	// "50" means something different as an amount, a percentage or a share, so start fresh
+	const setSplitType = (t: SplitType) => {
+		setType(t);
+		setValues({});
+	};
 	const setValue = (id: string, v: string) => setValues((prev) => ({ ...prev, [id]: v }));
 
-	const result: SplitResult = useMemo(() => {
-		if (mode === 'group' && selectedIds.length === 0) {
-			if (!(Math.round(amount * 100) > 0)) {
-				return { ok: false, error: 'Enter an amount first' };
+	const divide = useCallback(
+		(total: number): { result: SplitResult; autoFilled: { userId: string; value: string } | null } => {
+			if (mode === 'group' && selectedIds.length === 0) {
+				const ok = Math.round(total * 100) > 0;
+				return { result: ok ? { ok: true, splits: [] } : { ok: false, error: 'Enter an amount first' }, autoFilled: null };
 			}
-			return { ok: true, splits: [] };
-		}
-		return computeSplits(
-			amount,
-			splitType,
-			selectedIds.map((id) => ({ userId: id, value: values[id] ?? (splitType === 'SHARES' ? '1' : undefined) })),
-			payerId
-		);
-	}, [mode, amount, splitType, selectedIds, values, payerId]);
+			const typed = selectedIds.map((id) => ({ userId: id, value: values[id] ?? (splitType === 'SHARES' ? '1' : undefined) }));
+			const autoFilled = remainderForLastBlank(total, splitType, typed);
+			const filled = typed.map((p) => (p.userId === autoFilled?.userId ? autoFilled : p));
+			return { result: computeSplits(total, splitType, filled, payerId), autoFilled };
+		},
+		[mode, splitType, selectedIds, values, payerId]
+	);
+	const { result, autoFilled } = useMemo(() => divide(amount), [divide, amount]);
 
 	const missingTarget = mode === 'group' && !group ? 'Create a group first, or split with friends' : mode === 'friends' && friends.length === 0 ? 'Add a friend first' : null;
 	const nobodyElse = mode !== 'group' && (selectedIds.length === 0 || (selectedIds.length === 1 && selectedIds[0] === payerId));
-	const error = missingTarget ?? (nobodyElse ? 'Choose who to split with' : result.ok ? null : result.error);
+	/** Set when we don't know who to split with yet (nothing to do with the amount). */
+	const targetError = missingTarget ?? (nobodyElse ? 'Choose who to split with' : null);
+	const error = targetError ?? (result.ok ? null : result.error);
 
 	/** Send the expense to the server and refresh data, or save locally if offline. */
 	const submit = async (info: {
@@ -178,12 +190,17 @@ export function useSplitDraft({
 		category?: string;
 		account?: string;
 	}) => {
-		if (!result.ok || error) throw new Error(error ?? (result.ok ? '' : result.error));
+		// Divide the amount being saved: voice entries are saved without going through the form
+		const { result } = divide(info.amount);
+		if (targetError) throw new Error(targetError);
+		if (!result.ok) throw new Error(result.error);
+
+		saveEntryDefaults(me?.id, mode === 'group' ? { splitWith: mode, groupId } : { splitWith: mode, friendIds: selectedIds });
 
 		const matchedFromInfo = info.category ? matchCategoryToApi(info.category, categories) : null;
 		const inferredCat = suggestCategoryFromText(info.description);
 		const matchedFromInferred = inferredCat ? matchCategoryToApi(inferredCat, categories) : null;
-		const effectiveCatId = matchedFromInfo || categoryId || matchedFromInferred || null;
+		const effectiveCatId = matchedFromInfo || matchedFromInferred || null;
 
 		const payload = {
 			type: 'SPLIT' as const,
@@ -260,18 +277,13 @@ export function useSplitDraft({
 			paidById: payerId,
 			splitAmong: people.filter((p) => selectedIds.includes(p.id)).map((p) => p.name),
 			splitAmongIds: selectedIds,
+			...(result.splits.length > 0 && { splitAmounts: result.splits.map((s) => Number(s.amount)) }),
 			date: info.date,
 			createdAt: Date.now(),
 			syncStatus: 'pending',
 		};
 
 		await db.saveSplit(splitExpense);
-		await syncService.enqueue({
-			entityType: 'split',
-			action: 'create',
-			recordId: localId,
-			payload,
-		});
 
 		useSplitStore.setState((s) => ({
 			splits: [splitExpense, ...s.splits],
@@ -280,7 +292,7 @@ export function useSplitDraft({
 		// Mirror personal share to local transactions for offline support
 		let myShare = 0;
 		const paidByMe = payerId === me?.id;
-		if (result.ok && result.splits) {
+		if (result.splits) {
 			const mySplit = result.splits.find((s) => s.userId === me?.id);
 			if (mySplit) myShare = parseFloat(String(mySplit.amount)) || 0;
 		} else {
@@ -306,6 +318,13 @@ export function useSplitDraft({
 			lentAmount,
 		};
 		await db.addTransaction(newLocalTx);
+		// Queue it only once both records are saved: syncing can start right away and links them
+		await syncService.enqueue({
+			entityType: 'split',
+			action: 'create',
+			recordId: localId,
+			payload,
+		});
 		const { useTransactionStore } = await import('../stores/transactionStore');
 		await useTransactionStore.getState().reloadAll();
 	};
@@ -313,19 +332,19 @@ export function useSplitDraft({
 	const reset = () => {
 		setChosen(null);
 		setValues({});
-		setSplitType('EQUAL');
-		setCategoryId('');
+		setType('EQUAL');
+		setSplitWith(null);
+		setGroupChoice('');
 		setPayerChoice('');
 	};
 
 	return {
 		mode, switchMode, allowFriends: allowFriends && !lockedGroup, lockedGroup,
 		groups, group, groupId, switchGroup,
-		people, selectedIds, toggle, selectAll, selectNone, setSelectedIds,
+		people, selectedIds, toggle, selectAll,
 		payerId, setPayerChoice,
-		splitType, setSplitType, values, setValue,
-		categories, categoryId, setCategoryId,
-		loadError, error, result, submit, reset,
+		splitType, setSplitType, values, setValue, autoFilled,
+		amount, ready, loadError, targetError, error, result, submit, reset,
 	};
 }
 

@@ -1,5 +1,6 @@
 import type { MemberBalance, Debt } from '../types/split';
 import type { SplitExpense } from '../types/split';
+import { getSharesPaise } from './splitShares';
 
 /**
  * Converts a currency amount (rupees/dollars) into integer minor units (paise/cents)
@@ -58,23 +59,19 @@ export function calculateGroupBalances(
 	splits.forEach((s) => {
 		if (!s.splitAmong || s.splitAmong.length === 0) return;
 
-		const totalPaise = toPaise(s.amount);
-		const count = s.splitAmong.length;
-		const baseShare = Math.floor(totalPaise / count);
-		let remainder = totalPaise % count;
+		const shares = getSharesPaise(s);
 
-		// The payer is credited the full amount
+		// The payer is credited everything the shares add up to (the full amount)
 		const payerKey = s.paidById || s.paidBy;
 		register(payerKey, s.paidBy, s.paidById);
-		balancesInPaise[payerKey] += totalPaise;
+		balancesInPaise[payerKey] += shares.reduce((a, b) => a + b, 0);
 
-		// Everyone sharing it is debited their share; leftover paise go to the first few people
+		// Everyone sharing it is debited their own share
 		s.splitAmong.forEach((name, i) => {
 			const id = s.splitAmongIds?.[i];
 			const key = id || name;
 			register(key, name, id);
-			const share = baseShare + (remainder > 0 ? 1 : 0);
-			if (remainder > 0) remainder--;
+			const share = shares[i];
 			// A share settled on its own is closed: the payer got that money back, so it
 			// no longer counts as a debit for the person or a credit for the payer.
 			if (key !== payerKey && s.splitPaid?.[i] && !s.isSettlement) {

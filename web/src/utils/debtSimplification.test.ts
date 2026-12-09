@@ -137,3 +137,23 @@ describe('settling one share on its own', () => {
 		expect(debts).toHaveLength(0);
 	});
 });
+
+describe('custom split amounts', () => {
+	const dinner: SplitExpense = {
+		...base, id: '1', title: 'Dinner', amount: 1000, paidBy: 'You', splitAmong: ['You', 'A'], splitAmounts: [700, 300],
+	};
+
+	it('uses what each person really owes, not an equal split', () => {
+		for (const simplify of [true, false]) {
+			const { debts } = calculateGroupBalances(['You', 'A'], [dinner], undefined, simplify);
+			expect(debts).toHaveLength(1);
+			expect(debts[0]).toMatchObject({ from: 'A', to: 'You', amount: 300 });
+		}
+	});
+
+	it('settling a custom share clears exactly that share', () => {
+		const { debts, memberBalances } = calculateGroupBalances(['You', 'A'], [{ ...dinner, splitPaid: [true, true] }]);
+		expect(debts).toHaveLength(0);
+		expect(memberBalances.every((m) => m.netAmount === 0)).toBe(true);
+	});
+});

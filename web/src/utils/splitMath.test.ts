@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeSplits, distribute } from './splitMath';
+import { computeSplits, distribute, remainderForLastBlank } from './splitMath';
 
 const ppl = (...v: (string | undefined)[]) => v.map((value, i) => ({ userId: `u${i + 1}`, value }));
 const total = (r: ReturnType<typeof computeSplits>) => (r.ok ? r.splits.reduce((s, x) => s + Math.round(Number(x.amount) * 100), 0) : NaN);
@@ -46,5 +46,19 @@ describe('computeSplits', () => {
 		expect(computeSplits(0, 'EQUAL', ppl(undefined), 'u1')).toEqual({ ok: false, error: 'Enter an amount first' });
 		expect(computeSplits(10, 'EQUAL', [], 'u1')).toEqual({ ok: false, error: 'Choose at least one person' });
 		expect(computeSplits(10, 'EXACT', ppl('5', ''), 'u1').ok).toBe(false);
+	});
+});
+
+describe('remainderForLastBlank', () => {
+	it('gives the last person what is left', () => {
+		expect(remainderForLastBlank(1000, 'EXACT', ppl('700', ''))).toEqual({ userId: 'u2', value: '300' });
+		expect(remainderForLastBlank(1000, 'PERCENTAGE', ppl('33.5', undefined, '33.5'))).toEqual({ userId: 'u2', value: '33' });
+	});
+
+	it('does nothing when it cannot know', () => {
+		expect(remainderForLastBlank(1000, 'EXACT', ppl('700', '', ''))).toBeNull(); // two blanks
+		expect(remainderForLastBlank(1000, 'EXACT', ppl('1000', ''))).toBeNull(); // nothing left
+		expect(remainderForLastBlank(1000, 'EXACT', ppl('700', '100'))).toBeNull(); // all typed
+		expect(remainderForLastBlank(1000, 'SHARES', ppl('1', ''))).toBeNull();
 	});
 });

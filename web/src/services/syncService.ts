@@ -1,10 +1,39 @@
 import { create } from 'zustand';
 import * as db from '../db';
-import { expenseApi, groupApi, categoryApi, budgetApi, type ApiCategory } from '../api/financeHubApi';
+import { expenseApi, groupApi, categoryApi, budgetApi, type ApiCategory, type ExpenseSplitInput } from '../api/financeHubApi';
 import { useAuthStore } from '../stores/authStore';
 import type { SyncQueueItem, SyncStatusState, Transaction, Budget } from '../types';
 import { matchCategoryToApi } from '../utils/categoryMatcher';
 import { suggestCategoryFromText } from '../utils/indianCategoryIcons';
+import { getSharesPaise } from '../utils/splitShares';
+import type { SplitExpense } from '../types/split';
+
+/** After this many failures the queue stops trying an item. */
+const MAX_ATTEMPTS = 5;
+
+/**
+ * Who paid and who owes what, rebuilt from a split saved on this device.
+ * Returns null when someone is only known by name (old guest data).
+ */
+function payerAndShares(s: SplitExpense, myId: string): { userId: string; splits: ExpenseSplitInput[] } | null {
+	const idOf = (name: string, id?: string) => (name === 'You' ? myId : id && id !== name ? id : null);
+	const userId = idOf(s.paidBy, s.paidById);
+	if (!userId) return null;
+
+	const shares = getSharesPaise(s);
+	const splits: ExpenseSplitInput[] = [];
+	for (const [i, name] of (s.splitAmong ?? []).entries()) {
+		const id = idOf(name, s.splitAmongIds?.[i]);
+		if (!id) return null;
+		splits.push({
+			userId: id,
+			amount: (shares[i] / 100).toFixed(2),
+			splitType: s.splitAmounts ? 'EXACT' : 'EQUAL',
+			isPaid: id === userId,
+		});
+	}
+	return { userId, splits };
+}
 
 // ── Zustand Store for Sync State ──
 
@@ -36,6 +65,10 @@ class SyncService {
 	private isInitialized = false;
 	private syncLock = false;
 	private nextAllowedSyncTime = 0;
+	/** Records deleted on this device while a sync may be uploading them. */
+	private cancelled = new Set<string>();
+	/** Records being uploaded by the store that created them, so a sync must leave them alone. */
+	public readonly uploading = new Set<string>();
 
 	/** Initialize event listeners for online/offline changes */
 	public init(): void {
@@ -65,11 +98,19 @@ class SyncService {
 		this.refreshPendingCount();
 	}
 
+	/**
+	 * Transactions to upload as personal expenses. A split also has a copy in this table (my share,
+	 * for the home screen), but it reaches the server as the split itself, never on its own.
+	 */
+	private async getUnsyncedPersonal(): Promise<Transaction[]> {
+		return (await db.getUnsyncedTransactions()).filter((t) => !t.isSplit);
+	}
+
 	/** Count total pending items in sync queue and unsynced tables */
 	public async refreshPendingCount(): Promise<number> {
 		try {
 			const queueCount = await db.getSyncQueueCount();
-			const unsyncedTx = await db.getUnsyncedTransactions();
+			const unsyncedTx = await this.getUnsyncedPersonal();
 			const unsyncedBudgets = await db.getUnsyncedBudgets();
 			const total = queueCount + unsyncedTx.length + unsyncedBudgets.length;
 			useSyncStore.getState().setPendingCount(total);
@@ -77,6 +118,35 @@ class SyncService {
 		} catch (err) {
 			console.error('[SyncService] Failed to get pending count:', err);
 			return 0;
+		}
+	}
+
+	/** Forget queued creates and edits of a record, e.g. because a newer version replaces them. */
+	public async dropQueued(recordId: string): Promise<void> {
+		for (const q of await db.getSyncQueue()) {
+			if (q.recordId === recordId && q.action !== 'delete') await db.removeSyncQueueItem(q.id);
+		}
+	}
+
+	/**
+	 * Call this first when deleting a record. Whatever is waiting to upload is dropped, and an
+	 * upload already on its way is undone on the server when it arrives. Read the record's
+	 * serverId only afterwards, so an upload that just finished is not missed.
+	 */
+	public async cancelUpload(recordId: string): Promise<void> {
+		if (this.syncLock) this.cancelled.add(recordId);
+		await this.dropQueued(recordId);
+		await this.refreshPendingCount();
+	}
+
+	/** Remove something from the server that was deleted here while it was uploading. */
+	public async undoUpload(entityType: 'group' | 'split' | 'transaction', recordId: string, serverId: string): Promise<void> {
+		try {
+			if (entityType === 'group') await groupApi.deleteGroup(serverId);
+			else await expenseApi.delete(serverId);
+		} catch (err) {
+			console.warn('[SyncService] Could not undo upload. Enqueuing delete:', err);
+			await this.enqueue({ entityType, action: 'delete', recordId, payload: { serverId } });
 		}
 	}
 
@@ -155,10 +225,11 @@ class SyncService {
 			const queue = await db.getSyncQueue();
 			for (const item of queue) {
 				try {
-					if (item.attempts >= 5) {
+					if (item.attempts >= MAX_ATTEMPTS) {
 						// Don't loop infinitely on permanently failing items
 						continue;
 					}
+					if (item.action !== 'delete' && this.cancelled.has(item.recordId)) continue;
 
 					// ── Handle Groups ──
 					if (item.entityType === 'group') {
@@ -172,6 +243,7 @@ class SyncService {
 							idMap.set(item.recordId, res.id);
 							await db.markGroupSynced(item.recordId, res.id);
 							await db.removeSyncQueueItem(item.id);
+							if (this.cancelled.has(item.recordId)) await this.undoUpload('group', item.recordId, res.id);
 							syncedCount++;
 						} else if (item.action === 'delete') {
 							const targetId = item.payload.serverId || item.recordId;
@@ -191,7 +263,9 @@ class SyncService {
 							}
 							const res = await expenseApi.create(payload);
 							await db.markSplitSynced(item.recordId, res.id);
+							await db.markTransactionSynced(item.recordId, res.id); // its home screen copy
 							await db.removeSyncQueueItem(item.id);
+							if (this.cancelled.has(item.recordId)) await this.undoUpload('split', item.recordId, res.id);
 							syncedCount++;
 						} else if (item.action === 'delete') {
 							const targetId = item.payload.serverId || item.recordId;
@@ -221,6 +295,7 @@ class SyncService {
 							});
 							await db.markTransactionSynced(item.recordId, res.id);
 							await db.removeSyncQueueItem(item.id);
+							if (this.cancelled.has(item.recordId)) await this.undoUpload('transaction', item.recordId, res.id);
 							syncedCount++;
 						} else if (item.action === 'update') {
 							const targetId = item.payload?.serverId || item.recordId;
@@ -277,13 +352,28 @@ class SyncService {
 					errors.push(msg);
 					item.attempts = (item.attempts || 0) + 1;
 					item.lastError = msg;
-					await db.updateSyncQueueItem(item);
+					// Saving a cancelled item again would bring it back
+					if (item.action === 'delete' || !this.cancelled.has(item.recordId)) await db.updateSyncQueueItem(item);
 				}
 			}
 
-			// ── STEP 2: Process any unsynced local Transactions & Budgets not in queue ──
-			const unsyncedTx = await db.getUnsyncedTransactions();
+			// ── STEP 2: Process any unsynced local records the queue is not handling ──
+			// Anything still waiting in the queue is retried from there. Uploading it here too
+			// would create it twice.
+			const remainingQueue = await db.getSyncQueue();
+			const waiting = new Set(remainingQueue.filter((q) => q.attempts < MAX_ATTEMPTS).map((q) => q.recordId));
+			/** The record got through here, so drop the queue item that had given up on it. */
+			const clearQueued = async (recordId: string) => {
+				for (const q of remainingQueue) {
+					if (q.recordId === recordId && q.action === 'create') await db.removeSyncQueueItem(q.id);
+				}
+			};
+
+			const uploading = new Set(this.uploading); // taken first: one that finishes now is in neither list
+			const unsyncedTx = await this.getUnsyncedPersonal();
 			for (const t of unsyncedTx) {
+				// With a serverId it is an edit that has not gone through, not a new expense
+				if (waiting.has(t.id) || uploading.has(t.id) || this.cancelled.has(t.id) || t.serverId) continue;
 				try {
 					const catId = t.category
 						? categoryByName.get(t.category.toLowerCase())
@@ -302,6 +392,8 @@ class SyncService {
 					});
 
 					await db.markTransactionSynced(t.id, res.id);
+					await clearQueued(t.id);
+					if (this.cancelled.has(t.id)) await this.undoUpload('transaction', t.id, res.id);
 					syncedCount++;
 				} catch (err: unknown) {
 					console.error(`[SyncService] Failed to sync transaction ${t.id}:`, err);
@@ -312,6 +404,7 @@ class SyncService {
 
 			const unsyncedBudgets = await db.getUnsyncedBudgets();
 			for (const b of unsyncedBudgets) {
+				if (waiting.has(b.id)) continue;
 				try {
 					const res = await budgetApi.create({
 						id: b.id,
@@ -321,6 +414,7 @@ class SyncService {
 						alertThreshold: b.alertThreshold,
 					});
 					await db.markBudgetSynced(b.id, res.id);
+					await clearQueued(b.id);
 					syncedCount++;
 				} catch (err: unknown) {
 					console.error(`[SyncService] Failed to sync budget ${b.id}:`, err);
@@ -331,6 +425,7 @@ class SyncService {
 
 			const unsyncedGroups = await db.getUnsyncedGroups();
 			for (const g of unsyncedGroups) {
+				if (waiting.has(g.id) || this.cancelled.has(g.id)) continue;
 				try {
 					const res = await groupApi.create({
 						name: g.name,
@@ -340,6 +435,8 @@ class SyncService {
 					});
 					idMap.set(g.id, res.id);
 					await db.markGroupSynced(g.id, res.id);
+					await clearQueued(g.id);
+					if (this.cancelled.has(g.id)) await this.undoUpload('group', g.id, res.id);
 					syncedCount++;
 				} catch (err: unknown) {
 					console.error(`[SyncService] Failed to sync group ${g.id}:`, err);
@@ -350,6 +447,7 @@ class SyncService {
 
 			const unsyncedSplits = await db.getUnsyncedSplits();
 			for (const s of unsyncedSplits) {
+				if (waiting.has(s.id) || this.cancelled.has(s.id)) continue;
 				try {
 					const mappedGroupId = s.groupId && idMap.has(s.groupId) ? idMap.get(s.groupId) : s.groupId;
 					const res = await expenseApi.create({
@@ -359,10 +457,16 @@ class SyncService {
 						currency: 'INR',
 						expenseDate: s.date ? new Date(s.date).toISOString() : new Date().toISOString(),
 						groupId: mappedGroupId || null,
-						userId: auth.user.id,
-						splits: [{ userId: auth.user.id, amount: String(s.amount), splitType: 'EQUAL' }],
+						isSettlement: !!s.isSettlement,
+						...(payerAndShares(s, auth.user.id) ?? {
+							userId: auth.user.id,
+							splits: [{ userId: auth.user.id, amount: String(s.amount), splitType: 'EQUAL' as const }],
+						}),
 					});
 					await db.markSplitSynced(s.id, res.id);
+					await db.markTransactionSynced(s.id, res.id);
+					await clearQueued(s.id);
+					if (this.cancelled.has(s.id)) await this.undoUpload('split', s.id, res.id);
 					syncedCount++;
 				} catch (err: unknown) {
 					console.error(`[SyncService] Failed to sync split ${s.id}:`, err);
@@ -589,6 +693,7 @@ class SyncService {
 			this.nextAllowedSyncTime = Date.now() + 15000;
 		} finally {
 			this.syncLock = false;
+			this.cancelled.clear();
 			store.setSyncing(false);
 			await this.refreshPendingCount();
 		}

@@ -19,6 +19,7 @@ import { BottomSheet } from '../ui/BottomSheet';
 import AddMemberToGroupModal from './AddMemberToGroupModal';
 import AddTransactionForm, { type AddTransactionFormHandle } from '../transaction/AddTransactionForm';
 import { getCategoryVisual } from '../../utils/indianCategoryIcons';
+import { getSharesPaise } from '../../utils/splitShares';
 import type { SplitExpense } from '../../types/split';
 
 interface GroupDetailViewProps {
@@ -47,18 +48,14 @@ function GroupExpenseItem({ split, onDelete }: GroupExpenseItemProps) {
 		`₹${n.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
 	const people = split.splitAmong ?? [];
-	const count = people.length || 1;
-	const totalPaise = Math.round(split.amount * 100);
-	const baseSharePaise = Math.floor(totalPaise / count);
+	const shares = getSharesPaise(split);
 	const isUserPayer = split.paidBy === 'You';
 	const myIndex = people.indexOf('You');
 	const isUserInvolved = myIndex >= 0;
-	const userShare = baseSharePaise / 100;
+	const userShare = isUserInvolved ? shares[myIndex] / 100 : 0;
 	// Shares already settled on their own no longer count as lent / owed.
-	const lentOpen = people.reduce(
-		(sum, name, i) => (name === split.paidBy || split.splitPaid?.[i] ? sum : sum + baseSharePaise / 100),
-		0,
-	);
+	const lentOpen =
+		people.reduce((sum, name, i) => (name === split.paidBy || split.splitPaid?.[i] ? sum : sum + shares[i]), 0) / 100;
 	const myShareSettled = isUserInvolved && !!split.splitPaid?.[myIndex];
 	const visual = getCategoryVisual({ description: split.title, isSplit: true });
 

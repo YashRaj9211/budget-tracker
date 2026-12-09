@@ -4,6 +4,7 @@ import { ArrowLeft, CalendarDays, CheckCircle2, Users, Wallet } from 'lucide-rea
 import { useSplitStore } from '../stores/splitStore';
 import { Card } from '../components/ui/Card';
 import { getCategoryVisual } from '../utils/indianCategoryIcons';
+import { getSharesPaise } from '../utils/splitShares';
 import { statusSheet } from '../stores/statusSheetStore';
 import { toast } from '../stores/toastStore';
 
@@ -42,14 +43,10 @@ export default function SplitExpenseDetail() {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	// Equal shares in paise; leftover paise go to the first people so shares add up exactly.
 	const shares = useMemo(() => {
 		if (!split || !split.splitAmong?.length) return [];
-		const total = Math.round(split.amount * 100);
-		const n = split.splitAmong.length;
-		const base = Math.floor(total / n);
-		const extra = total - base * n;
-		return split.splitAmong.map((name, i) => ({ name, amount: (base + (i < extra ? 1 : 0)) / 100 }));
+		const paise = getSharesPaise(split);
+		return split.splitAmong.map((name, i) => ({ name, amount: paise[i] / 100 }));
 	}, [split]);
 
 	const back = () => (window.history.length > 1 ? navigate(-1) : navigate('/split'));

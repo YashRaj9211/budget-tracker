@@ -369,3 +369,100 @@ describe('syncService', () => {
 		expect(db.deleteTransaction).not.toHaveBeenCalledWith('local-3');
 	});
 });
+
+describe('syncing without duplicates', () => {
+	const splitPayload = {
+		type: 'SPLIT' as const,
+		amount: 1000,
+		description: 'Dinner',
+		userId: 'u1',
+		splits: [
+			{ userId: 'u1', amount: '700.00', splitType: 'EXACT' as const },
+			{ userId: 'u2', amount: '300.00', splitType: 'EXACT' as const },
+		],
+	};
+	const queued = { id: 'q-1', entityType: 'split' as const, action: 'create' as const, recordId: 'local-1', payload: splitPayload, createdAt: 1, attempts: 0 };
+	// The home screen's copy of the split: only my share
+	const mirror = {
+		id: 'local-1', type: 'expense' as const, amount: 700, description: 'Dinner', category: 'Food', account: 'GPay',
+		date: '2026-10-02', createdAt: 1, syncStatus: 'pending' as const, isSplit: true,
+	};
+	const localSplit = {
+		id: 'local-1', groupId: 'g1', title: 'Dinner', amount: 1000, paidBy: 'You', paidById: 'u1',
+		splitAmong: ['You', 'Rahul'], splitAmongIds: ['u1', 'u2'], splitAmounts: [700, 300],
+		date: '2026-10-02', createdAt: 1, syncStatus: 'pending' as const,
+	};
+	const created = (id: string) => ({ id }) as Awaited<ReturnType<typeof expenseApi.create>>;
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		vi.mocked(expenseApi.create).mockReset();
+		vi.mocked(db.getSyncQueue).mockReset().mockResolvedValue([]);
+		vi.mocked(db.getUnsyncedTransactions).mockReset().mockResolvedValue([]);
+		vi.mocked(db.getUnsyncedSplits).mockReset().mockResolvedValue([]);
+		useAuthStore.setState({
+			isAuthenticated: true,
+			user: { id: 'u1', name: 'User 1', email: 'u1@example.com', username: 'u1' },
+			token: 'test-token',
+		});
+	});
+
+	it('uploads an offline split once and links the home screen copy to it', async () => {
+		vi.mocked(db.getSyncQueue).mockResolvedValueOnce([queued]);
+		vi.mocked(db.getUnsyncedTransactions).mockResolvedValue([mirror]);
+		vi.mocked(expenseApi.create).mockResolvedValue(created('server-1'));
+
+		await syncService.syncAll({ force: true });
+
+		expect(expenseApi.create).toHaveBeenCalledTimes(1);
+		expect(expenseApi.create).toHaveBeenCalledWith(expect.objectContaining({ type: 'SPLIT', amount: 1000 }));
+		expect(db.markSplitSynced).toHaveBeenCalledWith('local-1', 'server-1');
+		expect(db.markTransactionSynced).toHaveBeenCalledWith('local-1', 'server-1');
+	});
+
+	it('leaves a failed upload to the queue instead of sending it a second way', async () => {
+		vi.mocked(db.getSyncQueue).mockResolvedValue([{ ...queued }]);
+		vi.mocked(db.getUnsyncedSplits).mockResolvedValue([localSplit]);
+		vi.mocked(expenseApi.create).mockRejectedValueOnce(new Error('timeout')).mockResolvedValue(created('server-x'));
+
+		await syncService.syncAll({ force: true });
+
+		expect(expenseApi.create).toHaveBeenCalledTimes(1);
+		expect(db.markSplitSynced).not.toHaveBeenCalled();
+	});
+
+	it('does the same for a personal expense', async () => {
+		const tx = { ...mirror, isSplit: undefined };
+		vi.mocked(db.getSyncQueue).mockResolvedValue([{ ...queued, entityType: 'transaction', payload: tx }]);
+		vi.mocked(db.getUnsyncedTransactions).mockResolvedValue([tx]);
+		vi.mocked(expenseApi.create).mockRejectedValueOnce(new Error('timeout')).mockResolvedValue(created('server-x'));
+
+		await syncService.syncAll({ force: true });
+
+		expect(expenseApi.create).toHaveBeenCalledTimes(1);
+	});
+
+	it('never creates a second copy of an expense the server already has', async () => {
+		vi.mocked(db.getUnsyncedTransactions).mockResolvedValue([{ ...mirror, isSplit: undefined, serverId: 'server-9' }]);
+
+		await syncService.syncAll({ force: true });
+
+		expect(expenseApi.create).not.toHaveBeenCalled();
+	});
+
+	it('still rescues a split the queue gave up on, with the real share of each person', async () => {
+		vi.mocked(db.getSyncQueue).mockResolvedValue([{ ...queued, attempts: 5 }]);
+		vi.mocked(db.getUnsyncedSplits).mockResolvedValue([localSplit]);
+		vi.mocked(expenseApi.create).mockResolvedValue(created('server-1'));
+
+		await syncService.syncAll({ force: true });
+
+		expect(expenseApi.create).toHaveBeenCalledTimes(1);
+		expect(vi.mocked(expenseApi.create).mock.calls[0][0]).toMatchObject({
+			userId: 'u1',
+			splits: [{ userId: 'u1', amount: '700.00' }, { userId: 'u2', amount: '300.00' }],
+		});
+		expect(db.markTransactionSynced).toHaveBeenCalledWith('local-1', 'server-1');
+		expect(db.removeSyncQueueItem).toHaveBeenCalledWith('q-1');
+	});
+});

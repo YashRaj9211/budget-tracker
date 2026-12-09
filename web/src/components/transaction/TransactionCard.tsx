@@ -118,7 +118,7 @@ function TransactionCard({ transaction }: TransactionCardProps) {
 					>
 						<Users size={13} strokeWidth={1.5} />
 					</button>
-				) : (
+				) : transaction.isSplit ? null : (
 					<button
 						type="button"
 						onClick={(e) => {

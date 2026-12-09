@@ -28,6 +28,7 @@ export interface SplitExpense {
 	paidById?: string; // Payer user ID
 	splitAmong: string[]; // Member names who share the expense
 	splitAmongIds?: string[]; // Member user IDs
+	splitAmounts?: number[]; // Aligned with splitAmong: each person's share in rupees (missing = equal split)
 	splitIds?: string[]; // Server ExpenseSplit IDs for settling
 	splitPaid?: boolean[]; // Aligned with splitAmong: true once that share was settled on its own
 	date: string; // 'YYYY-MM-DD'

@@ -5,9 +5,18 @@ interface AmountCalculatorInputProps {
 	evaluatedAmount: number | null;
 	onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
 	onBlur: () => void;
-	onAppendOperator?: (op: string) => void;
+	onAppendOperator: (op: string) => void;
+	autoFocus?: boolean;
 	accent?: 'danger' | 'success' | 'ink';
 }
+
+// Phone number pads have no maths keys, so we provide them
+const OPERATORS = [
+	{ op: '+', sign: '+', label: 'Plus' },
+	{ op: '-', sign: '−', label: 'Minus' },
+	{ op: '*', sign: '×', label: 'Times' },
+	{ op: '/', sign: '÷', label: 'Divided by' },
+];
 
 const ACCENT_TEXT: Record<NonNullable<AmountCalculatorInputProps['accent']>, string> = {
 	danger: 'text-danger',
@@ -20,6 +29,8 @@ export const AmountCalculatorInput: React.FC<AmountCalculatorInputProps> = ({
 	evaluatedAmount,
 	onChange,
 	onBlur,
+	onAppendOperator,
+	autoFocus,
 	accent = 'ink',
 }) => {
 	const inputRef = useRef<HTMLInputElement>(null);
@@ -48,21 +59,34 @@ export const AmountCalculatorInput: React.FC<AmountCalculatorInputProps> = ({
 					placeholder="0"
 					size={Math.max(amountInput.length, 1)}
 					className={`min-w-[2ch] max-w-full bg-transparent text-center text-4xl font-bold tracking-tight placeholder:text-text-muted/30 focus:outline-none ${ACCENT_TEXT[accent]}`}
+					autoFocus={autoFocus}
+					autoComplete="off"
 					required
 				/>
 			</div>
-			<div className="h-6 mt-1 flex items-center justify-center">
-				{evaluatedAmount !== null ? (
-					<span className="text-xs font-semibold text-mint-deep bg-mint/20 px-2.5 py-0.5 rounded-full">
-						= ₹
-						{evaluatedAmount.toLocaleString('en-IN', {
-							minimumFractionDigits: 0,
-							maximumFractionDigits: 2,
-						})}
-					</span>
-				) : (
-					<span className="text-[11px] text-text-muted/60">Tip: type 120+45*2 to calculate</span>
-				)}
+			{evaluatedAmount !== null && (
+				<span className="inline-block mt-1 text-xs font-semibold text-mint-deep bg-mint/20 px-2.5 py-0.5 rounded-full">
+					= ₹
+					{evaluatedAmount.toLocaleString('en-IN', {
+						minimumFractionDigits: 0,
+						maximumFractionDigits: 2,
+					})}
+				</span>
+			)}
+			<div className="flex justify-center gap-2 mt-2">
+				{OPERATORS.map(({ op, sign, label }) => (
+					<button
+						key={op}
+						type="button"
+						aria-label={label}
+						disabled={!amountInput}
+						onMouseDown={(e) => e.preventDefault()} // keep the keyboard open
+						onClick={() => onAppendOperator(op)}
+						className="w-11 h-9 rounded-full bg-card text-text text-base font-medium cursor-pointer active:scale-95 transition-all disabled:opacity-40 disabled:cursor-default"
+					>
+						{sign}
+					</button>
+				))}
 			</div>
 		</div>
 	);

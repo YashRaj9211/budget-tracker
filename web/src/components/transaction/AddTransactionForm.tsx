@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { ReceiptText, Mic, Calendar as CalendarIcon, ArrowLeft, ArrowRight } from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { ReceiptText, Mic, Calendar as CalendarIcon } from 'lucide-react';
 import { useTransactionStore } from '../../stores/transactionStore';
 import { useSplitDraft, errorMessage } from '../../hooks/useSplitDraft';
 import CustomCalendar from '../common/Calendar';
-import SplitExpenseFields from '../split/SplitExpenseFields';
+import SplitSummary from '../split/SplitSummary';
 import { AmountCalculatorInput } from './AmountCalculatorInput';
 import { CategoryAccountSelector } from './CategoryAccountSelector';
 import VoiceCaptureOverlay from '../voice/VoiceCaptureOverlay';
@@ -13,6 +13,9 @@ import { BottomSheet } from '../ui/BottomSheet';
 import { toast } from '../../stores/toastStore';
 import { getCategoryVisual, suggestCategoryFromText } from '../../utils/indianCategoryIcons';
 import { formatFriendlyDate } from '../../utils/date';
+import { appendOperator, isExpression, parseAmount } from '../../utils/amountExpression';
+import { loadEntryDefaults, saveEntryDefaults } from '../../utils/entryDefaults';
+import { useAuthStore } from '../../stores/authStore';
 
 import { useBudgetStore } from '../../stores/budgetStore';
 import { Checkbox } from '../ui';
@@ -22,6 +25,8 @@ interface AddTransactionFormProps {
 	onClose?: () => void;
 	/** Pin the form to one group: it opens as a group expense and the group can't be changed. */
 	fixedGroupId?: string;
+	/** Only for splitting: no expense/income switch and no floating button (open it through the ref). */
+	splitOnly?: boolean;
 }
 
 export interface AddTransactionFormHandle {
@@ -29,20 +34,24 @@ export interface AddTransactionFormHandle {
 }
 
 export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, AddTransactionFormProps>(function AddTransactionForm(
-	{ dateContext, onClose, fixedGroupId },
+	{ dateContext, onClose, fixedGroupId, splitOnly = false },
 	ref,
 ) {
-	const initialType = fixedGroupId ? 'split' : 'expense';
+	const alwaysSplit = splitOnly || !!fixedGroupId;
+	const initialType = alwaysSplit ? 'split' : 'expense';
+	const formId = useId();
+	const userId = useAuthStore((s) => s.user?.id);
 	const [isOpen, setIsOpen] = useState(false);
 	const [voiceOpen, setVoiceOpen] = useState(false);
 	const [holding, setHolding] = useState(false);
 	const holdTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 	const longPressed = React.useRef(false);
 	const [type, setType] = useState<'expense' | 'income' | 'split'>(initialType);
-	const [splitStep, setSplitStep] = useState<1 | 2>(1);
+	const [splitExpanded, setSplitExpanded] = useState(false);
 	const [description, setDescription] = useState('');
 	const [amountInput, setAmountInput] = useState('');
-	const [evaluatedAmount, setEvaluatedAmount] = useState<number | null>(null);
+	const amount = parseAmount(amountInput);
+	const evaluatedAmount = isExpression(amountInput) ? amount : null; // the "= ₹165" preview
 
 	const initialDate = dateContext || new Date().toLocaleDateString('en-CA');
 	const [date, setDate] = useState(initialDate);
@@ -85,7 +94,6 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 			setType(editingTransaction.type === 'income' ? 'income' : 'expense');
 			setDescription(editingTransaction.description);
 			setAmountInput(editingTransaction.amount.toString());
-			setEvaluatedAmount(null);
 			if (editingTransaction.category) {
 				setSelectedCategory(editingTransaction.category);
 			}
@@ -94,7 +102,6 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 			}
 			setDate(editingTransaction.date);
 			setUserOverrodeCategory(true);
-			setSplitStep(1);
 			setSubmitError(null);
 			setIncludeInBudget(editingTransaction.includeInBudget !== false);
 			setIsOpen(true);
@@ -102,8 +109,11 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 	}, [editingTransaction]);
 
 	const isSplit = type === 'split';
-	const numAmount = evaluatedAmount ?? (parseFloat(amountInput) || 0);
-	const draft = useSplitDraft({ active: isOpen && isSplit, allowFriends: !fixedGroupId, amount: numAmount, fixedGroupId });
+	const draft = useSplitDraft({ active: (isOpen || voiceOpen) && isSplit, allowFriends: !fixedGroupId, amount: amount ?? 0, fixedGroupId });
+
+	// We can't guess who to split with: open the details. Stays open while people are being picked.
+	const mustChoosePeople = isOpen && isSplit && draft.ready && !!draft.targetError;
+	if (mustChoosePeople && !splitExpanded) setSplitExpanded(true);
 
 	const detectedVisual = getCategoryVisual({
 		description,
@@ -134,34 +144,13 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 		}
 	};
 
-	const evaluateExpression = (expr: string): number | null => {
-		try {
-			const sanitized = expr.replace(/[^0-9+\-*/.]/g, '');
-			if (!sanitized) return null;
-			if (/[+\-*/.]$/.test(sanitized)) return null;
-			const fn = new Function(`'use strict'; return (${sanitized})`);
-			const res = fn();
-			return typeof res === 'number' && !isNaN(res) && isFinite(res) && res > 0 ? res : null;
-		} catch {
-			return null;
-		}
-	};
-
 	const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-		const val = e.target.value;
-		setAmountInput(val);
-		if (/[+\-*/]/.test(val)) {
-			setEvaluatedAmount(evaluateExpression(val));
-		} else {
-			setEvaluatedAmount(null);
-		}
+		setAmountInput(e.target.value);
+		setSubmitError(null);
 	};
 
 	const handleAmountBlur = () => {
-		if (evaluatedAmount !== null) {
-			setAmountInput(evaluatedAmount.toString());
-			setEvaluatedAmount(null);
-		}
+		if (evaluatedAmount !== null) setAmountInput(evaluatedAmount.toString());
 	};
 
 	const handleAddCategory = async (newCat: string) => {
@@ -192,10 +181,9 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 
 	const handleClose = () => {
 		setIsOpen(false);
-		setSplitStep(1);
+		setSplitExpanded(false);
 		setDescription('');
 		setAmountInput('');
-		setEvaluatedAmount(null);
 		setType(initialType);
 		setUserOverrodeCategory(false);
 		setIncludeInBudget(true);
@@ -206,12 +194,14 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
-		const finalAmount = evaluatedAmount ?? parseFloat(amountInput);
-		if (!finalAmount || isNaN(finalAmount) || finalAmount <= 0) return;
-		if (!description.trim()) return;
+		if (amount === null) {
+			setSubmitError('Enter an amount more than 0');
+			return;
+		}
 
 		setSubmitError(null);
-		const desc = description.trim();
+		const finalAmount = amount;
+		const desc = description.trim() || (type === 'income' ? 'Income' : selectedCategory);
 		const currentType = type;
 		const currentCategory = selectedCategory;
 		const currentAccount = selectedAccount;
@@ -220,10 +210,12 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 		const currentInclude = currentType === 'expense' ? includeInBudget : true;
 
 		// Split expenses are validated before we close, so a bad split keeps the form open.
-		if (!activeEdit && isSplit && (draft.error || !draft.result.ok)) {
-			setSubmitError(draft.error ?? (draft.result.ok ? 'Check the split' : draft.result.error));
+		if (!activeEdit && isSplit && draft.error) {
+			setSubmitError(draft.error);
+			setSplitExpanded(true);
 			return;
 		}
+		if (!activeEdit) saveEntryDefaults(userId, { account: currentAccount });
 
 		handleClose();
 
@@ -271,7 +263,7 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 		openAddForm();
 		setVoiceOpen(false);
 		if (parsed.amount) setAmountInput(parsed.amount.toString());
-		setType(parsed.type);
+		setType(alwaysSplit ? 'split' : parsed.type);
 		const cat = parsed.category?.trim();
 		if (cat) {
 			if (!categories.some((c) => c.toLowerCase() === cat.toLowerCase())) await addCategory(cat);
@@ -284,11 +276,6 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 		setIncludeInBudget(true);
 	};
 
-	const canProceedToStep2 = () => {
-		const finalAmount = evaluatedAmount ?? parseFloat(amountInput);
-		return !!(finalAmount && !isNaN(finalAmount) && finalAmount > 0 && description.trim());
-	};
-
 	const toLocalISO = (d: Date) => d.toLocaleDateString('en-CA');
 	const todayISO = toLocalISO(new Date());
 	const yesterdayISO = toLocalISO(new Date(Date.now() - 86400000));
@@ -299,6 +286,12 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 		`h-9 px-3.5 rounded-full text-xs font-medium whitespace-nowrap flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
 			active ? 'bg-ink text-white shadow-2xs' : 'bg-surface text-text-muted hover:text-text'
 		}`;
+
+	// The split message follows the split: it changes or goes away as the problem is fixed
+	const shownError = submitError && isSplit ? draft.error : submitError;
+
+	const saveVoiceToGroup = (t: VoiceTransaction) =>
+		draft.submit({ description: t.description, date: t.date, amount: t.amount, category: t.category, account: t.account });
 
 	const RING = 2 * Math.PI * 26;
 
@@ -316,11 +309,16 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 	};
 
 	const openAddForm = () => {
+		const { account } = loadEntryDefaults(userId);
+		if (account && accounts.includes(account)) setSelectedAccount(account);
+		// The category names the entry when there is no description, so don't carry over an old one
+		setSelectedCategory(categories.includes('Food') ? 'Food' : (categories[0] ?? 'Other'));
+		draft.reset();
 		setEditingTransaction(null);
-		setSplitStep(1);
+		setSplitExpanded(false);
+		setSubmitError(null);
 		setDescription('');
 		setAmountInput('');
-		setEvaluatedAmount(null);
 		setType(initialType);
 		setUserOverrodeCategory(false);
 		setDate(initialDate);
@@ -333,98 +331,117 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 	return (
 		<>
 			{/* Single FAB: tap = add form, hold = voice entry */}
-			<div
-				className={`fixed bottom-24 right-4 z-10 flex flex-col items-end gap-2 transition-all duration-200 ${
-					isOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'
-				}`}
-			>
-				<span
-					className={`px-2.5 py-1 rounded-full bg-ink text-white text-[11px] font-medium shadow-md transition-all duration-200 ${
-						holding ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
+			{!splitOnly && (
+				<div
+					className={`fixed bottom-24 right-4 z-10 flex flex-col items-end gap-2 transition-all duration-200 ${
+						isOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'
 					}`}
-					aria-hidden="true"
 				>
-					Keep holding for voice…
-				</span>
-				<button
-					onPointerDown={(e) => {
-							if (e.pointerType === 'mouse' && e.button !== 0) return;
-							if (holdTimer.current) clearTimeout(holdTimer.current);
-						longPressed.current = false;
-						setHolding(true);
-						holdTimer.current = setTimeout(() => {
-							longPressed.current = true;
-							setHolding(false);
-							navigator.vibrate?.(15);
-							setVoiceOpen(true);
-						}, 450);
-					}}
-					onPointerUp={cancelHold}
-					onPointerLeave={cancelHold}
-					onPointerCancel={cancelHold}
-					onContextMenu={(e) => e.preventDefault()}
-					onClick={() => {
-						if (longPressed.current) {
+					<span
+						className={`px-2.5 py-1 rounded-full bg-ink text-white text-[11px] font-medium shadow-md transition-all duration-200 ${
+							holding ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
+						}`}
+						aria-hidden="true"
+					>
+						Keep holding for voice…
+					</span>
+					<button
+						onPointerDown={(e) => {
+								if (e.pointerType === 'mouse' && e.button !== 0) return;
+								if (holdTimer.current) clearTimeout(holdTimer.current);
 							longPressed.current = false;
-							return;
-						}
-						openAddForm();
-					}}
-					style={{ touchAction: 'none', WebkitTouchCallout: 'none', userSelect: 'none' }}
-					className={`relative w-14 h-14 rounded-full flex items-center justify-center cursor-pointer shadow-lg transition-all duration-300 ${
-						holding ? 'bg-mint text-ink scale-110' : 'bg-ink text-white hover:bg-ink-soft'
-					}`}
-					aria-label="Add transaction (hold for voice)"
-				>
-					<svg className="absolute inset-0 -rotate-90 pointer-events-none" viewBox="0 0 56 56" aria-hidden="true">
-						<circle
-							cx="28"
-							cy="28"
-							r="26"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="2.5"
-							strokeLinecap="round"
-							strokeDasharray={RING}
-							strokeDashoffset={holding ? 0 : RING}
-							style={{ transition: holding ? 'stroke-dashoffset 450ms linear' : 'none' }}
+							setHolding(true);
+							holdTimer.current = setTimeout(() => {
+								longPressed.current = true;
+								setHolding(false);
+								draft.reset();
+								navigator.vibrate?.(15);
+								setVoiceOpen(true);
+							}, 450);
+						}}
+						onPointerUp={cancelHold}
+						onPointerLeave={cancelHold}
+						onPointerCancel={cancelHold}
+						onContextMenu={(e) => e.preventDefault()}
+						onClick={() => {
+							if (longPressed.current) {
+								longPressed.current = false;
+								return;
+							}
+							openAddForm();
+						}}
+						style={{ touchAction: 'none', WebkitTouchCallout: 'none', userSelect: 'none' }}
+						className={`relative w-14 h-14 rounded-full flex items-center justify-center cursor-pointer shadow-lg transition-all duration-300 ${
+							holding ? 'bg-mint text-ink scale-110' : 'bg-ink text-white hover:bg-ink-soft'
+						}`}
+						aria-label="Add transaction (hold for voice)"
+					>
+						<svg className="absolute inset-0 -rotate-90 pointer-events-none" viewBox="0 0 56 56" aria-hidden="true">
+							<circle
+								cx="28"
+								cy="28"
+								r="26"
+								fill="none"
+								stroke="currentColor"
+								strokeWidth="2.5"
+								strokeLinecap="round"
+								strokeDasharray={RING}
+								strokeDashoffset={holding ? 0 : RING}
+								style={{ transition: holding ? 'stroke-dashoffset 450ms linear' : 'none' }}
+							/>
+						</svg>
+						<ReceiptText
+							size={24}
+							strokeWidth={2}
+							className={`absolute transition-all duration-300 ${holding ? 'opacity-0 scale-50 rotate-90' : 'opacity-100'}`}
 						/>
-					</svg>
-					<ReceiptText
-						size={24}
-						strokeWidth={2}
-						className={`absolute transition-all duration-300 ${holding ? 'opacity-0 scale-50 rotate-90' : 'opacity-100'}`}
-					/>
-					<Mic
-						size={22}
-						strokeWidth={2}
-						className={`absolute transition-all duration-300 ${holding ? 'opacity-100' : 'opacity-0 scale-50'}`}
-					/>
-				</button>
-			</div>
+						<Mic
+							size={22}
+							strokeWidth={2}
+							className={`absolute transition-all duration-300 ${holding ? 'opacity-100' : 'opacity-0 scale-50'}`}
+						/>
+					</button>
+				</div>
+			)}
 
-			{voiceOpen && <VoiceCaptureOverlay onClose={() => setVoiceOpen(false)} dateContext={dateContext} onEditInForm={handleVoiceParsed} />}
+			{voiceOpen && (
+				<VoiceCaptureOverlay
+					onClose={() => setVoiceOpen(false)}
+					dateContext={dateContext}
+					onEditInForm={handleVoiceParsed}
+					group={fixedGroupId ? { name: draft.group?.name ?? 'this group', save: saveVoiceToGroup } : undefined}
+				/>
+			)}
 
 			{/* Form Bottom Sheet Drawer */}
 			<BottomSheet
 				isOpen={isOpen}
 				onClose={handleClose}
 				title={
-					editingTransaction ? (
-						'Edit transaction'
-					) : isSplit ? (
-						<div className="flex items-center justify-between w-full pr-4 gap-2">
-							<span>{fixedGroupId ? 'Add group expense' : 'Split an expense'}</span>
-							<span className="text-xs font-normal text-text-muted">Step {splitStep} of 2</span>
-						</div>
-					) : (
-						'Add transaction'
-					)
+					editingTransaction
+						? 'Edit transaction'
+						: fixedGroupId
+							? 'Add group expense'
+							: isSplit
+								? 'Split an expense'
+								: 'Add transaction'
+				}
+				footer={
+					<>
+						{shownError && (
+							<p role="alert" className="rounded-[16px] bg-danger-soft p-3 mb-3 text-xs font-medium text-danger">
+								{shownError}
+							</p>
+						)}
+						<Button type="submit" form={formId} variant="primary" className="w-full py-3 font-medium">
+							{editingTransaction ? 'Save changes' : isSplit ? 'Add split' : `Add ${type}`}
+						</Button>
+					</>
 				}
 			>
-				<form onSubmit={handleSubmit} className="space-y-4 text-left pb-20">
+				<form id={formId} onSubmit={handleSubmit} className="space-y-4 text-left">
 					{/* Transaction Type Selector (hidden for a group-only form) */}
-					{!fixedGroupId && (
+					{!alwaysSplit && (
 					<div
 						className="flex bg-surface p-1 rounded-full gap-1"
 						role="group"
@@ -448,7 +465,6 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 								aria-pressed={type === id}
 								onClick={() => {
 									setType(id);
-									setSplitStep(1);
 									setSubmitError(null);
 								}}
 								className={`flex-1 h-10 text-sm font-medium rounded-full transition-all cursor-pointer ${
@@ -461,130 +477,118 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 					</div>
 					)}
 
-					{/* Step indicators for Split */}
-					{isSplit && (
-						<div className="flex items-center gap-2 pt-1 pb-1">
+					{/* Amount with live math calculation */}
+					<AmountCalculatorInput
+						amountInput={amountInput}
+						evaluatedAmount={evaluatedAmount}
+						onChange={handleAmountChange}
+						onBlur={handleAmountBlur}
+						onAppendOperator={(op) => setAmountInput((prev) => appendOperator(prev, op))}
+						autoFocus={!editingTransaction && !amountInput}
+						accent={amountAccent}
+					/>
+
+					{/* Description Field */}
+					<div>
+						<label
+							htmlFor="txn-description"
+							className="block text-[12px] font-medium text-text-muted mb-1.5"
+						>
+							What was it for? <span className="font-normal text-text-muted/70">(optional)</span>
+						</label>
+						<div className="relative flex items-center">
 							<div
-								className={`flex-1 h-1 rounded-full transition-all ${
-									splitStep >= 1 ? 'bg-ink' : 'bg-surface'
+								className={`absolute left-2 w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+									description.trim()
+										? detectedVisual.bg
+										: 'bg-card text-text-muted opacity-60'
 								}`}
-							/>
-							<div
-								className={`flex-1 h-1 rounded-full transition-all ${
-									splitStep >= 2 ? 'bg-ink' : 'bg-surface'
-								}`}
+								title={`Auto icon: ${detectedVisual.iconName}`}
+							>
+								{detectedVisual.icon}
+							</div>
+							<input
+								id="txn-description"
+								type="text"
+								value={description}
+								onChange={handleDescriptionChange}
+								placeholder="e.g. Chai tapri, Auto fare, Blinkit"
+								className="w-full bg-surface rounded-full h-12 pl-12 pr-4 text-sm text-text placeholder:text-text-muted/60 focus:outline-none focus:ring-2 focus:ring-fg/20"
 							/>
 						</div>
+					</div>
+
+					{isSplit && (
+						<SplitSummary
+							draft={draft}
+							expanded={splitExpanded}
+							onToggle={() => setSplitExpanded((v) => !v)}
+						/>
 					)}
 
-					{/* STEP 1: Details (Amount, Description, Date, Category, Account) */}
-					{(!isSplit || splitStep === 1) && (
-						<>
-							{/* Amount with live math calculation */}
-							<AmountCalculatorInput
-								amountInput={amountInput}
-								evaluatedAmount={evaluatedAmount}
-								onChange={handleAmountChange}
-								onBlur={handleAmountBlur}
-								accent={amountAccent}
-							/>
-
-							{/* Description Field */}
-							<div>
-								<label
-									htmlFor="txn-description"
-									className="block text-[12px] font-medium text-text-muted mb-1.5"
-								>
-									What was it for?
-								</label>
-								<div className="relative flex items-center">
-									<div
-										className={`absolute left-2 w-8 h-8 rounded-full flex items-center justify-center transition-all ${
-											description.trim()
-												? detectedVisual.bg
-												: 'bg-card text-text-muted opacity-60'
-										}`}
-										title={`Auto icon: ${detectedVisual.iconName}`}
-									>
-										{detectedVisual.icon}
-									</div>
-									<input
-										id="txn-description"
-										type="text"
-										value={description}
-										onChange={handleDescriptionChange}
-										placeholder="e.g. Chai tapri, Auto fare, Blinkit"
-										className="w-full bg-surface rounded-full h-12 pl-12 pr-4 text-sm text-text placeholder:text-text-muted/60 focus:outline-none focus:ring-2 focus:ring-fg/20"
-										required
-									/>
-								</div>
-							</div>
-
-							{/* Date: quick chips + calendar */}
-							<div>
-								<label className="block text-[12px] font-medium text-text-muted mb-1.5">Date</label>
-								<div className="flex items-center gap-2 overflow-x-auto">
-									<button
-										type="button"
-										onClick={() => {
-											setDate(todayISO);
-											setShowCalendar(false);
-										}}
-										className={chipClass(date === todayISO)}
-									>
-										Today
-									</button>
-									<button
-										type="button"
-										onClick={() => {
-											setDate(yesterdayISO);
-											setShowCalendar(false);
-										}}
-										className={chipClass(date === yesterdayISO)}
-									>
-										Yesterday
-									</button>
-									<button
-										type="button"
-										onClick={() => setShowCalendar(!showCalendar)}
-										aria-expanded={showCalendar}
-										className={chipClass(isCustomDate || showCalendar)}
-									>
-										<CalendarIcon size={14} strokeWidth={1.75} />
-										<span>{isCustomDate ? formatFriendlyDate(date) : 'Pick date'}</span>
-									</button>
-								</div>
-								{showCalendar && (
-									<div className="mt-2 bg-surface rounded-[20px] p-3">
-										<CustomCalendar
-											selectedDate={date}
-											onSelectDate={(newDateStr) => {
-												setDate(newDateStr);
-												setShowCalendar(false);
-											}}
-										/>
-									</div>
-								)}
-							</div>
-
-							{/* Category & Payment Method selector (same across Expense, Income, and Split) */}
-							<CategoryAccountSelector
-								accounts={accounts}
-								selectedAccount={selectedAccount}
-								onSelectAccount={setSelectedAccount}
-								onAddAccount={handleAddAccount}
-								onDeleteAccount={handleDeleteAccount}
-								categories={categories}
-								selectedCategory={selectedCategory}
-								onSelectCategory={(cat) => {
-									setUserOverrodeCategory(true);
-									setSelectedCategory(cat);
+					{/* Date: quick chips + calendar */}
+					<div>
+						<label className="block text-[12px] font-medium text-text-muted mb-1.5">Date</label>
+						<div className="flex items-center gap-2 overflow-x-auto">
+							<button
+								type="button"
+								onClick={() => {
+									setDate(todayISO);
+									setShowCalendar(false);
 								}}
-								onAddCategory={handleAddCategory}
-								onDeleteCategory={handleDeleteCategory}
-							/>
-						</>
-					)}
+								className={chipClass(date === todayISO)}
+							>
+								Today
+							</button>
+							<button
+								type="button"
+								onClick={() => {
+									setDate(yesterdayISO);
+									setShowCalendar(false);
+								}}
+								className={chipClass(date === yesterdayISO)}
+							>
+								Yesterday
+							</button>
+							<button
+								type="button"
+								onClick={() => setShowCalendar(!showCalendar)}
+								aria-expanded={showCalendar}
+								className={chipClass(isCustomDate || showCalendar)}
+							>
+								<CalendarIcon size={14} strokeWidth={1.75} />
+								<span>{isCustomDate ? formatFriendlyDate(date) : 'Pick date'}</span>
+							</button>
+						</div>
+						{showCalendar && (
+							<div className="mt-2 bg-surface rounded-[20px] p-3">
+								<CustomCalendar
+									selectedDate={date}
+									onSelectDate={(newDateStr) => {
+										setDate(newDateStr);
+										setShowCalendar(false);
+									}}
+								/>
+							</div>
+						)}
+					</div>
+
+					{/* Category & Payment Method selector (same across Expense, Income, and Split) */}
+					<CategoryAccountSelector
+						accounts={accounts}
+						selectedAccount={selectedAccount}
+						onSelectAccount={setSelectedAccount}
+						onAddAccount={handleAddAccount}
+						onDeleteAccount={handleDeleteAccount}
+						categories={categories}
+						selectedCategory={selectedCategory}
+						onSelectCategory={(cat) => {
+							setUserOverrodeCategory(true);
+							setSelectedCategory(cat);
+						}}
+						onAddCategory={handleAddCategory}
+						onDeleteCategory={handleDeleteCategory}
+					/>
 
 					{type === 'expense' && (
 						<div className="bg-surface rounded-[20px] px-4 py-3 flex items-center">
@@ -597,57 +601,6 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 						</div>
 					)}
 
-					{/* STEP 2: Paid by and splits management */}
-					{isSplit && splitStep === 2 && <SplitExpenseFields draft={draft} hideCategory={true} />}
-
-					{submitError && (
-						<p
-							role="alert"
-							className="rounded-[16px] bg-danger-soft p-3 text-xs font-medium text-danger"
-						>
-							{submitError}
-						</p>
-					)}
-
-					{/* Actions: Next button for step 1 of split, Back + Submit for step 2, or standard Submit */}
-					{isSplit ? (
-						splitStep === 1 ? (
-							<Button
-								type="button"
-								variant="primary"
-								disabled={!canProceedToStep2()}
-								onClick={() => setSplitStep(2)}
-								className="w-full py-3 font-medium flex items-center justify-center gap-2"
-							>
-								<span>Continue to Splits</span>
-								<ArrowRight size={16} />
-							</Button>
-						) : (
-							<div className="flex items-center gap-2">
-								<Button
-									type="button"
-									variant="secondary"
-									onClick={() => setSplitStep(1)}
-									className="px-4 py-3 font-medium flex items-center justify-center gap-1.5"
-								>
-									<ArrowLeft size={16} />
-									<span>Back</span>
-								</Button>
-								<Button
-									type="submit"
-									variant="primary"
-									disabled={!!draft.error}
-									className="flex-1 py-3 font-medium"
-								>
-									Add split
-								</Button>
-							</div>
-						)
-					) : (
-						<Button type="submit" variant="primary" className="w-full py-3 font-medium">
-							{editingTransaction ? 'Save changes' : 'Add transaction'}
-						</Button>
-					)}
 				</form>
 			</BottomSheet>
 		</>

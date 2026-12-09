@@ -35,10 +35,12 @@ interface Props {
 	dateContext?: string;
 	/** When set, each row gets an "Edit in form" action that hands the row to the full add form. */
 	onEditInForm?: (t: VoiceTransaction) => void;
+	/** Split every entry with this group instead of saving it as a personal transaction. */
+	group?: { name: string; save: (t: VoiceTransaction) => Promise<void> };
 }
 
 
-export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onEditInForm }) => {
+export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onEditInForm, group }) => {
 	const categories = useBudgetStore((s) => s.categories);
 	const budgetAccounts = useBudgetStore((s) => s.accounts);
 	const loadBudgetAccounts = useBudgetStore((s) => s.loadAccounts);
@@ -215,7 +217,7 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 	};
 
 	const valid = items.filter((t) => t.amount > 0 && t.description.trim());
-	const total = valid.reduce((s, t) => s + (t.type === 'income' ? 0 : t.amount), 0);
+	const total = valid.reduce((s, t) => s + (t.type === 'income' && !group ? 0 : t.amount), 0);
 
 	const editInForm = (t: VoiceTransaction) => {
 		if (!onEditInForm) return;
@@ -227,19 +229,32 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 	const saveAll = async () => {
 		if (!valid.length) return;
 		setSaving(true);
+		requestIdRef.current++; // a late AI reply must not bring back rows we are saving
+		setAiRefining(false);
 		try {
 			for (const t of valid) {
-				await addTransaction({
-					type: t.type,
-					amount: t.amount,
-					description: t.description.trim(),
-					category: t.category,
-					account: t.account,
-					date: t.date || today,
-					includeInBudget: true,
-				});
+				const entry = { ...t, description: t.description.trim(), date: t.date || today };
+				if (group) {
+					await group.save(entry);
+				} else {
+					await addTransaction({
+						type: entry.type,
+						amount: entry.amount,
+						description: entry.description,
+						category: entry.category,
+						account: entry.account,
+						date: entry.date,
+						includeInBudget: true,
+					});
+				}
+				// Drop saved rows as we go, so trying again after an error never adds one twice
+				setItems((prev) => prev.filter((x) => x !== t));
 			}
-			toast.success(`Added ${valid.length} transaction${valid.length > 1 ? 's' : ''}`);
+			toast.success(
+				group
+					? `Split ${valid.length} expense${valid.length > 1 ? 's' : ''} with ${group.name}`
+					: `Added ${valid.length} transaction${valid.length > 1 ? 's' : ''}`,
+			);
 			close();
 		} catch (err) {
 			console.error(err);
@@ -254,7 +269,7 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 			{/* Header */}
 			<div className="flex items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
 				<span className="text-sm font-medium text-text-on-ink-muted">
-					{phase === 'listening' ? 'Voice entry' : 'Review transactions'}
+					{group ? `Split equally with ${group.name}` : phase === 'listening' ? 'Voice entry' : 'Review transactions'}
 				</span>
 				<button
 					onClick={close}
@@ -360,7 +375,7 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 								const visual = getCategoryVisual({
 									category: t.category,
 									description: t.description,
-									isIncome: t.type === 'income',
+									isIncome: t.type === 'income' && !group,
 								});
 								const itemDate = t.date || today;
 
@@ -424,24 +439,26 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 
 										{/* Row 2: Type toggle & Category Dropdown */}
 										<div className="flex items-center gap-2">
-											<button
-												type="button"
-												onClick={() =>
-													updateItem(i, { type: t.type === 'income' ? 'expense' : 'income' })
-												}
-												className={`h-9 px-3 rounded-full text-xs font-semibold cursor-pointer shrink-0 transition-all flex items-center gap-1.5 ${
-													t.type === 'income'
-														? 'bg-mint text-ink shadow-2xs'
-														: 'bg-surface hover:bg-surface/80 text-text'
-												}`}
-											>
-												<span
-													className={`w-1.5 h-1.5 rounded-full ${
-														t.type === 'income' ? 'bg-mint-deep' : 'bg-danger'
+											{!group && (
+												<button
+													type="button"
+													onClick={() =>
+														updateItem(i, { type: t.type === 'income' ? 'expense' : 'income' })
+													}
+													className={`h-9 px-3 rounded-full text-xs font-semibold cursor-pointer shrink-0 transition-all flex items-center gap-1.5 ${
+														t.type === 'income'
+															? 'bg-mint text-ink shadow-2xs'
+															: 'bg-surface hover:bg-surface/80 text-text'
 													}`}
-												/>
-												{t.type === 'income' ? 'Income' : 'Expense'}
-											</button>
+												>
+													<span
+														className={`w-1.5 h-1.5 rounded-full ${
+															t.type === 'income' ? 'bg-mint-deep' : 'bg-danger'
+														}`}
+													/>
+													{t.type === 'income' ? 'Income' : 'Expense'}
+												</button>
+											)}
 											<div className="flex-1 min-w-0">
 												<Select
 													size="sm"
