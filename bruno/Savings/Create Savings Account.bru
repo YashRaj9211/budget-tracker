@@ -7,34 +7,76 @@ meta {
 post {
   url: {{baseUrl}}/api/_private/v1/savings-accounts
   body: json
-  auth: bearer
-}
-
-headers {
-  Content-Type: application/json
-}
-
-auth:bearer {
-  token: {{authToken}}
+  auth: inherit
 }
 
 body:json {
   {
-    "name": "HDFC Savings",
+    "name": "Emergency fund",
     "kind": "BANK",
     "openingBalance": "10000.00",
-    "currency": "INR"
+    "openingDate": "{{monthStart}}"
   }
 }
 
+script:post-response {
+  if (res.getStatus() < 300) {
+    bru.setEnvVar("savingsAccountId", res.getBody().id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect([201]).to.include(res.getStatus());
+  });
+}
+
 docs {
-  # Create Savings Account (`CreateSavingsAccount`)
+  # Create Savings Account
 
-  **Route**: `POST /api/_private/v1/savings-accounts` (Bearer token required)
+  `POST /api/_private/v1/savings-accounts`
 
-  Creates a new savings account:
-  - `name`: account name (required)
-  - `kind`: BANK, FD, RD, MUTUAL_FUND, CASH, or OTHER (default OTHER)
-  - `openingBalance`: decimal >= 0 (default 0)
-  - `currency`: default INR
+  Adds a savings account.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | No (Finance page) |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `name` | string | yes |  |
+  | `kind` | string | no | `BANK`, `FD`, `RD`, `MUTUAL_FUND`, `CASH`, `OTHER` (default) |
+  | `openingBalance` | decimal | no | 0 or more, default 0 |
+  | `openingDate` | date | no | `YYYY-MM-DD`, default today |
+  | `currency` | string | no | Default `INR` |
+
+  ## Response: 201
+
+  ```json
+  {
+    "id": "account-ed2133f3-3f0b-49bd-8bd3-4080e7e12824",
+    "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+    "name": "Emergency fund",
+    "kind": "BANK",
+    "openingBalance": "10000",
+    "openingDate": "2026-12-01T00:00:00Z",
+    "currency": "INR",
+    "createdAt": "2026-12-09T08:59:36.4561473+05:30",
+    "updatedAt": "2026-12-09T08:59:36.4561473+05:30",
+    "balance": "10000"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | name is required |  |
+  | 400 | invalid kind, must be BANK, FD, RD, MUTUAL_FUND, CASH, or OTHER |  |
+  | 400 | openingBalance must be greater than or equal to 0 |  |
+  | 400 | invalid openingDate, expected YYYY-MM-DD |  |
 }

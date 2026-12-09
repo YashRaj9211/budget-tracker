@@ -1,0 +1,20 @@
+meta {
+  name: Auth
+  seq: 2
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  # Auth
+
+  Sign in, sign up and keep a session alive. These are the only public routes besides `/ping`.
+
+  Run **Login** once. It saves `authToken` and `userId`, and every other request uses them.
+
+  There is one token. It lasts 30 days and can be refreshed until 30 days after it expires. There is no logout route: delete the token on the device.
+
+  Requests tagged `manual` need a code from a real email.
+}

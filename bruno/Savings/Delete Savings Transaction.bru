@@ -1,28 +1,57 @@
 meta {
   name: Delete Savings Transaction
   type: http
-  seq: 5
+  seq: 7
 }
 
 delete {
   url: {{baseUrl}}/api/_private/v1/savings-accounts/:id/transactions/:txnId
   body: none
-  auth: bearer
+  auth: inherit
 }
 
 params:path {
-  id: account_id_here
-  txnId: txn_id_here
+  id: {{savingsAccountId}}
+  txnId: {{savingsTxnId}}
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Delete Savings Transaction (`DeleteSavingsTransaction`)
+  # Delete Savings Transaction
 
-  **Route**: `DELETE /api/_private/v1/savings-accounts/:id/transactions/:txnId` (Bearer token required)
+  `DELETE /api/_private/v1/savings-accounts/:id/transactions/:txnId`
 
-  Soft deletes a savings transaction. The calculated account balance updates accordingly.
+  Deletes a deposit or withdrawal. The balance changes with it.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | The owner |
+  | Mobile v1 | No (Finance page) |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `id` | The savings account |
+  | `txnId` | ID |
+
+  ## Response: 200
+
+  ```json
+  {
+    "message": "Transaction deleted successfully"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 404 | Transaction not found |  |
 }

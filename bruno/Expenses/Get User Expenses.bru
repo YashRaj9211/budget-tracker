@@ -1,32 +1,103 @@
 meta {
   name: Get User Expenses
   type: http
-  seq: 2
+  seq: 5
 }
 
 get {
   url: {{baseUrl}}/api/_private/v1/expenses
   body: none
-  auth: bearer
+  auth: inherit
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Get User Expenses (`GetUserExpenses`)
-  
-  **Handler**: `handlers.GetUserExpenses` in [expense_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/expense_handler.go)
-  **Route**: `GET /api/_private/v1/expenses` (Private - Bearer Token required)
-  
-  ### Description
-  Retrieves a chronological list of all expenses where the specified user is either:
-  1. The original creator/payer of the expense (`expenses.user_id = userId`).
-  2. A participant in an expense split (`expense_splits.user_id = userId`).
-  
-  Preloads the expense splits and associated participant profiles while sanitizing sensitive credentials, sorted by `expense_date desc`.
-  
-  ### URL Parameters
-  - `userId` (string, path parameter): Target user ID (defaults to `{{userId}}`).
+  # Get User Expenses
+
+  `GET /api/_private/v1/expenses`
+
+  Every expense where you paid or have a share, newest `expenseDate` first. The main source for Home.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | Yes |
+
+  ## Response: 200
+
+  Lists are shortened.
+
+  ```json
+  [
+    {
+      "id": "expense-c5404b3f-df87-40b9-89a6-be48abb8e936",
+      "amount": "100",
+      "currency": "INR",
+      "description": "Dinner",
+      "type": "SPLIT",
+      "isSettlement": false,
+      "includeInBudget": true,
+      "expenseDate": "2026-12-09T00:00:00Z",
+      "createdAt": "2026-12-09T03:29:21.416338Z",
+      "updatedAt": "2026-12-09T03:29:21.416338Z",
+      "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+      "categoryId": "cat_food",
+      "splits": [
+        {
+          "id": "split-b6a6e45b-d8b9-4d66-afbf-c9e3923ecf0d",
+          "expenseId": "expense-c5404b3f-df87-40b9-89a6-be48abb8e936",
+          "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+          "amount": "50",
+          "splitType": "EQUAL",
+          "isPaid": true,
+          "createdAt": "2026-12-09T03:29:21.420162Z",
+          "updatedAt": "2026-12-09T03:29:21.420162Z",
+          "user": {
+            "id": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+            "email": "alice@demo.com",
+            "name": "Alice (Demo)",
+            "username": "alice",
+            "tag": "",
+            "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=alice",
+            "createdAt": "2026-12-09T03:25:36.884914Z",
+            "updatedAt": "2026-12-09T03:25:36.884914Z"
+          }
+        },
+        {
+          "id": "split-9fa6530f-bc83-4516-b618-bcfcdcdd7642",
+          "expenseId": "expense-c5404b3f-df87-40b9-89a6-be48abb8e936",
+          "userId": "user-f8bdcb29-6446-4111-b1c7-46fa77fc8e95",
+          "amount": "50",
+          "splitType": "EQUAL",
+          "isPaid": false,
+          "createdAt": "2026-12-09T03:29:21.420162Z",
+          "updatedAt": "2026-12-09T03:29:21.420162Z",
+          "user": {
+            "id": "user-f8bdcb29-6446-4111-b1c7-46fa77fc8e95",
+            "email": "eve@demo.com",
+            "name": "Eve",
+            "username": "eve",
+            "tag": "",
+            "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=eve",
+            "createdAt": "2026-12-09T03:25:36.914575Z",
+            "updatedAt": "2026-12-09T03:25:36.914575Z"
+          }
+        }
+      ]
+    }
+  ]
+  ```
+
+  ## Good to know
+
+  - No paging: you get everything.
+  - Has `categoryId` but not the category itself. Match it with Get Categories.
+  - Includes settlements. Hide them where you show spending.
+  - **What you spent on a split is your own share**, not `amount`.
 }

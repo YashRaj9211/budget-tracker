@@ -1,7 +1,7 @@
 meta {
   name: Login
   type: http
-  seq: 2
+  seq: 1
 }
 
 post {
@@ -10,42 +10,71 @@ post {
   auth: none
 }
 
-headers {
-  Content-Type: application/json
-}
-
 body:json {
   {
-    "email": "user@example.com",
-    "password": "Password123!"
+    "email": "{{email}}",
+    "password": "{{password}}"
   }
 }
 
 script:post-response {
-  if (res.getStatus() === 200 && res.getBody().token) {
+  if (res.getStatus() < 300) {
     bru.setEnvVar("authToken", res.getBody().token);
-    if (res.getBody().user && res.getBody().user.id) {
-      bru.setEnvVar("userId", res.getBody().user.id);
-    }
+    bru.setEnvVar("userId", res.getBody().user.id);
   }
 }
 
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
 docs {
-  # User Login (`LoginUser`)
-  
-  **Handler**: `handlers.LoginUser` in [auth_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/auth_handler.go)
-  **Route**: `POST /api/_public/v1/users/login` (Public)
-  
-  ### Description
-  Authenticates an existing user and issues a JWT token:
-  - Looks up the user account by `email`.
-  - Compares provided `password` against the hashed password.
-  - On success, generates a signed JWT bearer token containing `user.id`.
-  - Returns the sanitized user profile (`id`, `email`, `name`, `username`, `phone`, `avatarUrl`) and `token`.
-  
-  ### Bruno Automation
-  This request includes a post-response script that automatically updates:
-  - `{{authToken}}` with the returned JWT token.
-  - `{{userId}}` with the authenticated user's ID.
-  These variables can directly power all subsequent authenticated Bruno requests under `/api/_private/v1/*`.
+  # Login
+
+  `POST /api/_public/v1/users/login`
+
+  Signs in with email and password. Returns `{ user, token }`. `tag` is an old field and is normally empty.
+
+  |  |  |
+  |---|---|
+  | Token | Not needed |
+  | Who can call it | Public |
+  | Mobile v1 | Yes |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `email` | string | yes | Upper and lower case do not matter |
+  | `password` | string | yes |  |
+
+  ## Response: 200
+
+  ```json
+  {
+    "token": "<token>",
+    "user": {
+      "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=alice",
+      "email": "alice@demo.com",
+      "id": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+      "name": "Alice (Demo)",
+      "phone": null,
+      "tag": "",
+      "username": "alice"
+    }
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | Invalid email or password | Wrong email or password. **Not 401** |
+  | 400 | validation text | A field is missing |
+
+  ## Good to know
+
+  - Saves `authToken` and `userId` for all other requests.
 }

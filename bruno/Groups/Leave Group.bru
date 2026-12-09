@@ -1,7 +1,7 @@
 meta {
   name: Leave Group
   type: http
-  seq: 8
+  seq: 14
 }
 
 delete {
@@ -11,23 +11,55 @@ delete {
 }
 
 params:path {
-  groupId: group_id_here
+  groupId: {{groupId}}
 }
 
 auth:bearer {
-  token: {{authToken}}
+  token: {{friendToken}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Leave Group (`LeaveGroup`)
+  # Leave Group
 
-  **Route**: `DELETE /api/_private/v1/groups/:groupId/leave` (Bearer token required)
+  `DELETE /api/_private/v1/groups/:groupId/leave`
 
-  ### Rules
-  - 404 if you are not a member.
-  - If you are the last ADMIN, the member who joined earliest becomes ADMIN automatically.
-  - If you are the only member, the group is left empty.
+  Leaves the group.
 
-  ### Path Parameters
-  - `groupId`: Group ID.
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any member whose balance is 0 |
+  | Mobile v1 | Yes |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `groupId` | ID |
+
+  ## Response: 200
+
+  ```json
+  {
+    "message": "Left group successfully"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | Cannot leave group with unsettled debts. Net balance within group must be 0. |  |
+  | 404 | You are not a member of this group |  |
+
+  ## Good to know
+
+  - Runs as the friend.
+  - When the last admin leaves, the longest-standing member becomes admin.
 }

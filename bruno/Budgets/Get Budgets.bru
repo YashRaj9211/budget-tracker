@@ -1,0 +1,52 @@
+meta {
+  name: Get Budgets
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/_private/v1/budgets
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Get Budgets
+
+  `GET /api/_private/v1/budgets`
+
+  Your budgets, newest start date first. The active one is the first that contains today.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | Yes |
+
+  ## Response: 200
+
+  ```json
+  [
+    {
+      "id": "90e35428-b11a-46e1-bb0f-61ab0ce03be2",
+      "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+      "amount": "20000",
+      "period": "MONTHLY",
+      "startDate": "2026-12-01T00:00:00Z",
+      "endDate": "2026-12-31T00:00:00Z",
+      "createdAt": "2026-12-09T03:29:30.251024Z",
+      "updatedAt": "2026-12-09T03:29:30.251024Z"
+    }
+  ]
+  ```
+
+  ## Good to know
+
+  - Dates come back as full timestamps. Use only the date part.
+}

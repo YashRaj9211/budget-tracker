@@ -1,0 +1,83 @@
+meta {
+  name: Refresh Token
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/_public/v1/users/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "token": "{{authToken}}"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() < 300) {
+    bru.setEnvVar("authToken", res.getBody().token);
+    bru.setEnvVar("userId", res.getBody().user.id);
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Refresh Token
+
+  `POST /api/_public/v1/users/refresh`
+
+  Swaps a token for a new 30-day one. Works until 30 days after the old one expired.
+
+  |  |  |
+  |---|---|
+  | Token | Not needed |
+  | Who can call it | Public, but needs an old token |
+  | Mobile v1 | Yes |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `token` | string | yes | Can also be sent as `x-token` or `Authorization: Bearer` |
+
+  ## Response: 200
+
+  ```json
+  {
+    "token": "<token>",
+    "user": {
+      "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=alice",
+      "email": "alice@demo.com",
+      "id": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+      "name": "Alice (Demo)",
+      "phone": null,
+      "tag": "",
+      "username": "alice"
+    }
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | Token is required for refresh |  |
+  | 401 | Invalid token signature |  |
+  | 401 | Session expired beyond renewal window | Sign in again |
+  | 401 | User account no longer exists |  |
+
+  ## Good to know
+
+  - Call it when a private route returns 401, then repeat that request once.
+  - Run only one refresh at a time.
+  - The old token keeps working until it expires.
+  - There is no "get my profile" route. The `user` here is the way to get a fresh copy.
+}

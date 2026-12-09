@@ -1,0 +1,55 @@
+meta {
+  name: Unsubscribe
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/api/_private/v1/push/subscribe
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "endpoint": "https://push.example.com/bruno-test"
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Unsubscribe
+
+  `DELETE /api/_private/v1/push/subscribe`
+
+  Removes a browser.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | No |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `endpoint` | string | yes |  |
+
+  ## Response: 200
+
+  ```json
+  {
+    "message": "Unsubscribed"
+  }
+  ```
+
+  ## Good to know
+
+  - A DELETE with a body.
+}

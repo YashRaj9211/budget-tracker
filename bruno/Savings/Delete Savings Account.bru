@@ -1,27 +1,55 @@
 meta {
   name: Delete Savings Account
   type: http
-  seq: 7
+  seq: 8
 }
 
 delete {
   url: {{baseUrl}}/api/_private/v1/savings-accounts/:id
   body: none
-  auth: bearer
+  auth: inherit
 }
 
 params:path {
-  id: account_id_here
+  id: {{savingsAccountId}}
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Delete Savings Account (`DeleteSavingsAccount`)
+  # Delete Savings Account
 
-  **Route**: `DELETE /api/_private/v1/savings-accounts/:id` (Bearer token required)
+  `DELETE /api/_private/v1/savings-accounts/:id`
 
-  Soft deletes the account and all associated transactions.
+  Deletes an account and its transactions.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | The owner |
+  | Mobile v1 | No (Finance page) |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `id` | The savings account |
+
+  ## Response: 200
+
+  ```json
+  {
+    "message": "Savings account deleted successfully"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 404 | Savings account not found |  |
 }

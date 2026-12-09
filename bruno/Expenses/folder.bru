@@ -1,0 +1,26 @@
+meta {
+  name: Categories and expenses
+  seq: 4
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  # Categories and expenses
+
+  Personal expenses, income, splits and settlements are all one thing: an **expense**.
+
+  | What | `type` | Also |
+  |---|---|---|
+  | Personal expense | `PERSONAL` | |
+  | Income | `INCOME` | |
+  | Split with friends | `SPLIT` | `splits` |
+  | Split in a group | `SPLIT` | `splits`, `groupId` |
+  | Settle up | `SPLIT` | `isSettlement: true`, one split for the receiver |
+
+  **`userId` on an expense is the person who PAID**, not the person who typed it in.
+
+  Group expenses and settle up are in the Groups folder, since they need a group.
+}

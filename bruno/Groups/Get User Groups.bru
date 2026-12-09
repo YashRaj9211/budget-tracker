@@ -1,40 +1,98 @@
 meta {
   name: Get User Groups
   type: http
-  seq: 2
+  seq: 3
 }
 
 get {
   url: {{baseUrl}}/api/_private/v1/groups
   body: none
-  auth: bearer
+  auth: inherit
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Get User Groups (`GetUserGroups`)
-  
-  **Handler**: `handlers.GetUserGroups` in [group_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/group_handler.go)
-  **Route**: `GET /api/_private/v1/groups` (Private - Bearer Token required)
-  
-  ### Description
-  Retrieves all groups that the authenticated user belongs to by joining through `group_members`.
-  
-  ### Expected Response Structure
+  # Get User Groups
+
+  `GET /api/_private/v1/groups`
+
+  Your groups with their members. Get Split Overview returns the same plus expenses.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | Yes |
+
+  ## Response: 200
+
+  Lists are shortened.
+
   ```json
   {
     "groups": [
       {
-        "id": "group_abc123",
-        "name": "Trip to Goa",
-        "description": "Weekend getaway",
-        "imageUrl": null,
-        "simplifyDebts": true,
-        "createdAt": "2026-09-29T10:00:00Z",
-        "updatedAt": "2026-09-29T10:00:00Z"
+        "id": "group-11962271-3cef-45d1-b3f5-59a56ada7296",
+        "name": "Flatmates",
+        "description": "Rent, groceries and bills",
+        "simplifyDebts": false,
+        "createdAt": "2026-12-09T03:25:36.922098Z",
+        "updatedAt": "2026-12-09T03:25:36.922098Z",
+        "members": [
+          {
+            "id": "member-25f9e0fe-996e-45eb-94f3-7a0a9e829715",
+            "groupId": "group-11962271-3cef-45d1-b3f5-59a56ada7296",
+            "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+            "role": "ADMIN",
+            "joinedAt": "2026-12-09T03:25:36.926098Z",
+            "group": {
+              "id": "",
+              "name": "",
+              "simplifyDebts": false,
+              "createdAt": "0001-01-01T00:00:00Z",
+              "updatedAt": "0001-01-01T00:00:00Z"
+            },
+            "user": {
+              "id": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+              "email": "alice@demo.com",
+              "name": "Alice (Demo)",
+              "username": "alice",
+              "tag": "",
+              "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=alice",
+              "createdAt": "2026-12-09T03:25:36.884914Z",
+              "updatedAt": "2026-12-09T03:25:36.884914Z"
+            }
+          },
+          {
+            "id": "member-3268087e-940b-4b4e-80b3-9ac7c312fd05",
+            "groupId": "group-11962271-3cef-45d1-b3f5-59a56ada7296",
+            "userId": "user-9bbd3b24-3414-4f94-9180-4a761472083f",
+            "role": "MEMBER",
+            "joinedAt": "2026-12-09T03:25:36.926098Z",
+            "group": {
+              "id": "",
+              "name": "",
+              "simplifyDebts": false,
+              "createdAt": "0001-01-01T00:00:00Z",
+              "updatedAt": "0001-01-01T00:00:00Z"
+            },
+            "user": {
+              "id": "user-9bbd3b24-3414-4f94-9180-4a761472083f",
+              "email": "bob@demo.com",
+              "name": "Bob",
+              "username": "bob",
+              "tag": "",
+              "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=bob",
+              "createdAt": "2026-12-09T03:25:36.890327Z",
+              "updatedAt": "2026-12-09T03:25:36.890327Z"
+            }
+          }
+        ]
       }
     ]
   }

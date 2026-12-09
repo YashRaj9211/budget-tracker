@@ -1,0 +1,169 @@
+meta {
+  name: Create Split With Friend
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/_private/v1/expenses
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "type": "SPLIT",
+    "amount": "100.00",
+    "currency": "INR",
+    "description": "Dinner",
+    "categoryId": "{{categoryId}}",
+    "expenseDate": "{{today}}T00:00:00.000Z",
+    "userId": "{{userId}}",
+    "splits": [
+      { "userId": "{{userId}}", "amount": "50.00", "splitType": "EQUAL", "isPaid": true },
+      { "userId": "{{friendId}}", "amount": "50.00", "splitType": "EQUAL", "isPaid": false }
+    ]
+  }
+}
+
+script:post-response {
+  if (res.getStatus() < 300) {
+    const mine = res.getBody().splits.find((s) => s.userId === bru.getEnvVar("friendId"));
+    bru.setEnvVar("splitId", mine.id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect([201]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Create Split With Friend
+
+  `POST /api/_private/v1/expenses`
+
+  Splits a bill with friends, without a group.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | You and accepted friends. You must be the payer or a participant |
+  | Mobile v1 | Yes |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `type` | string | yes | `PERSONAL`, `INCOME` or `SPLIT` |
+  | `amount` | decimal | yes | More than 0, at most 9999999999. Send a string: `"250.00"` |
+  | `description` | string | yes | Must not be blank |
+  | `expenseDate` | date-time | no | `YYYY-MM-DDT00:00:00.000Z`. Must have a timezone. Default: now |
+  | `currency` | string | no | Default `INR` |
+  | `categoryId` | string | no | From Get Categories |
+  | `note` | string | no |  |
+  | `includeInBudget` | boolean | no | Default true. Always true for `SPLIT` |
+  | `userId` | string | no | Who **paid**. Default: you |
+  | `groupId` | string | no | Leave out for a split without a group |
+  | `isSettlement` | boolean | no | True only for settle up |
+  | `splits[].userId` | string | yes | Each person once |
+  | `splits[].amount` | decimal | yes | More than 0. All together must equal `amount` exactly |
+  | `splits[].splitType` | string | no | `EQUAL` (default), `EXACT`, `PERCENTAGE`, `SHARES` |
+  | `splits[].percentage` | decimal | no | Only for `PERCENTAGE` |
+  | `splits[].isPaid` | boolean | no | True only for the share of the person who paid |
+
+  ## Response: 201
+
+  ```json
+  {
+    "id": "expense-c5404b3f-df87-40b9-89a6-be48abb8e936",
+    "amount": "100",
+    "currency": "INR",
+    "description": "Dinner",
+    "type": "SPLIT",
+    "isSettlement": false,
+    "includeInBudget": true,
+    "expenseDate": "2026-12-09T00:00:00Z",
+    "createdAt": "2026-12-09T03:29:21.416338Z",
+    "updatedAt": "2026-12-09T03:29:21.416338Z",
+    "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+    "categoryId": "cat_food",
+    "category": {
+      "id": "cat_food",
+      "name": "Food",
+      "color": "#8ecae6",
+      "createdAt": "2026-12-09T03:25:36.465311Z"
+    },
+    "splits": [
+      {
+        "id": "split-b6a6e45b-d8b9-4d66-afbf-c9e3923ecf0d",
+        "expenseId": "expense-c5404b3f-df87-40b9-89a6-be48abb8e936",
+        "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+        "amount": "50",
+        "splitType": "EQUAL",
+        "isPaid": true,
+        "createdAt": "2026-12-09T03:29:21.420162Z",
+        "updatedAt": "2026-12-09T03:29:21.420162Z",
+        "user": {
+          "id": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+          "email": "alice@demo.com",
+          "name": "Alice (Demo)",
+          "username": "alice",
+          "tag": "",
+          "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=alice",
+          "createdAt": "2026-12-09T03:25:36.884914Z",
+          "updatedAt": "2026-12-09T03:25:36.884914Z"
+        }
+      },
+      {
+        "id": "split-9fa6530f-bc83-4516-b618-bcfcdcdd7642",
+        "expenseId": "expense-c5404b3f-df87-40b9-89a6-be48abb8e936",
+        "userId": "user-f8bdcb29-6446-4111-b1c7-46fa77fc8e95",
+        "amount": "50",
+        "splitType": "EQUAL",
+        "isPaid": false,
+        "createdAt": "2026-12-09T03:29:21.420162Z",
+        "updatedAt": "2026-12-09T03:29:21.420162Z",
+        "user": {
+          "id": "user-f8bdcb29-6446-4111-b1c7-46fa77fc8e95",
+          "email": "eve@demo.com",
+          "name": "Eve",
+          "username": "eve",
+          "tag": "",
+          "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=eve",
+          "createdAt": "2026-12-09T03:25:36.914575Z",
+          "updatedAt": "2026-12-09T03:25:36.914575Z"
+        }
+      }
+    ]
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | type must be PERSONAL, SPLIT or INCOME |  |
+  | 400 | description is required |  |
+  | 400 | amount must be greater than 0 |  |
+  | 400 | amount is too large |  |
+  | 400 | unknown categoryId |  |
+  | 400 | parsing time ... | `expenseDate` has no timezone |
+  | 400 | a SPLIT expense needs at least one split | Only without a group |
+  | 400 | every split needs a userId |  |
+  | 400 | a user can appear only once in splits |  |
+  | 400 | every split amount must be greater than 0 |  |
+  | 400 | splitType must be EQUAL, EXACT, PERCENTAGE or SHARES |  |
+  | 400 | split amounts must add up to the expense amount |  |
+  | 403 | The payer must be yourself or an accepted friend |  |
+  | 403 | You can only split expenses with accepted friends |  |
+  | 403 | You must be involved in the expense as the payer or a participant |  |
+
+  ## Good to know
+
+  - **Never repeat this automatically after a timeout.** The server cannot spot a repeat and would save it twice.
+  - The app works out each share. The server only checks that they add up.
+  - Live event: `REFETCH_EXPENSES` to everyone involved, group members, and the payer's friends.
+  - Saves the friend's share as `splitId`.
+}

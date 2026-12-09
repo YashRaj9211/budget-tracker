@@ -1,34 +1,57 @@
 meta {
   name: Get Group Expenses
   type: http
-  seq: 3
+  seq: 11
 }
 
 get {
   url: {{baseUrl}}/api/_private/v1/groups/:groupId
   body: none
-  auth: bearer
+  auth: inherit
 }
 
 params:path {
-  groupId: group_id_here
+  groupId: {{groupId}}
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Get Group Expenses (`GetGroupExpenses`)
-  
-  **Handler**: `handlers.GetGroupExpenses` in [group_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/group_handler.go)
-  **Route**: `GET /api/_private/v1/groups/:groupId` (Private - Bearer Token required)
-  
-  ### Description
-  Retrieves all expenses assigned to the designated group ordered by `expense_date desc`:
-  - Preloads `Splits`, `Splits.User`, and the payer `User`.
-  - If `group.simplifyDebts == true`, runs the debt simplification algorithm (`functions.SimplifyDebts`) to net out multi-hop shared balances into a minimal transaction graph before returning.
-  
-  ### Path Parameters
-  - `groupId` (string, path parameter): Group ID.
+  # Get Group Expenses
+
+  `GET /api/_private/v1/groups/:groupId`
+
+  The expenses of one group.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Members only |
+  | Mobile v1 | Avoid |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `groupId` | ID |
+
+  ## Response: 200
+
+  ```json
+  null
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 403 | You must be a member of this group to view its expenses |  |
+
+  ## Good to know
+
+  - **Use Get Split Overview instead.** When `simplifyDebts` is on, this returns made-up "Simplified Debt" records, not the real expenses.
 }

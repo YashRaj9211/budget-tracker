@@ -1,0 +1,59 @@
+meta {
+  name: Delete Group
+  type: http
+  seq: 15
+}
+
+delete {
+  url: {{baseUrl}}/api/_private/v1/groups/:groupId
+  body: none
+  auth: inherit
+}
+
+params:path {
+  groupId: {{groupId}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Delete Group
+
+  `DELETE /api/_private/v1/groups/:groupId`
+
+  Deletes the group for everyone. Cannot be undone.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Admins only |
+  | Mobile v1 | Yes |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `groupId` | ID |
+
+  ## Response: 200
+
+  ```json
+  {
+    "message": "Group deleted successfully"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 403 | Only group admins can delete the group | Also when the group does not exist |
+
+  ## Good to know
+
+  - Its expenses are **kept**, without a group.
+}

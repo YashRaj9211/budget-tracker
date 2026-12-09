@@ -1,0 +1,43 @@
+meta {
+  name: Ping
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/ping
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Ping
+
+  `GET /ping`
+
+  Checks that the server is running.
+
+  |  |  |
+  |---|---|
+  | Token | Not needed |
+  | Who can call it | Public |
+  | Mobile v1 | Yes |
+
+  ## Response: 200
+
+  ```json
+  {
+    "message": "pong"
+  }
+  ```
+
+  ## Good to know
+
+  - The path has no `/api` prefix.
+}

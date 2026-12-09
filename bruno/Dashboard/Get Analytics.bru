@@ -1,33 +1,107 @@
 meta {
   name: Get Analytics
   type: http
-  seq: 5
+  seq: 1
 }
 
 get {
   url: {{baseUrl}}/api/_private/v1/dashboard/analytics?months=6
   body: none
-  auth: bearer
+  auth: inherit
 }
 
 params:query {
   months: 6
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Get Analytics (`GetAnalytics`)
+  # Get Analytics
 
-  **Route**: `GET /api/_private/v1/dashboard/analytics?months=1..12` (Bearer token required)
+  `GET /api/_private/v1/dashboard/analytics`
 
-  Chart data for the Finance Hub:
-  - `trend`: one row per month (personal, shared, lent, income, spent). Empty months are included.
-  - `categories`: spending by category over the period.
-  - `groups`: your share vs the group total, per group.
-  - `comparison`: this month vs last month.
+  Chart data for the last months: trend, categories, groups, and this month against last month.
 
-  "Spent" = things you paid for yourself + your share of split expenses. Settle-ups are not counted.
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | Yes |
+
+  ## Query
+
+  | Name | Required | Meaning |
+  |---|---|---|
+  | `months` | no | 1 to 12, default 6 |
+
+  ## Response: 200
+
+  Lists are shortened.
+
+  ```json
+  {
+    "categories": [
+      {
+        "categoryId": "cat_food",
+        "name": "Food",
+        "color": "#8ecae6",
+        "amount": 76094.52
+      }
+    ],
+    "comparison": {
+      "changePercent": -47.48,
+      "lastMonth": 46543.36,
+      "thisMonth": 24443.62
+    },
+    "groups": [
+      {
+        "groupId": "group-11962271-3cef-45d1-b3f5-59a56ada7296",
+        "name": "Flatmates",
+        "amount": 96976.77,
+        "total": 290930
+      }
+    ],
+    "months": 6,
+    "trend": [
+      {
+        "month": "2026-07",
+        "label": "Jul",
+        "personal": 24046.23,
+        "shared": 17442.19,
+        "lent": 4347.83,
+        "income": 85000,
+        "spent": 41488.42
+      },
+      {
+        "month": "2026-08",
+        "label": "Aug",
+        "personal": 20846.43,
+        "shared": 16429.68,
+        "lent": 2146.66,
+        "income": 97000,
+        "spent": 37276.11
+      }
+    ]
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | months must be between 1 and 12 |  |
+
+  ## Good to know
+
+  - **Amounts here are JSON numbers**, unlike everywhere else.
+  - `spent` = `personal` + `shared` (your part of splits). `lent` is what you paid for others and is not spending.
+  - Settlements are not counted.
+  - In `groups`, `amount` is your share and `total` is the whole group.
+  - `changePercent` is 0 when last month was 0, so check `lastMonth` first.
+  - Months start and end in UTC.
 }

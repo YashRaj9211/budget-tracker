@@ -1,0 +1,79 @@
+meta {
+  name: Login As Friend
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/_public/v1/users/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{friendEmail}}",
+    "password": "{{friendPassword}}"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() < 300) {
+    bru.setEnvVar("friendToken", res.getBody().token);
+    bru.setEnvVar("friendId", res.getBody().user.id);
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Login As Friend
+
+  `POST /api/_public/v1/users/login`
+
+  The same route, signed in as a second person. Needed for anything that takes two people, such as accepting a friend request.
+
+  |  |  |
+  |---|---|
+  | Token | Not needed |
+  | Who can call it | Public |
+  | Mobile v1 | Yes |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `email` | string | yes |  |
+  | `password` | string | yes |  |
+
+  ## Response: 200
+
+  ```json
+  {
+    "token": "<token>",
+    "user": {
+      "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=eve",
+      "email": "eve@demo.com",
+      "id": "user-f8bdcb29-6446-4111-b1c7-46fa77fc8e95",
+      "name": "Eve",
+      "phone": null,
+      "tag": "",
+      "username": "eve"
+    }
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | Invalid email or password | Wrong email or password |
+
+  ## Good to know
+
+  - Saves `friendToken` and `friendId`. It does not change who you are signed in as.
+}

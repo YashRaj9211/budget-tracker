@@ -1,0 +1,212 @@
+meta {
+  name: Divvit API
+}
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+script:pre-request {
+  // Dates used by the example requests
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  bru.setVar("today", `${y}-${pad(m)}-${pad(now.getDate())}`);
+  bru.setVar("month", `${y}-${pad(m)}`);
+  bru.setVar("monthStart", `${y}-${pad(m)}-01`);
+  bru.setVar("monthEnd", `${y}-${pad(m)}-${pad(new Date(y, m, 0).getDate())}`);
+
+  // Safety: no changes to real data unless allowWrites is "yes". Signing in is always allowed.
+  const changesData = req.getMethod() !== "GET" && !req.getUrl().includes("/api/_public/");
+  if (changesData && bru.getEnvVar("allowWrites") !== "yes") {
+    throw new Error('Blocked: this request changes data. Set allowWrites to "yes" in the environment to run it.');
+  }
+}
+
+docs {
+  # Divvit API
+
+  Everything the mobile app needs to talk to the server. Each request has its own docs: who can call it, every field, a real response, and the errors.
+
+  ## Start here
+
+  1. Pick the **local** environment at the top right.
+  2. Run **Auth / Login**, then **Auth / Login As Friend**.
+  3. Run anything else. Tokens and IDs are saved for you.
+
+  Run each folder from top to bottom the first time, because later requests use IDs saved by earlier ones.
+
+  ## Environments
+
+  | | local | production |
+  |---|---|---|
+  | Address | `http://localhost:3001` | `https://divvit.onrender.com` |
+  | Accounts | Demo users, filled in | Enter your own `email` and `password` |
+  | Requests that change data | Allowed | **Blocked** until you set `allowWrites` to `yes` |
+
+  **"local" is only safe if the server uses a local database.** Check `DATABASE_URL` in `backend/.env` before running requests that change data.
+
+  To start a local server with demo data (needs Go and PostgreSQL, and a `backend/.env` with `DATABASE_URL`, `JWT_SECRET`, `ENV=local`):
+
+  ```
+  cd backend
+  go run ./cmd/migrate
+  go run ./cmd/seed
+  go run main.go
+  ```
+
+  To run everything from a terminal, inside this folder:
+
+  ```
+  bru run -r --env local --exclude-tags manual
+  ```
+
+  `manual` marks requests that need an emailed code, an outside service, or a stream that stays open.
+
+  ## Access
+
+  There are no OAuth scopes or API keys. Access works on three levels:
+
+  1. **Public:** `/api/_public/v1/...` and `/ping`. No token.
+  2. **Signed in:** `/api/_private/v1/...`. Send `Authorization: Bearer <token>`. `x-token: <token>` also works.
+  3. **Your role in the data:** for example only a group admin can delete a group. See "Who can call it" below.
+
+  The server always takes the user from the token. You never send your own user ID to say who you are.
+
+  ## All routes
+
+  Mobile v1: **Yes** = use it. **Avoid** = works, but there is a better one. **No** = not part of the first mobile version.
+
+  | Method | Path | Who can call it | Mobile v1 |
+  |---|---|---|---|
+  | **Health** |  |  |  |
+  | `GET` | `/ping` | Public | Yes |
+  | **Auth** |  |  |  |
+  | `POST` | `/api/_public/v1/users/login` | Public | Yes |
+  | `GET` | `/api/_public/v1/users/username-available` | Public | Yes |
+  | `POST` | `/api/_public/v1/users/signup/request-otp` | Public | Yes |
+  | `POST` | `/api/_public/v1/users/signup` | Public | Yes |
+  | `POST` | `/api/_public/v1/users/request-otp` | Public | Yes |
+  | `POST` | `/api/_public/v1/users/verify-otp` | Public | Yes |
+  | `POST` | `/api/_public/v1/users/refresh` | Public, but needs an old token | Yes |
+  | **Friends** |  |  |  |
+  | `GET` | `/api/_private/v1/friendships` | Any signed-in user | Yes |
+  | `POST` | `/api/_private/v1/friendships/reject/:friendId` | Only the receiver | Yes |
+  | `POST` | `/api/_private/v1/friendships/send` | Any signed-in user | Yes |
+  | `POST` | `/api/_private/v1/friendships/accept/:friendId` | Only the receiver | Yes |
+  | `GET` | `/api/_private/v1/friends` | Any signed-in user | Yes |
+  | **Categories and expenses** |  |  |  |
+  | `GET` | `/api/_private/v1/categories` | Any signed-in user | Yes |
+  | `POST` | `/api/_private/v1/expenses` | See the request docs | Yes |
+  | `GET` | `/api/_private/v1/expenses` | Any signed-in user | Yes |
+  | `PUT` | `/api/_private/v1/expenses/:expenseId` | The payer, anyone with a share, or any member of its group | Yes |
+  | `PUT` | `/api/_private/v1/expenses/settle/:splitId` | Only the person who owes the share, or the person who paid | Yes |
+  | `DELETE` | `/api/_private/v1/expenses/:expenseId` | The payer, anyone with a share, or any member of its group | Yes |
+  | **Groups and split** |  |  |  |
+  | `POST` | `/api/_private/v1/groups` | Any signed-in user | Yes |
+  | `POST` | `/api/_private/v1/groups/:groupId/members/:userId` | Any member, for their own accepted friends | Yes |
+  | `GET` | `/api/_private/v1/groups` | Any signed-in user | Yes |
+  | `GET` | `/api/_private/v1/groups/:groupId/members` | Members only | Yes |
+  | `GET` | `/api/_private/v1/split/overview` | Any signed-in user | Yes |
+  | `GET` | `/api/_private/v1/groups/:groupId` | Members only | Avoid |
+  | `PUT` | `/api/_private/v1/groups/:groupId/toggle-simplify` | Any member | Yes |
+  | `DELETE` | `/api/_private/v1/groups/:groupId/members/:userId` | Admins only | No |
+  | `DELETE` | `/api/_private/v1/groups/:groupId/leave` | Any member whose balance is 0 | Yes |
+  | `DELETE` | `/api/_private/v1/groups/:groupId` | Admins only | Yes |
+  | **Budgets** |  |  |  |
+  | `POST` | `/api/_private/v1/budgets` | Any signed-in user | Yes |
+  | `GET` | `/api/_private/v1/budgets` | Any signed-in user | Yes |
+  | `PUT` | `/api/_private/v1/budgets/:budgetId` | The owner | Yes |
+  | `DELETE` | `/api/_private/v1/budgets/:budgetId` | The owner | Yes |
+  | **Analytics and dashboard** |  |  |  |
+  | `GET` | `/api/_private/v1/dashboard/analytics` | Any signed-in user | Yes |
+  | `GET` | `/api/_private/v1/dashboard/friends` | Any signed-in user | Yes |
+  | `GET` | `/api/_private/v1/dashboard` | Any signed-in user | Avoid |
+  | `GET` | `/api/_private/v1/dashboard/graph` | Any signed-in user | Avoid |
+  | `GET` | `/api/_private/v1/dashboard/expenses` | Any signed-in user | Avoid |
+  | **Live updates (WebSocket)** |  |  |  |
+  | `GET` | `/api/_private/v1/ws` | Any signed-in user | Yes |
+  | **Later: Salary** |  |  |  |
+  | `POST` | `/api/_private/v1/salary` | Any signed-in user | No (Finance page) |
+  | `GET` | `/api/_private/v1/salary` | Any signed-in user | No (Finance page) |
+  | `GET` | `/api/_private/v1/salary/active` | Any signed-in user | No (Finance page) |
+  | `PUT` | `/api/_private/v1/salary/:id` | The owner | No (Finance page) |
+  | `DELETE` | `/api/_private/v1/salary/:id` | The owner | No (Finance page) |
+  | **Later: Savings** |  |  |  |
+  | `POST` | `/api/_private/v1/savings-accounts` | Any signed-in user | No (Finance page) |
+  | `GET` | `/api/_private/v1/savings-accounts` | Any signed-in user | No (Finance page) |
+  | `GET` | `/api/_private/v1/savings-accounts/:id` | The owner | No (Finance page) |
+  | `PUT` | `/api/_private/v1/savings-accounts/:id` | The owner | No (Finance page) |
+  | `POST` | `/api/_private/v1/savings-accounts/:id/transactions` | The owner | No (Finance page) |
+  | `GET` | `/api/_private/v1/savings-accounts/:id/transactions` | The owner | No (Finance page) |
+  | `DELETE` | `/api/_private/v1/savings-accounts/:id/transactions/:txnId` | The owner | No (Finance page) |
+  | `DELETE` | `/api/_private/v1/savings-accounts/:id` | The owner | No (Finance page) |
+  | **Later: Finance summary** |  |  |  |
+  | `GET` | `/api/_private/v1/finance-summary` | Any signed-in user | No (Finance page) |
+  | `GET` | `/api/_private/v1/finance/overview` | Any signed-in user | No (Finance page) |
+  | **Later: Web push** |  |  |  |
+  | `GET` | `/api/_private/v1/push/vapid-public-key` | Any signed-in user | No |
+  | `POST` | `/api/_private/v1/push/subscribe` | Any signed-in user | No |
+  | `DELETE` | `/api/_private/v1/push/subscribe` | Any signed-in user | No |
+  | **Later: Voice entry** |  |  |  |
+  | `POST` | `/api/_private/v1/voice/parse` | Any signed-in user | No |
+  | **Later: MCP (AI tools)** |  |  |  |
+  | `GET` | `/api/_private/v1/mcp/sse` | Any signed-in user | No |
+  | `POST` | `/api/_private/v1/mcp/message` | Any signed-in user | No |
+
+  ## Rules for all requests
+
+  | Topic | Rule |
+  |---|---|
+  | Amounts you get | Text without extra zeros: `"100"`, `"33.3"`. Only `/dashboard/analytics` and `/dashboard/graph` send numbers |
+  | Amounts you send | Text with two decimals: `"33.30"`. Keep money as whole paise in the app, never as `double` |
+  | `expenseDate` | Needs a timezone. Always send midnight UTC: `2026-12-09T00:00:00.000Z` |
+  | Other dates you send | `YYYY-MM-DD` |
+  | Lists | `null` can mean empty |
+  | Optional fields | Often missing instead of `null` |
+  | Unknown fields | Ignore them |
+  | Paging | None. Lists are complete |
+  | Currency | `INR` |
+
+  ## Status codes
+
+  | Status | Meaning | What the app should do |
+  |---|---|---|
+  | 200, 201 | Worked | |
+  | 400 | Something in the request is wrong, including a wrong password | Show `error` |
+  | 401 | Token missing, wrong or expired | Refresh once, repeat the request once, then sign out |
+  | 403 | Signed in, but not allowed | Show `error` |
+  | 404 | Not found, or not yours | Show `error`. An unknown path returns plain text, not JSON |
+  | 409 | Already exists | Show `error` |
+  | 500 | Server problem | Show a general message. `error` can contain database text |
+  | 502, 503 | An outside service failed or is not set up | Show a general message |
+
+  ## Allowed values
+
+  | Field | Values |
+  |---|---|
+  | Expense `type` | `PERSONAL`, `INCOME`, `SPLIT` |
+  | `splitType` | `EQUAL`, `EXACT`, `PERCENTAGE`, `SHARES` |
+  | Friendship `status` | `PENDING`, `ACCEPTED`, `BLOCKED` (not used yet) |
+  | Group `role` | `ADMIN`, `MEMBER` |
+  | Budget `period` | `DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`, `CUSTOM` |
+  | Savings `kind` | `BANK`, `FD`, `RD`, `MUTUAL_FUND`, `CASH`, `OTHER` |
+  | Savings `direction` | `DEPOSIT`, `WITHDRAWAL` |
+
+  ## Not available yet
+
+  - Delete an account. Apple and Google require this for apps with sign up.
+  - Get or change a profile, upload a picture, reset a password.
+  - Notifications on phones (FCM, APNs).
+  - Protection against saving the same expense twice after a timeout.
+  - Unfriend, block, or cancel a sent request.
+  - Rename a group or change a role.
+  - Add a category, or save how an expense was paid (cash, card).
+
+  Ask the backend owner before working around any of these.
+}

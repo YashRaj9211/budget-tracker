@@ -1,0 +1,48 @@
+meta {
+  name: Date Without Timezone
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/_private/v1/expenses
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "type": "PERSONAL",
+    "amount": "10.00",
+    "description": "Tea",
+    "expenseDate": "{{today}}T00:00:00.000"
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect([400]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Date Without Timezone
+
+  `POST /api/_private/v1/expenses`
+
+  `expenseDate` needs a timezone. This is what a local `toIso8601String()` in Dart sends. Use `DateTime.utc(y, m, d).toIso8601String()`.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | - |
+  | Mobile v1 | Yes |
+
+  ## Response: 400
+
+  ```json
+  {
+    "error": "parsing time \"2026-12-09T00:00:00.000\" as \"2006-01-02T15:04:05Z07:00\": cannot parse \"\" as \"Z07:00\""
+  }
+  ```
+}

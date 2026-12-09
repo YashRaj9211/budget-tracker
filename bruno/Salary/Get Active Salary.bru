@@ -5,25 +5,67 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/_private/v1/salary/active?month=2026-07
+  url: {{baseUrl}}/api/_private/v1/salary/active?month={{month}}
   body: none
-  auth: bearer
+  auth: inherit
 }
 
 params:query {
-  month: 2026-07
+  month: {{month}}
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Get Active Salary (`GetActiveSalary`)
+  # Get Active Salary
 
-  **Route**: `GET /api/_private/v1/salary/active?month=YYYY-MM` (Bearer token required)
+  `GET /api/_private/v1/salary/active`
 
-  Returns the salary effective for a given month:
-  - Latest entry whose `effective_from` is on or before the last day of the specified month.
-  - If `month` is omitted, defaults to the current UTC month.
+  The salary that applies in a month.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | No (Finance page) |
+
+  ## Query
+
+  | Name | Required | Meaning |
+  |---|---|---|
+  | `month` | no | `YYYY-MM`, default this month |
+
+  ## Response: 200
+
+  ```json
+  {
+    "amount": "85000",
+    "currency": "INR",
+    "entry": {
+      "id": "salary-82cffb20-0f57-4427-abbc-845d77ddcfc5",
+      "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+      "amount": "85000",
+      "currency": "INR",
+      "effectiveFrom": "2026-12-01T00:00:00Z",
+      "note": "Joining salary",
+      "createdAt": "2026-12-09T03:29:34.644544Z",
+      "updatedAt": "2026-12-09T03:29:34.644544Z"
+    },
+    "month": "2026-12"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | invalid month format, expected YYYY-MM: ... |  |
+
+  ## Good to know
+
+  - Without a salary, `amount` is `"0"` and `entry` is null.
 }

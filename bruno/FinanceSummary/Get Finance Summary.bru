@@ -5,32 +5,75 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/_private/v1/finance-summary?month=2026-07
+  url: {{baseUrl}}/api/_private/v1/finance-summary?month={{month}}
   body: none
-  auth: bearer
+  auth: inherit
 }
 
 params:query {
-  month: 2026-07
+  month: {{month}}
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Get Finance Summary (`GetFinanceSummary`)
+  # Get Finance Summary
 
-  **Route**: `GET /api/_private/v1/finance-summary?month=YYYY-MM` (Bearer token required)
+  `GET /api/_private/v1/finance-summary`
 
-  Returns high-level finance metrics for a given month:
-  - `month`: formatted as `YYYY-MM` (defaults to current month)
-  - `salary`: active salary in effect for that month
-  - `otherIncome`: sum of `INCOME` expenses in the month
-  - `totalIncome`: `salary + otherIncome`
-  - `totalSpent`: all `PERSONAL` expenses in the month (included and excluded)
-  - `budgetSpent`: `PERSONAL` expenses where `include_in_budget = true`
-  - `excludedSpent`: `totalSpent - budgetSpent`
-  - `left`: `totalIncome - totalSpent`
-  - `savingsTotal`: sum of balances across all active savings accounts (all time)
+  Income, spending, what is left, and savings for one month.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | No (Finance page) |
+
+  ## Query
+
+  | Name | Required | Meaning |
+  |---|---|---|
+  | `month` | no | `YYYY-MM`, default this month |
+
+  ## Response: 200
+
+  Lists are shortened.
+
+  ```json
+  {
+    "month": "2026-12",
+    "salary": "0",
+    "otherIncome": "90000",
+    "totalIncome": "90000",
+    "totalSpent": "8260.94",
+    "budgetSpent": "8260.94",
+    "excludedSpent": "0",
+    "left": "81739.06",
+    "savingsTotal": "0",
+    "categories": [
+      {
+        "categoryId": "cat_food",
+        "name": "Food",
+        "color": "#8ecae6",
+        "amount": "2851.49",
+        "budgeted": "2851.49",
+        "excluded": "0"
+      }
+    ]
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | invalid month format, expected YYYY-MM: ... |  |
+
+  ## Good to know
+
+  - `savingsTotal` is the balance now, not at the end of that month.
 }

@@ -1,7 +1,10 @@
 meta {
   name: Sign Up
   type: http
-  seq: 1
+  seq: 5
+  tags: [
+    manual
+  ]
 }
 
 post {
@@ -10,40 +13,84 @@ post {
   auth: none
 }
 
-headers {
-  Content-Type: application/json
-}
-
 body:json {
   {
-    "email": "user@example.com",
-    "name": "Test User",
-    "username": "testuser",
-    "password": "Password123!",
-    "phone": "+1234567890",
-    "avatarUrl": "https://example.com/avatar.png"
+    "name": "New User",
+    "username": "{{signupUsername}}",
+    "email": "{{signupEmail}}",
+    "password": "{{signupPassword}}",
+    "code": "{{otpCode}}",
+    "phone": "+919999999999"
   }
 }
 
+script:post-response {
+  if (res.getStatus() < 300) {
+    bru.setEnvVar("authToken", res.getBody().token);
+    bru.setEnvVar("userId", res.getBody().user.id);
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
 docs {
-  # Register New User (`CreateUser`)
-  
-  **Handler**: `handlers.CreateUser` in [auth_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/auth_handler.go)
-  **Route**: `POST /api/_public/v1/users/signup` (Public)
-  
-  ### Description
-  Creates a new user profile in the database:
-  - Validates `email`, `name`, `username`, and `password`.
-  - Checks if a user with the specified `email` already exists (returns 400 `User already exists`).
-  - Hashes the password with bcrypt.
-  - Automatically assigns a UUID (prefixed with `user_`) via the `BeforeCreate` hook.
-  - Returns the newly created user record.
-  
-  ### Payload Fields
-  - `email` (string, required): Unique user email address.
-  - `name` (string, required): Full display name.
-  - `username` (string, required): Unique username handle.
-  - `password` (string, required): Plaintext password to hash.
-  - `phone` (string, optional): Contact telephone number.
-  - `avatarUrl` (string, optional): Direct URL to user avatar picture.
+  # Sign Up
+
+  `POST /api/_public/v1/users/signup`
+
+  Step 2 of sign up. Creates the account and signs in. Returns `{ user, token }`. `tag` is an old field and is normally empty.
+
+  |  |  |
+  |---|---|
+  | Token | Not needed |
+  | Who can call it | Public |
+  | Mobile v1 | Yes |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `name` | string | yes |  |
+  | `username` | string | yes | 3 to 20: letters, numbers, underscore |
+  | `email` | string | yes | Same email as step 1 |
+  | `password` | string | yes | At least 6 characters |
+  | `code` | string | yes | From the email |
+  | `phone` | string | no | At most 20 characters |
+  | `avatarUrl` | string | no | A link; there is no image upload |
+
+  ## Response: 200
+
+  ```json
+  {
+    "token": "<token>",
+    "user": {
+      "avatarUrl": null,
+      "email": "new@demo.com",
+      "id": "user-5a9fff15-a067-4778-a415-39561440b26c",
+      "name": "New User",
+      "phone": "+919999999999",
+      "tag": "",
+      "username": "newbie"
+    }
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | Invalid verification code. Please check your email and try again. |  |
+  | 400 | Verification code has expired. Please request a new code. |  |
+  | 400 | An account with this email already exists |  |
+  | 400 | Password must be at least 6 characters |  |
+  | 409 | This username is already taken. Please choose another. | Someone took it since step 1 |
+
+  ## Good to know
+
+  - Returns 200, not 201.
+  - You are now signed in as the new user. Run **Login** to switch back.
 }

@@ -1,0 +1,63 @@
+meta {
+  name: Send MCP Message
+  type: http
+  seq: 2
+  tags: [
+    manual
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/_private/v1/mcp/message?sessionId={{mcpSessionId}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  sessionId: {{mcpSessionId}}
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/list"
+  }
+}
+
+tests {
+  test("status is 202", function () {
+    expect([202]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Send MCP Message
+
+  `POST /api/_private/v1/mcp/message`
+
+  Sends a command to an open stream. The answer arrives on the stream.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | No |
+
+  ## Query
+
+  | Name | Required | Meaning |
+  |---|---|---|
+  | `sessionId` | yes | From the stream |
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 403 | This MCP session belongs to another user | The stream was opened with another account |
+
+  ## Good to know
+
+  - Send `initialize` first, as the MCP standard requires.
+  - Tools: `search_friends` (argument `query`) and `get_user_groups` (no arguments). Both work on the signed-in user from the token only.
+}

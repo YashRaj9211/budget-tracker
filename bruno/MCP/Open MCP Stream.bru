@@ -1,0 +1,39 @@
+meta {
+  name: Open MCP Stream
+  type: http
+  seq: 1
+  tags: [
+    manual
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/_private/v1/mcp/sse
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Open MCP Stream
+
+  `GET /api/_private/v1/mcp/sse`
+
+  Opens an event stream. The first event has the address for sending messages, with a `sessionId`.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | No |
+
+  ## Good to know
+
+  - The stream stays open, so the request never finishes by itself.
+  - The `sessionId` belongs to the user who opened the stream. Only that user can send messages to it.
+}

@@ -1,61 +1,108 @@
 meta {
   name: Create Expense
   type: http
-  seq: 1
+  seq: 2
 }
 
 post {
   url: {{baseUrl}}/api/_private/v1/expenses
   body: json
-  auth: bearer
-}
-
-headers {
-  Content-Type: application/json
-}
-
-auth:bearer {
-  token: {{authToken}}
+  auth: inherit
 }
 
 body:json {
   {
-    "amount": "120.00",
+    "type": "PERSONAL",
+    "amount": "250.00",
     "currency": "INR",
-    "description": "Team Dinner",
-    "note": "Dinner at Mainland China",
-    "type": "SPLIT",
-    "expenseDate": "2026-09-29T20:00:00Z",
-    "categoryId": null,
-    "groupId": null,
-    "splits": [
-      {
-        "userId": "{{userId}}",
-        "amount": "60.00",
-        "splitType": "EQUAL",
-        "isPaid": true
-      },
-      {
-        "userId": "friend_user_id_here",
-        "amount": "60.00",
-        "splitType": "EQUAL",
-        "isPaid": false
-      }
-    ]
+    "description": "Lunch",
+    "note": "Optional note",
+    "categoryId": "{{categoryId}}",
+    "expenseDate": "{{today}}T00:00:00.000Z",
+    "includeInBudget": true
   }
 }
 
+script:post-response {
+  if (res.getStatus() < 300) {
+    bru.setEnvVar("expenseId", res.getBody().id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect([201]).to.include(res.getStatus());
+  });
+}
+
 docs {
-  # Create Expense (`CreateExpense`)
+  # Create Expense
 
-  **Route**: `POST /api/_private/v1/expenses` (Bearer token required)
+  `POST /api/_private/v1/expenses`
 
-  The user comes from your token. Rules the server enforces:
-  - `type` is PERSONAL, SPLIT or INCOME. `amount` must be > 0.
-  - SPLIT needs `splits`; each user once; split amounts must add up to `amount`.
-  - Without `groupId`, you must be the payer and can only split with accepted friends.
-  - With `groupId`, you, the payer (`userId`, optional) and everyone in `splits` must be group members.
-  - `isSettlement: true` marks a settle-up payment.
-  - `includeInBudget: boolean` (optional, defaults to true) controls whether a PERSONAL or INCOME expense counts toward the budget.
-  - 400 = bad input, 403 = not allowed.
+  Adds a personal expense.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | You, for yourself |
+  | Mobile v1 | Yes |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `type` | string | yes | `PERSONAL`, `INCOME` or `SPLIT` |
+  | `amount` | decimal | yes | More than 0, at most 9999999999. Send a string: `"250.00"` |
+  | `description` | string | yes | Must not be blank |
+  | `expenseDate` | date-time | no | `YYYY-MM-DDT00:00:00.000Z`. Must have a timezone. Default: now |
+  | `currency` | string | no | Default `INR` |
+  | `categoryId` | string | no | From Get Categories |
+  | `note` | string | no |  |
+  | `includeInBudget` | boolean | no | Default true. Always true for `SPLIT` |
+
+  ## Response: 201
+
+  ```json
+  {
+    "id": "expense-ae416a05-61ca-42b4-a1f7-d7dad2329dbf",
+    "amount": "250",
+    "currency": "INR",
+    "description": "Lunch",
+    "note": "Optional note",
+    "type": "PERSONAL",
+    "isSettlement": false,
+    "includeInBudget": true,
+    "expenseDate": "2026-12-09T00:00:00Z",
+    "createdAt": "2026-12-09T03:29:20.231154Z",
+    "updatedAt": "2026-12-09T03:29:20.231154Z",
+    "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+    "categoryId": "cat_food",
+    "category": {
+      "id": "cat_food",
+      "name": "Food",
+      "color": "#8ecae6",
+      "createdAt": "2026-12-09T03:25:36.465311Z"
+    }
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | type must be PERSONAL, SPLIT or INCOME |  |
+  | 400 | description is required |  |
+  | 400 | amount must be greater than 0 |  |
+  | 400 | amount is too large |  |
+  | 400 | unknown categoryId |  |
+  | 400 | parsing time ... | `expenseDate` has no timezone |
+  | 403 | Only the payer can record an expense outside a group | `userId` is someone else |
+
+  ## Good to know
+
+  - **Never repeat this automatically after a timeout.** The server cannot spot a repeat and would save it twice.
+  - An `id` you send is ignored.
+  - Live event: `REFETCH_EXPENSES` to everyone involved, group members, and the payer's friends.
+  - Saves `expenseId`.
 }

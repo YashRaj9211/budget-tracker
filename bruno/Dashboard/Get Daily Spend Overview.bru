@@ -5,57 +5,59 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/_private/v1/dashboard/graph?period=MONTH
+  url: {{baseUrl}}/api/_private/v1/dashboard/graph?period=WEEK
   body: none
-  auth: bearer
+  auth: inherit
 }
 
 params:query {
-  period: MONTH
+  period: WEEK
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Get Daily Spend Overview (`GetDailySpendOverview`)
-  
-  **Handler**: `handlers.GetDailySpendOverview` in [dashboard_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/dashboard_handler.go)
-  **Route**: `GET /api/_private/v1/dashboard/graph` (Private - Bearer Token required)
-  
-  ### Description
-  Provides chronological timeseries metrics tailored for financial charts and graph visualization:
-  - Aggregates daily totals for `personal`, `borrowed`, `lent`, and computed `total` expenditure.
-  - Ensures continuous date entries even for days with zero transactions across the entire window.
-  
-  ### Query Parameters
-  - `period` (string, optional, default: `"MONTH"`):
-    - `"WEEK"`: Last 7 days.
-    - `"MONTH"`: Last 30 days.
-    
-  ### URL Parameters
-  - `userId` (string, path parameter): User ID (defaults to `{{userId}}`).
-  
-  ### Expected Response Structure
+  # Get Daily Spend Overview
+
+  `GET /api/_private/v1/dashboard/graph`
+
+  Spending per day for the last 7 or 30 days.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | Avoid |
+
+  ## Query
+
+  | Name | Required | Meaning |
+  |---|---|---|
+  | `period` | no | `WEEK` or `MONTH` (default) |
+
+  ## Response: 200
+
+  Lists are shortened.
+
   ```json
   [
     {
-      "date": "09/25",
-      "day": "Fri",
-      "personal": 35.5,
-      "borrowed": 12.0,
-      "lent": 0.0,
-      "total": 47.5
-    },
-    {
-      "date": "09/26",
-      "day": "Sat",
-      "personal": 15.0,
-      "borrowed": 0.0,
-      "lent": 20.0,
-      "total": 15.0
+      "date": "12/03",
+      "day": "Thu",
+      "personal": 0,
+      "borrowed": 0,
+      "lent": 0,
+      "total": 0
     }
   ]
   ```
+
+  ## Good to know
+
+  - Uses the day a record was created, not `expenseDate`.
+  - `date` is `MM/DD`.
 }

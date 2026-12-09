@@ -1,0 +1,58 @@
+meta {
+  name: Request Login Code
+  type: http
+  seq: 6
+  tags: [
+    manual
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/_public/v1/users/request-otp
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{email}}"
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Request Login Code
+
+  `POST /api/_public/v1/users/request-otp`
+
+  Emails a 6-digit code for signing in without a password. Also the way back in after a forgotten password, as there is no password reset.
+
+  |  |  |
+  |---|---|
+  | Token | Not needed |
+  | Who can call it | Public |
+  | Mobile v1 | Yes |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `email` | string | yes |  |
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 404 | No account found with this email. Please sign up first. |  |
+  | 500 | Failed to send OTP email | Also when the server has no `RESEND_API_KEY` |
+
+  ## Good to know
+
+  - Sends a real email.
+  - The code lasts 10 minutes. Asking again cancels the old one.
+}

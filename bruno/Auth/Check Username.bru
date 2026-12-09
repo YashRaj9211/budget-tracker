@@ -1,0 +1,54 @@
+meta {
+  name: Check Username
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/_public/v1/users/username-available?username=new_user_1
+  body: none
+  auth: none
+}
+
+params:query {
+  username: new_user_1
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Check Username
+
+  `GET /api/_public/v1/users/username-available`
+
+  Says whether a username is free. Use it while the person types, after a 350 ms pause.
+
+  |  |  |
+  |---|---|
+  | Token | Not needed |
+  | Who can call it | Public |
+  | Mobile v1 | Yes |
+
+  ## Query
+
+  | Name | Required | Meaning |
+  |---|---|---|
+  | `username` | yes | 3 to 20 characters: letters, numbers, underscore |
+
+  ## Response: 200
+
+  ```json
+  {
+    "available": true
+  }
+  ```
+
+  ## Good to know
+
+  - Always 200. Read `available`. When it is false, `reason` is a message you can show.
+  - The server makes usernames lowercase.
+}

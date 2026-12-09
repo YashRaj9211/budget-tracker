@@ -1,7 +1,7 @@
 meta {
   name: Reject Friend Request
   type: http
-  seq: 5
+  seq: 2
 }
 
 post {
@@ -11,24 +11,55 @@ post {
 }
 
 params:path {
-  friendId: sender_user_id_here
+  friendId: {{userId}}
 }
 
 auth:bearer {
-  token: {{authToken}}
+  token: {{friendToken}}
+}
+
+tests {
+  test("status is 200 or 404", function () {
+    expect([200, 404]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Reject Friend Request (`RejectFriendship`)
-  
-  **Handler**: `handlers.RejectFriendship` in [friendship_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/friendship_handler.go)
-  **Route**: `POST /api/_private/v1/friendships/reject/:friendId` (Private - Bearer Token required)
-  
-  ### Description
-  Rejects or cancels a pending friendship invitation:
-  - Deletes the `Friendship` record matching the pending status.
-  - Broadcasts `FRIEND_REQUEST_REJECTED` WebSocket event to the sender.
-  
-  ### Path Parameters
-  - `friendId` (string, path parameter): User ID of the sender.
+  # Reject Friend Request
+
+  `POST /api/_private/v1/friendships/reject/:friendId`
+
+  Rejects a request and deletes it, so it can be sent again.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Only the receiver |
+  | Mobile v1 | Yes |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `friendId` | The **user ID of the sender**, not the ID of the friendship |
+
+  ## Response: 200
+
+  ```json
+  {
+    "message": "Friendship request rejected"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 404 | Friendship request not found | No pending request from that person to you |
+
+  ## Good to know
+
+  - Runs as the friend, rejecting a request from you.
+  - Live event to the sender: `FRIEND_REQUEST_REJECTED`.
+  - 404 is normal here when there is nothing to reject.
 }

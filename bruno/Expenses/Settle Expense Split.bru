@@ -1,36 +1,73 @@
 meta {
   name: Settle Expense Split
   type: http
-  seq: 4
+  seq: 8
 }
 
 put {
   url: {{baseUrl}}/api/_private/v1/expenses/settle/:splitId
   body: none
-  auth: bearer
+  auth: inherit
 }
 
 params:path {
-  splitId: split_id_here
+  splitId: {{splitId}}
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Settle Expense Split (`SettleExpense`)
-  
-  **Handler**: `handlers.SettleExpense` in [expense_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/expense_handler.go)
-  **Route**: `PUT /api/_private/v1/expenses/settle/:splitId` (Private - Bearer Token required)
-  
-  ### Description
-  Marks a specific user's share in an expense as settled/paid (`is_paid = true`):
-  - Locates the `ExpenseSplit` matching `:splitId` and `:userId`.
-  - Flips `is_paid` to `true`.
-  - Dispatches a real-time WebSocket event (`REFETCH_EXPENSES`) to the creator, the settler, and their accepted friends.
-  
-  ### Path Parameters
-  - `splitId` (string, path parameter): ID of the `ExpenseSplit` entry.
-  - `userId` (string, path parameter): User ID of the participant whose split is being settled.
+  # Settle Expense Split
+
+  `PUT /api/_private/v1/expenses/settle/:splitId`
+
+  Marks one person's share of one expense as paid back.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Only the person who owes the share, or the person who paid |
+  | Mobile v1 | Yes |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `splitId` | The ID of the **share**, from `splits[].id` |
+
+  ## Response: 200
+
+  ```json
+  {
+    "message": "Expense settled successfully",
+    "split": {
+      "id": "split-9fa6530f-bc83-4516-b618-bcfcdcdd7642",
+      "expenseId": "expense-c5404b3f-df87-40b9-89a6-be48abb8e936",
+      "userId": "user-f8bdcb29-6446-4111-b1c7-46fa77fc8e95",
+      "amount": "50",
+      "splitType": "EQUAL",
+      "isPaid": true,
+      "createdAt": "2026-12-09T03:29:21.420162Z",
+      "updatedAt": "2026-12-09T08:59:24.0274243+05:30"
+    }
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 404 | Split not found |  |
+  | 404 | Split not found (only the person who owes it or the payer can settle a share) | You are someone else |
+  | 400 | Settlement payments cannot be settled again |  |
+
+  ## Good to know
+
+  - Cannot be undone.
+  - Separate from settle up in a group. Using both for the same debt counts it twice.
+  - Live event: `REFETCH_EXPENSES`.
 }

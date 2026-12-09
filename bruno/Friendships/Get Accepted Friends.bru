@@ -1,41 +1,61 @@
 meta {
   name: Get Accepted Friends
   type: http
-  seq: 3
+  seq: 5
 }
 
 get {
   url: {{baseUrl}}/api/_private/v1/friends
   body: none
-  auth: bearer
+  auth: inherit
 }
 
-auth:bearer {
-  token: {{authToken}}
+script:post-response {
+  if (res.getStatus() < 300) {
+    const other = (res.getBody() || []).find((f) => f.id !== bru.getEnvVar("friendId"));
+    if (other) bru.setEnvVar("otherFriendId", other.id);
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Get Accepted Friends (`GetFriends`)
-  
-  **Handler**: `handlers.GetFriends` in [friendship_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/friendship_handler.go)
-  **Route**: `GET /api/_private/v1/friends` (Private - Bearer Token required)
-  
-  ### Description
-  Returns a normalized list of confirmed friends (`status = 'ACCEPTED'`) for the current user:
-  - Resolves friendships bidirectionally across the single-row model.
-  - Returns concise items with `user_id` and `name` (ready for split dropdowns and selector pickers).
-  
-  ### Expected Response Structure
+  # Get Accepted Friends
+
+  `GET /api/_private/v1/friends`
+
+  Your accepted friends. Use it to pick people for a split or a group.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | Yes |
+
+  ## Response: 200
+
+  Lists are shortened.
+
   ```json
   [
     {
-      "user_id": "user_456",
-      "name": "Jane Doe"
-    },
-    {
-      "user_id": "user_789",
-      "name": "Bob Smith"
+      "id": "user-74aa6738-faeb-4846-872d-0474c6fead74",
+      "user_id": "user-74aa6738-faeb-4846-872d-0474c6fead74",
+      "name": "Diya",
+      "username": "diya",
+      "tag": ""
     }
   ]
   ```
+
+  ## Good to know
+
+  - `id` is the friend's user ID. `user_id` repeats it.
+  - Has no email or avatar.
+  - **Returns `null`, not `[]`, when you have no friends.**
+  - Saves `otherFriendId` for the group requests.
 }

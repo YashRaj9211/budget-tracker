@@ -1,27 +1,72 @@
 meta {
   name: Get All Friendships
   type: http
-  seq: 2
+  seq: 1
 }
 
 get {
   url: {{baseUrl}}/api/_private/v1/friendships
   body: none
-  auth: bearer
+  auth: inherit
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Get All Friendships (`GetFriendships`)
-  
-  **Handler**: `handlers.GetFriendships` in [friendship_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/friendship_handler.go)
-  **Route**: `GET /api/_private/v1/friendships` (Private - Bearer Token required)
-  
-  ### Description
-  Retrieves all friendship records involving the current authenticated user (both sent and received, whether `PENDING` or `ACCEPTED`):
-  - Preloads full `User` and `Friend` profile associations.
-  - Useful for displaying incoming pending invitations, sent requests, and accepted connections.
+  # Get All Friendships
+
+  `GET /api/_private/v1/friendships`
+
+  Every friendship you are part of: pending and accepted, sent and received.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | Yes |
+
+  ## Response: 200
+
+  Lists are shortened.
+
+  ```json
+  [
+    {
+      "id": "friend-051794f1-6825-4e8c-a443-3bd65510e84c",
+      "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+      "friendId": "user-9bbd3b24-3414-4f94-9180-4a761472083f",
+      "status": "ACCEPTED",
+      "createdAt": "2026-12-09T03:25:36.900407Z",
+      "updatedAt": "2026-12-09T03:25:36.900407Z",
+      "user": {
+        "id": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+        "email": "alice@demo.com",
+        "name": "Alice (Demo)",
+        "username": "alice",
+        "tag": "",
+        "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=alice",
+        "createdAt": "2026-12-09T03:25:36.884914Z",
+        "updatedAt": "2026-12-09T03:25:36.884914Z"
+      },
+      "friend": {
+        "id": "user-9bbd3b24-3414-4f94-9180-4a761472083f",
+        "email": "bob@demo.com",
+        "name": "Bob",
+        "username": "bob",
+        "tag": "",
+        "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=bob",
+        "createdAt": "2026-12-09T03:25:36.890327Z",
+        "updatedAt": "2026-12-09T03:25:36.890327Z"
+      }
+    }
+  ]
+  ```
+
+  ## Good to know
+
+  - See the folder docs for telling incoming from outgoing.
 }

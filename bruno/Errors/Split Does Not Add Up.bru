@@ -1,0 +1,52 @@
+meta {
+  name: Split Does Not Add Up
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/_private/v1/expenses
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "type": "SPLIT",
+    "amount": "100.00",
+    "description": "Dinner",
+    "expenseDate": "{{today}}T00:00:00.000Z",
+    "splits": [
+      { "userId": "{{userId}}", "amount": "50.00", "isPaid": true },
+      { "userId": "{{friendId}}", "amount": "40.00" }
+    ]
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect([400]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Split Does Not Add Up
+
+  `POST /api/_private/v1/expenses`
+
+  The shares add up to 90, but the bill is 100.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | - |
+  | Mobile v1 | Yes |
+
+  ## Response: 400
+
+  ```json
+  {
+    "error": "split amounts must add up to the expense amount"
+  }
+  ```
+}

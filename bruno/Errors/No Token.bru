@@ -1,0 +1,46 @@
+meta {
+  name: No Token
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/_private/v1/expenses
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 401", function () {
+    expect([401]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # No Token
+
+  `GET /api/_private/v1/expenses`
+
+  A private route without a token: 401.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | - |
+  | Mobile v1 | Yes |
+
+  ## Response: 401
+
+  ```json
+  {
+    "error": "Unauthorized"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 401 | Unauthorized | No token, or not a valid one |
+  | 401 | Token expired | Refresh it |
+}

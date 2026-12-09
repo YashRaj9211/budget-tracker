@@ -1,54 +1,57 @@
 meta {
   name: Get Daily Expense Breakdown
   type: http
-  seq: 2
+  seq: 5
 }
 
 get {
   url: {{baseUrl}}/api/_private/v1/dashboard/expenses
   body: none
-  auth: bearer
+  auth: inherit
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Get Daily Expense Breakdown (`GetDailyExpenseBreakdown`)
-  
-  **Handler**: `handlers.GetDailyExpenseBreakdown` in [dashboard_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/dashboard_handler.go)
-  **Route**: `GET /api/_private/v1/dashboard/expenses` (Private - Bearer Token required)
-  
-  ### Description
-  Returns an itemized timeline of expenditures grouped by calendar date (`YYYY-MM-DD`):
-  - Gathers all personal expenditures (`type = 'PERSONAL'`) and marks them with tag `"PERSONAL"`.
-  - Gathers all expense splits assigned to this user:
-    - If paid by another person, tagged as `"BORROWED"` and includes the `paidBy` object (`id`, `username`).
-    - If paid by this user, tagged as `"MY_SHARES"`.
-    
-  ### URL Parameters
-  - `userId` (string, path parameter): User ID (defaults to `{{userId}}`).
-  
-  ### Expected Response Structure
+  # Get Daily Expense Breakdown
+
+  `GET /api/_private/v1/dashboard/expenses`
+
+  All your expenses, grouped by day.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | Avoid |
+
+  ## Response: 200
+
+  Lists are shortened.
+
   ```json
   {
     "expenseBreakdown": {
-      "2026-09-29": [
+      "2026-12-09": [
         {
-          "id": "expense_123",
-          "amount": "24.50",
-          "description": "Lunch at cafe",
-          "type": "SPLIT",
-          "tag": "BORROWED",
-          "paidBy": {
-            "id": "user_456",
-            "username": "alex"
-          },
-          "createdAt": "2026-09-29T13:45:00Z"
+          "id": "expense-d6783cf5-77d5-4ea7-b956-979ced7967bb",
+          "amount": "1705",
+          "description": "Electricity bill",
+          "type": "PERSONAL",
+          "tag": "PERSONAL",
+          "createdAt": "2026-12-09T03:25:36.943026Z"
         }
       ]
     }
   }
   ```
+
+  ## Good to know
+
+  - Uses the day a record was created, not `expenseDate`.
+  - `tag` is `PERSONAL`, `MY_SHARES` or `BORROWED`.
 }

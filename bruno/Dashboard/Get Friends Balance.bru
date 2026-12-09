@@ -1,58 +1,63 @@
 meta {
   name: Get Friends Balance
   type: http
-  seq: 3
+  seq: 2
 }
 
 get {
   url: {{baseUrl}}/api/_private/v1/dashboard/friends
   body: none
-  auth: bearer
+  auth: inherit
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Get Friends Balance (`GetFriendsBalance`)
-  
-  **Handler**: `handlers.GetFriendsBalance` in [dashboard_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/dashboard_handler.go)
-  **Route**: `GET /api/_private/v1/dashboard/friends` (Private - Bearer Token required)
-  
-  ### Description
-  Calculates the exact net financial balance between the authenticated user and each friend:
-  - **Lent Splits**: Unpaid splits where the current user was the payer (`expenses.user_id = userId` and `splits.user_id != userId`).
-  - **Borrowed Splits**: Unpaid splits where someone else paid for the current user (`splits.user_id = userId` and `expenses.user_id != userId`).
-  - **Direct Payments**: Factor in direct settlement payments (`models.Payment`) made between both parties to reduce or flip debts.
-  - Sorts friends into:
-    - **`owesYou`**: Friends who owe money to this user.
-    - **`youOwe`**: Friends to whom this user owes money.
-    
-  ### URL Parameters
-  - `userId` (string, path parameter): User ID (defaults to `{{userId}}`).
-  
-  ### Expected Response Structure
+  # Get Friends Balance
+
+  `GET /api/_private/v1/dashboard/friends`
+
+  Who owes you and whom you owe, one total per person across all groups and splits.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | Yes |
+
+  ## Response: 200
+
+  Lists are shortened.
+
   ```json
   {
     "owesYou": [
       {
-        "id": "user_789",
-        "name": "Jane Doe",
-        "username": "janedoe",
-        "avatarUrl": "https://example.com/avatar.png",
-        "amount": "45.00"
+        "id": "user-773806d5-f41e-4cb1-ae07-31b7a4b8eb25",
+        "name": "Charlie",
+        "username": "charlie",
+        "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=charlie",
+        "amount": "2162.5"
       }
     ],
     "youOwe": [
       {
-        "id": "user_456",
-        "name": "John Smith",
-        "username": "johnsmith",
-        "avatarUrl": null,
-        "amount": "12.50"
+        "id": "user-74aa6738-faeb-4846-872d-0474c6fead74",
+        "name": "Diya",
+        "username": "diya",
+        "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=diya",
+        "amount": "2462.36"
       }
     ]
   }
   ```
+
+  ## Good to know
+
+  - Simplify debts is not applied.
+  - The order is random. Sort it in the app.
 }

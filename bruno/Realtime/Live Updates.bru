@@ -1,0 +1,46 @@
+meta {
+  name: Live Updates
+  type: ws
+  seq: 1
+  tags: [
+    manual
+  ]
+}
+
+ws {
+  url: {{wsUrl}}/api/_private/v1/ws
+  body: ws
+  auth: inherit
+}
+
+docs {
+  # Live Updates
+
+  `GET /api/_private/v1/ws` (WebSocket: `wss://` in production, `ws://` locally)
+
+  Connect, then change something from another request or device and watch the message arrive. Needs a Bruno version with WebSocket support.
+
+  | | |
+  |---|---|
+  | Token | Required. `Authorization: Bearer` header, or `?token=` where headers are not possible |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | Yes |
+
+  ## Messages
+
+  Always `{"event":"NAME"}`, with no data. They mean "load this again".
+
+  | Event | Sent to | When | Load again |
+  |---|---|---|---|
+  | `REFETCH_EXPENSES` | People involved, group members, the payer's friends | An expense is added, changed, deleted, or a share is settled | Expenses and split overview |
+  | `FRIEND_REQUEST_RECEIVED` | Receiver | A request is sent | Friendships |
+  | `FRIEND_REQUEST_ACCEPTED` | Both people | A request is accepted | Friends and friendships |
+  | `FRIEND_REQUEST_REJECTED` | Sender | A request is rejected | Friendships |
+
+  ## Good to know
+
+  - The app never sends messages. The server pings every 54 seconds and drops a connection that does not answer within 60; Dart answers by itself.
+  - Wait 500 ms and combine events before loading. You also get events for your own changes.
+  - Missed events are not sent again. Load everything after reconnecting.
+  - Nothing is sent for budget changes, or when a group or its members change.
+}

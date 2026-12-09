@@ -1,35 +1,63 @@
 meta {
   name: Remove Group Member
   type: http
-  seq: 7
+  seq: 13
 }
 
 delete {
   url: {{baseUrl}}/api/_private/v1/groups/:groupId/members/:userId
   body: none
-  auth: bearer
+  auth: inherit
 }
 
 params:path {
-  groupId: group_id_here
-  userId: user_id_to_remove_here
+  groupId: {{groupId}}
+  userId: {{otherFriendId}}
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Remove Group Member (`RemoveGroupMember`)
-  
-  **Handler**: `handlers.RemoveGroupMember` in [group_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/group_handler.go)
-  **Route**: `DELETE /api/_private/v1/groups/:groupId/members/:userId` (Private - Bearer Token required)
-  
-  ### Description
-  Ejects a member from the designated group:
-  - Deletes the corresponding `GroupMember` record matching `:groupId` and `:userId`.
-  
-  ### Path Parameters
-  - `groupId` (string, path parameter): Target Group ID.
-  - `userId` (string, path parameter): User ID to remove.
+  # Remove Group Member
+
+  `DELETE /api/_private/v1/groups/:groupId/members/:userId`
+
+  Removes someone from the group.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Admins only |
+  | Mobile v1 | No |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `groupId` | ID |
+  | `userId` | Who to remove |
+
+  ## Response: 200
+
+  ```json
+  {
+    "message": "Group member removed successfully"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 403 | Only group admins can remove members |  |
+  | 404 | That user is not a member of this group |  |
+  | 400 | Cannot remove the last admin. Make another member an admin first. |  |
+
+  ## Good to know
+
+  - Does not check whether they still owe money.
 }

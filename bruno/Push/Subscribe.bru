@@ -1,0 +1,58 @@
+meta {
+  name: Subscribe
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/_private/v1/push/subscribe
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "endpoint": "https://push.example.com/bruno-test",
+    "keys": { "p256dh": "test-key", "auth": "test-auth" }
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Subscribe
+
+  `POST /api/_private/v1/push/subscribe`
+
+  Registers a browser for notifications.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | No |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `endpoint` | string | yes | From the browser |
+  | `keys.p256dh` | string | yes |  |
+  | `keys.auth` | string | yes |  |
+
+  ## Response: 200
+
+  ```json
+  {
+    "message": "Subscribed"
+  }
+  ```
+
+  ## Good to know
+
+  - Safe to repeat. If another account uses the same browser, the subscription moves to it.
+}

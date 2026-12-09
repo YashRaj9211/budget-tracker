@@ -7,41 +7,126 @@ meta {
 post {
   url: {{baseUrl}}/api/_private/v1/groups
   body: json
-  auth: bearer
-}
-
-headers {
-  Content-Type: application/json
-}
-
-auth:bearer {
-  token: {{authToken}}
+  auth: inherit
 }
 
 body:json {
   {
-    "name": "Trip to Goa",
-    "description": "Weekend getaway and shared villa expenses",
+    "name": "Weekend Trip",
+    "description": "Optional",
     "simplifyDebts": true,
-    "imageUrl": "https://example.com/group-cover.png"
+    "memberIds": ["{{friendId}}"]
   }
 }
 
+script:post-response {
+  if (res.getStatus() < 300) {
+    bru.setEnvVar("groupId", res.getBody().id);
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
 docs {
-  # Create Group (`CreateGroup`)
-  
-  **Handler**: `handlers.CreateGroup` in [group_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/group_handler.go)
-  **Route**: `POST /api/_private/v1/groups` (Private - Bearer Token required)
-  
-  ### Description
-  Creates a new group for sharing and tracking collective bills:
-  - Generates a UUID for the group (prefixed with `group_`).
-  - Automatically enlists the authenticated creator as the initial group member with role `"ADMIN"`.
-  - Configures the `simplifyDebts` debt-graph minimization setting.
-  
-  ### Body Fields
-  - `name` (string, required): Group display name.
-  - `description` (string, required): Summary or notes on the group's intent.
-  - `simplifyDebts` (boolean, required): Whether debt graph simplification is enabled.
-  - `imageUrl` (string, optional): Group cover avatar or icon URL.
+  # Create Group
+
+  `POST /api/_private/v1/groups`
+
+  Creates a group. You become its admin.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | Yes |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `name` | string | yes |  |
+  | `description` | string | no |  |
+  | `simplifyDebts` | boolean | no | Default **false**. The web app sends true |
+  | `memberIds` | string[] | no | User IDs of accepted friends |
+  | `imageUrl` | string | no |  |
+
+  ## Response: 200
+
+  ```json
+  {
+    "id": "group-0c64950b-3fa8-46e4-86b3-bc3eba42e0d2",
+    "name": "Weekend Trip",
+    "description": "Optional",
+    "simplifyDebts": true,
+    "createdAt": "2026-12-09T03:29:25.076256Z",
+    "updatedAt": "2026-12-09T03:29:25.076256Z",
+    "members": [
+      {
+        "id": "member-bc363a14-000f-4177-b728-a16e16704143",
+        "groupId": "group-0c64950b-3fa8-46e4-86b3-bc3eba42e0d2",
+        "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+        "role": "ADMIN",
+        "joinedAt": "2026-12-09T03:29:25.100406Z",
+        "group": {
+          "id": "",
+          "name": "",
+          "simplifyDebts": false,
+          "createdAt": "0001-01-01T00:00:00Z",
+          "updatedAt": "0001-01-01T00:00:00Z"
+        },
+        "user": {
+          "id": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+          "email": "alice@demo.com",
+          "name": "Alice (Demo)",
+          "username": "alice",
+          "tag": "",
+          "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=alice",
+          "createdAt": "2026-12-09T03:25:36.884914Z",
+          "updatedAt": "2026-12-09T03:25:36.884914Z"
+        }
+      },
+      {
+        "id": "member-22387987-a09a-4621-96e0-5c42f41c5912",
+        "groupId": "group-0c64950b-3fa8-46e4-86b3-bc3eba42e0d2",
+        "userId": "user-f8bdcb29-6446-4111-b1c7-46fa77fc8e95",
+        "role": "MEMBER",
+        "joinedAt": "2026-12-09T03:29:25.105783Z",
+        "group": {
+          "id": "",
+          "name": "",
+          "simplifyDebts": false,
+          "createdAt": "0001-01-01T00:00:00Z",
+          "updatedAt": "0001-01-01T00:00:00Z"
+        },
+        "user": {
+          "id": "user-f8bdcb29-6446-4111-b1c7-46fa77fc8e95",
+          "email": "eve@demo.com",
+          "name": "Eve",
+          "username": "eve",
+          "tag": "",
+          "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=eve",
+          "createdAt": "2026-12-09T03:25:36.914575Z",
+          "updatedAt": "2026-12-09T03:25:36.914575Z"
+        }
+      }
+    ]
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | name is required |  |
+  | 400 | You can only add accepted friends to a group |  |
+
+  ## Good to know
+
+  - Returns 200, not 201.
+  - Each member has an empty `group` object with a year 0001 date. Ignore it.
+  - Saves `groupId`.
 }

@@ -1,0 +1,84 @@
+meta {
+  name: Update Budget
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/_private/v1/budgets/:budgetId
+  body: json
+  auth: inherit
+}
+
+params:path {
+  budgetId: {{budgetId}}
+}
+
+body:json {
+  {
+    "amount": "25000.00"
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Update Budget
+
+  `PUT /api/_private/v1/budgets/:budgetId`
+
+  Changes a budget. Send only the fields you want to change.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | The owner |
+  | Mobile v1 | Yes |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `budgetId` | ID |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `amount` | decimal | no | More than 0 |
+  | `startDate` | date | no | `YYYY-MM-DD` |
+  | `endDate` | date | no | `YYYY-MM-DD`, included in the budget |
+  | `period` | string | no | `DAILY`, `WEEKLY`, `MONTHLY` (default), `YEARLY`, `CUSTOM`. Only a label; the dates decide |
+  | `categoryId` | string | no | The apps do not use it |
+  | `alertThreshold` | number | no | **Accepted but not saved** |
+
+  ## Response: 200
+
+  ```json
+  {
+    "id": "90e35428-b11a-46e1-bb0f-61ab0ce03be2",
+    "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+    "amount": "25000",
+    "period": "MONTHLY",
+    "startDate": "2026-12-01T00:00:00Z",
+    "endDate": "2026-12-31T00:00:00Z",
+    "createdAt": "2026-12-09T03:29:30.251024Z",
+    "updatedAt": "2026-12-09T08:59:30.8444889+05:30"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 404 | Budget not found | Also when it belongs to someone else |
+  | 400 | amount must be greater than 0 |  |
+
+  ## Good to know
+
+  - A wrongly written date is ignored without an error.
+}

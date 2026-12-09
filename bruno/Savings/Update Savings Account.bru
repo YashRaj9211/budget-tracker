@@ -1,39 +1,84 @@
 meta {
   name: Update Savings Account
   type: http
-  seq: 6
+  seq: 4
 }
 
 put {
   url: {{baseUrl}}/api/_private/v1/savings-accounts/:id
   body: json
-  auth: bearer
+  auth: inherit
 }
 
 params:path {
-  id: account_id_here
-}
-
-headers {
-  Content-Type: application/json
-}
-
-auth:bearer {
-  token: {{authToken}}
+  id: {{savingsAccountId}}
 }
 
 body:json {
   {
-    "name": "HDFC Salary & Savings",
-    "kind": "BANK",
-    "openingBalance": "10000.00"
+    "name": "Rainy day fund"
   }
 }
 
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
 docs {
-  # Update Savings Account (`UpdateSavingsAccount`)
+  # Update Savings Account
 
-  **Route**: `PUT /api/_private/v1/savings-accounts/:id` (Bearer token required)
+  `PUT /api/_private/v1/savings-accounts/:id`
 
-  Updates name, kind, openingBalance, or currency for an owned savings account.
+  Changes an account. Send only what changes.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | The owner |
+  | Mobile v1 | No (Finance page) |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `id` | The savings account |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `name` | string | no |  |
+  | `kind` | string | no | `BANK`, `FD`, `RD`, `MUTUAL_FUND`, `CASH`, `OTHER` (default) |
+  | `openingBalance` | decimal | no | 0 or more, default 0 |
+  | `openingDate` | date | no | `YYYY-MM-DD`, default today |
+  | `currency` | string | no | Default `INR` |
+
+  ## Response: 200
+
+  ```json
+  {
+    "id": "account-ed2133f3-3f0b-49bd-8bd3-4080e7e12824",
+    "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+    "name": "Rainy day fund",
+    "kind": "BANK",
+    "openingBalance": "10000",
+    "openingDate": "2026-12-01T00:00:00Z",
+    "currency": "INR",
+    "createdAt": "2026-12-09T03:29:36.456147Z",
+    "updatedAt": "2026-12-09T08:59:37.7727765+05:30",
+    "balance": "10000"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 404 | Savings account not found |  |
+  | 400 | name cannot be empty |  |
+  | 400 | invalid kind, must be BANK, FD, RD, MUTUAL_FUND, CASH, or OTHER |  |
+  | 400 | openingBalance must be greater than or equal to 0 |  |
+  | 400 | invalid openingDate, expected YYYY-MM-DD |  |
 }

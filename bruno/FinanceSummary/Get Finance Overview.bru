@@ -1,0 +1,116 @@
+meta {
+  name: Get Finance Overview
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/_private/v1/finance/overview?month={{month}}&months=6
+  body: none
+  auth: inherit
+}
+
+params:query {
+  month: {{month}}
+  months: 6
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Get Finance Overview
+
+  `GET /api/_private/v1/finance/overview`
+
+  Month-by-month income, spending, budget, overspending and savings.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | No (Finance page) |
+
+  ## Query
+
+  | Name | Required | Meaning |
+  |---|---|---|
+  | `month` | no | Last month to show, `YYYY-MM`, default this month |
+  | `months` | no | 1 to 24, default 6 |
+
+  ## Response: 200
+
+  Lists are shortened.
+
+  ```json
+  {
+    "to": "2026-12",
+    "months": [
+      {
+        "month": "2026-07",
+        "salary": "0",
+        "otherIncome": "85000",
+        "totalIncome": "85000",
+        "totalSpent": "24046.23",
+        "budgetSpent": "24046.23",
+        "excludedSpent": "0",
+        "left": "60953.77",
+        "budgetLimit": "0",
+        "hasBudget": false,
+        "budgetLeft": "-24046.23",
+        "overspent": false,
+        "overspentBy": "0",
+        "overspendTotal": "0",
+        "savingsEnd": "0",
+        "netSavingsFlow": "0",
+        "adjustedSavings": "0",
+        "accounts": null
+      },
+      {
+        "month": "2026-08",
+        "salary": "0",
+        "otherIncome": "97000",
+        "totalIncome": "97000",
+        "totalSpent": "20846.43",
+        "budgetSpent": "20846.43",
+        "excludedSpent": "0",
+        "left": "76153.57",
+        "budgetLimit": "0",
+        "hasBudget": false,
+        "budgetLeft": "-20846.43",
+        "overspent": false,
+        "overspentBy": "0",
+        "overspendTotal": "0",
+        "savingsEnd": "0",
+        "netSavingsFlow": "0",
+        "adjustedSavings": "0",
+        "accounts": null
+      }
+    ],
+    "accounts": [],
+    "summary": {
+      "month": "2026-12",
+      "savingsTotal": "0",
+      "overspendTotal": "0",
+      "adjustedSavings": "0",
+      "overspentMonths": 0
+    }
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | invalid month format, expected YYYY-MM: ... |  |
+  | 400 | months must be between 1 and 24 |  |
+
+  ## Good to know
+
+  - A budget over two months is divided by days.
+  - `adjustedSavings` = savings - all overspending so far.
+  - `accounts` inside a month is null when no account was open yet.
+}

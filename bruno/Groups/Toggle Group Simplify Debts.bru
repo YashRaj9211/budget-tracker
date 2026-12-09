@@ -1,32 +1,60 @@
 meta {
   name: Toggle Group Simplify Debts
   type: http
-  seq: 4
+  seq: 12
 }
 
 put {
   url: {{baseUrl}}/api/_private/v1/groups/:groupId/toggle-simplify
   body: none
-  auth: bearer
+  auth: inherit
 }
 
 params:path {
-  groupId: group_id_here
+  groupId: {{groupId}}
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Toggle Group Simplify Debts (`ToggleGroupSimplify`)
-  
-  **Handler**: `handlers.ToggleGroupSimplify` in [group_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/group_handler.go)
-  **Route**: `PUT /api/_private/v1/groups/:groupId/toggle-simplify` (Private - Bearer Token required)
-  
-  ### Description
-  Toggles the `simplifyDebts` boolean flag on the group between `true` and `false`.
-  
-  ### Path Parameters
-  - `groupId` (string, path parameter): Group ID.
+  # Toggle Group Simplify Debts
+
+  `PUT /api/_private/v1/groups/:groupId/toggle-simplify`
+
+  Switches simplify debts on or off for the whole group.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any member |
+  | Mobile v1 | Yes |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `groupId` | ID |
+
+  ## Response: 200
+
+  ```json
+  {
+    "message": "Group simplified debts toggle updated successfully"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 403 | You must be a member of this group to toggle settings |  |
+
+  ## Good to know
+
+  - It **flips** the current value and does not return the new one. Sending it twice undoes it, so never repeat it automatically.
+  - It changes only who is suggested to pay whom. Balances stay the same.
 }

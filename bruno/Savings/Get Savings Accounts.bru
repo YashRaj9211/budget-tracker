@@ -7,17 +7,44 @@ meta {
 get {
   url: {{baseUrl}}/api/_private/v1/savings-accounts
   body: none
-  auth: bearer
+  auth: inherit
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Get Savings Accounts (`GetSavingsAccounts`)
+  # Get Savings Accounts
 
-  **Route**: `GET /api/_private/v1/savings-accounts` (Bearer token required)
+  `GET /api/_private/v1/savings-accounts`
 
-  Lists all active savings accounts for the user, each including its dynamically calculated `balance` (`openingBalance + deposits - withdrawals`).
+  All your accounts with their balance, oldest first.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | No (Finance page) |
+
+  ## Response: 200
+
+  ```json
+  [
+    {
+      "id": "account-ed2133f3-3f0b-49bd-8bd3-4080e7e12824",
+      "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+      "name": "Emergency fund",
+      "kind": "BANK",
+      "openingBalance": "10000",
+      "openingDate": "2026-12-01T00:00:00Z",
+      "currency": "INR",
+      "createdAt": "2026-12-09T03:29:36.456147Z",
+      "updatedAt": "2026-12-09T03:29:36.456147Z",
+      "balance": "10000"
+    }
+  ]
+  ```
 }

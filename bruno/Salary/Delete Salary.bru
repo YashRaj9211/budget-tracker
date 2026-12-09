@@ -7,21 +7,49 @@ meta {
 delete {
   url: {{baseUrl}}/api/_private/v1/salary/:id
   body: none
-  auth: bearer
+  auth: inherit
 }
 
 params:path {
-  id: salary_id_here
+  id: {{salaryId}}
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Delete Salary Entry (`DeleteSalary`)
+  # Delete Salary
 
-  **Route**: `DELETE /api/_private/v1/salary/:id` (Bearer token required)
+  `DELETE /api/_private/v1/salary/:id`
 
-  Soft deletes a salary entry owned by the authenticated user (sets `deleted_at`).
+  Deletes an entry.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | The owner |
+  | Mobile v1 | No (Finance page) |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `id` | ID |
+
+  ## Response: 200
+
+  ```json
+  {
+    "message": "Salary entry deleted successfully"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 404 | Salary entry not found |  |
 }

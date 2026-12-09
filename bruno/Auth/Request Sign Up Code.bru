@@ -1,0 +1,65 @@
+meta {
+  name: Request Sign Up Code
+  type: http
+  seq: 4
+  tags: [
+    manual
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/_public/v1/users/signup/request-otp
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{signupEmail}}",
+    "username": "{{signupUsername}}"
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Request Sign Up Code
+
+  `POST /api/_public/v1/users/signup/request-otp`
+
+  Step 1 of sign up. Emails a 6-digit code.
+
+  |  |  |
+  |---|---|
+  | Token | Not needed |
+  | Who can call it | Public |
+  | Mobile v1 | Yes |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `email` | string | yes | Must not have an account yet |
+  | `username` | string | yes | Must be free |
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | Email and username are required | A field is missing |
+  | 400 | Please provide a valid email address |  |
+  | 400 | Username must be 3-20 characters: letters, numbers or underscore |  |
+  | 400 | An account with this email already exists. Please sign in. |  |
+  | 409 | This username is already taken. Please choose another. |  |
+  | 500 | Failed to send verification email. Please check your email address. | Also when the server has no `RESEND_API_KEY` |
+
+  ## Good to know
+
+  - Sends a real email.
+  - The code lasts 10 minutes. Asking again cancels the old one.
+  - On a local server without `RESEND_API_KEY` this returns 500, but the code is still created. Read it from the `otps` table.
+}

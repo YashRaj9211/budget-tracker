@@ -1,44 +1,90 @@
 meta {
   name: Create Savings Transaction
   type: http
-  seq: 3
+  seq: 5
 }
 
 post {
   url: {{baseUrl}}/api/_private/v1/savings-accounts/:id/transactions
   body: json
-  auth: bearer
+  auth: inherit
 }
 
 params:path {
-  id: account_id_here
-}
-
-headers {
-  Content-Type: application/json
-}
-
-auth:bearer {
-  token: {{authToken}}
+  id: {{savingsAccountId}}
 }
 
 body:json {
   {
-    "amount": "5000.00",
+    "amount": "2500.00",
     "direction": "DEPOSIT",
-    "txnDate": "2026-07-05",
-    "note": "Salary transfer"
+    "txnDate": "{{today}}",
+    "note": "Monthly saving"
   }
 }
 
+script:post-response {
+  if (res.getStatus() < 300) {
+    bru.setEnvVar("savingsTxnId", res.getBody().id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect([201]).to.include(res.getStatus());
+  });
+}
+
 docs {
-  # Create Savings Transaction (`CreateSavingsTransaction`)
+  # Create Savings Transaction
 
-  **Route**: `POST /api/_private/v1/savings-accounts/:id/transactions` (Bearer token required)
+  `POST /api/_private/v1/savings-accounts/:id/transactions`
 
-  Records a deposit or withdrawal against a savings account:
-  - `amount`: decimal > 0
-  - `direction`: "DEPOSIT" or "WITHDRAWAL"
-  - `txnDate`: YYYY-MM-DD
-  - `note`: optional description
+  Adds a deposit or withdrawal.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | The owner |
+  | Mobile v1 | No (Finance page) |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `id` | The savings account |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `amount` | decimal | yes | More than 0 |
+  | `direction` | string | yes | `DEPOSIT` or `WITHDRAWAL` |
+  | `txnDate` | date | yes | `YYYY-MM-DD` |
+  | `note` | string | no |  |
+
+  ## Response: 201
+
+  ```json
+  {
+    "id": "savtxn-1e9c90da-55d7-4ba7-b1f1-d3b9bfcc56c5",
+    "accountId": "account-ed2133f3-3f0b-49bd-8bd3-4080e7e12824",
+    "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+    "amount": "2500",
+    "direction": "DEPOSIT",
+    "txnDate": "2026-12-09T00:00:00Z",
+    "note": "Monthly saving",
+    "createdAt": "2026-12-09T08:59:38.2264096+05:30"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 404 | Savings account not found |  |
+  | 400 | amount must be greater than 0 |  |
+  | 400 | direction must be DEPOSIT or WITHDRAWAL |  |
+  | 400 | invalid txnDate format, expected YYYY-MM-DD |  |
+  | 400 | withdrawal exceeds current balance of 12500.00 |  |
 }

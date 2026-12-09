@@ -1,43 +1,68 @@
 meta {
   name: Send Friend Request
   type: http
-  seq: 1
+  seq: 3
 }
 
 post {
   url: {{baseUrl}}/api/_private/v1/friendships/send
   body: json
-  auth: bearer
-}
-
-headers {
-  Content-Type: application/json
-}
-
-auth:bearer {
-  token: {{authToken}}
+  auth: inherit
 }
 
 body:json {
   {
-    "identifier": "friend@example.com"
+    "identifier": "{{friendEmail}}"
   }
 }
 
+tests {
+  test("status is 200 or 409", function () {
+    expect([200, 409]).to.include(res.getStatus());
+  });
+}
+
 docs {
-  # Send Friendship Request (`SendFriendshipRequest`)
-  
-  **Handler**: `handlers.SendFriendshipRequest` in [friendship_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/friendship_handler.go)
-  **Route**: `POST /api/_private/v1/friendships/send` (Private - Bearer Token required)
-  
-  ### Description
-  Sends a friend connection invite to another user by their registered email:
-  - Looks up target user by `email`.
-  - Verifies user is not attempting to friend themselves.
-  - Checks if a friendship or pending request already exists in either direction.
-  - Stores a new `Friendship` with `Status = "PENDING"` (convention: `UserID = Receiver`, `FriendID = Sender`).
-  - Broadcasts a real-time WebSocket notification (`FRIEND_REQUEST_RECEIVED`) to the recipient.
-  
-  ### Body
-  - `identifier` (string, required): Friend's email, or username (`john` / `@john`). If several users share a username, use `john#1234`.
+  # Send Friend Request
+
+  `POST /api/_private/v1/friendships/send`
+
+  Sends a friend request.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | Yes |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `identifier` | string | yes | Email, `username` or `@username` |
+
+  ## Response: 200
+
+  ```json
+  {
+    "message": "Friendship request sent successfully"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | Please enter an email or username |  |
+  | 400 | You cannot add yourself as a friend |  |
+  | 404 | User with this email not found |  |
+  | 404 | No user found with that username |  |
+  | 409 | Friendship request already exists or you are already friends | In either direction |
+
+  ## Good to know
+
+  - Returns only a message, not the new record.
+  - Emails the other person when email is set up.
+  - Live event to the receiver: `FRIEND_REQUEST_RECEIVED`.
+  - 409 is normal on a second run.
 }

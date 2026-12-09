@@ -1,0 +1,64 @@
+meta {
+  name: Get Savings Account
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/_private/v1/savings-accounts/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{savingsAccountId}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Get Savings Account
+
+  `GET /api/_private/v1/savings-accounts/:id`
+
+  One account with its balance.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | The owner |
+  | Mobile v1 | No (Finance page) |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `id` | The savings account |
+
+  ## Response: 200
+
+  ```json
+  {
+    "id": "account-ed2133f3-3f0b-49bd-8bd3-4080e7e12824",
+    "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+    "name": "Emergency fund",
+    "kind": "BANK",
+    "openingBalance": "10000",
+    "openingDate": "2026-12-01T00:00:00Z",
+    "currency": "INR",
+    "createdAt": "2026-12-09T03:29:36.456147Z",
+    "updatedAt": "2026-12-09T03:29:36.456147Z",
+    "balance": "10000"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 404 | Savings account not found |  |
+}

@@ -1,0 +1,23 @@
+meta {
+  name: Friends
+  seq: 3
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  # Friends
+
+  People must be friends before they can split a bill or share a group.
+
+  **In a friendship, `userId` / `user` is the RECEIVER and `friendId` / `friend` is the SENDER.**
+
+  | Status `PENDING` and... | It is | Show | Buttons |
+  |---|---|---|---|
+  | `userId` is me | Incoming | `friend` | Accept, Reject |
+  | `friendId` is me | Outgoing | `user` | None |
+
+  Not available: unfriend, block, cancel a sent request.
+}

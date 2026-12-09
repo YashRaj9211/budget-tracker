@@ -1,21 +1,60 @@
 meta {
   name: Get Categories
   type: http
-  seq: 6
+  seq: 1
 }
 
 get {
   url: {{baseUrl}}/api/_private/v1/categories
   body: none
-  auth: bearer
+  auth: inherit
 }
 
-auth:bearer {
-  token: {{authToken}}
+script:post-response {
+  if (res.getStatus() < 300) {
+    const list = res.getBody();
+    const food = list.find((c) => c.name === "Food") || list[0];
+    if (food) bru.setEnvVar("categoryId", food.id);
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Get Categories (`GetCategories`)
+  # Get Categories
 
-  `GET /api/_private/v1/categories` - all categories, sorted by name. Use an `id` as `categoryId` when creating an expense.
+  `GET /api/_private/v1/categories`
+
+  All categories, sorted by name. The list is the same for every user.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | Yes |
+
+  ## Response: 200
+
+  Lists are shortened.
+
+  ```json
+  [
+    {
+      "id": "cat_bills",
+      "name": "Bills",
+      "color": "#cbd5e1",
+      "createdAt": "2026-12-09T03:25:36.465311Z"
+    }
+  ]
+  ```
+
+  ## Good to know
+
+  - There is no route to add or change a category.
+  - Do not hard-code IDs. They can differ between databases.
+  - Saves the ID of Food as `categoryId`.
 }

@@ -1,42 +1,46 @@
 meta {
   name: Get Expenses Summary
   type: http
-  seq: 1
+  seq: 3
 }
 
 get {
   url: {{baseUrl}}/api/_private/v1/dashboard
   body: none
-  auth: bearer
+  auth: inherit
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Get Expenses Summary (`GetExpensesSummary`)
-  
-  **Handler**: `handlers.GetExpensesSummary` in [dashboard_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/dashboard_handler.go)
-  **Route**: `GET /api/_private/v1/dashboard` (Private - Bearer Token required)
-  
-  ### Description
-  Fetches an overarching financial overview for the user:
-  - **`totalExpenses`**: Sum of all personal expenses plus the user's split shares.
-  - **`personalExpenses`**: Total direct personal expenses (`type = 'PERSONAL'`).
-  - **`totalBorrowed`**: Money the user owes to others (unsettled splits in expenses paid by other users).
-  - **`totalLent`**: Money other users owe this user (splits in expenses paid by this user).
-  
-  ### URL Parameters
-  - `userId` (string, path parameter): User ID (defaults to `{{userId}}`).
-  
-  ### Expected Response
+  # Get Expenses Summary
+
+  `GET /api/_private/v1/dashboard`
+
+  All-time totals.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | Avoid |
+
+  ## Response: 200
+
   ```json
   {
-    "totalExpenses": "250.00",
-    "personalExpenses": "150.00",
-    "totalBorrowed": "50.00",
-    "totalLent": "100.00"
+    "personalExpenses": "124376.88",
+    "totalBorrowed": "121375.75",
+    "totalExpenses": "266969.15",
+    "totalLent": "37657.48"
   }
   ```
+
+  ## Good to know
+
+  - Counts settlements as spending.
 }

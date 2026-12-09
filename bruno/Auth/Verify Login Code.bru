@@ -1,0 +1,80 @@
+meta {
+  name: Verify Login Code
+  type: http
+  seq: 7
+  tags: [
+    manual
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/_public/v1/users/verify-otp
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{email}}",
+    "code": "{{otpCode}}"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() < 300) {
+    bru.setEnvVar("authToken", res.getBody().token);
+    bru.setEnvVar("userId", res.getBody().user.id);
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Verify Login Code
+
+  `POST /api/_public/v1/users/verify-otp`
+
+  Signs in with the emailed code. Returns `{ user, token }`. `tag` is an old field and is normally empty.
+
+  |  |  |
+  |---|---|
+  | Token | Not needed |
+  | Who can call it | Public |
+  | Mobile v1 | Yes |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `email` | string | yes |  |
+  | `code` | string | yes | 6 digits, works once |
+
+  ## Response: 200
+
+  ```json
+  {
+    "token": "<token>",
+    "user": {
+      "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=alice",
+      "email": "alice@demo.com",
+      "id": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+      "name": "Alice (Demo)",
+      "phone": null,
+      "tag": "",
+      "username": "alice"
+    }
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | Invalid OTP |  |
+  | 400 | OTP expired |  |
+  | 404 | User account not found. Please sign up. |  |
+}

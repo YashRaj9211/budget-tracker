@@ -7,33 +7,74 @@ meta {
 put {
   url: {{baseUrl}}/api/_private/v1/salary/:id
   body: json
-  auth: bearer
+  auth: inherit
 }
 
 params:path {
-  id: salary_id_here
-}
-
-headers {
-  Content-Type: application/json
-}
-
-auth:bearer {
-  token: {{authToken}}
+  id: {{salaryId}}
 }
 
 body:json {
   {
-    "amount": "55000.00",
-    "effectiveFrom": "2026-01-01",
-    "note": "Adjusted base salary"
+    "amount": "90000.00"
   }
 }
 
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
 docs {
-  # Update Salary Entry (`UpdateSalary`)
+  # Update Salary
 
-  **Route**: `PUT /api/_private/v1/salary/:id` (Bearer token required)
+  `PUT /api/_private/v1/salary/:id`
 
-  Edits an existing salary entry owned by the authenticated user.
+  Changes an entry. Send only what changes.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | The owner |
+  | Mobile v1 | No (Finance page) |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `id` | ID |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `amount` | decimal | no | 0 or more |
+  | `effectiveFrom` | date | no | `YYYY-MM-DD` |
+  | `currency` | string | no | Default `INR` |
+  | `note` | string | no |  |
+
+  ## Response: 200
+
+  ```json
+  {
+    "id": "salary-82cffb20-0f57-4427-abbc-845d77ddcfc5",
+    "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+    "amount": "90000",
+    "currency": "INR",
+    "effectiveFrom": "2026-12-01T00:00:00Z",
+    "note": "Joining salary",
+    "createdAt": "2026-12-09T03:29:34.644544Z",
+    "updatedAt": "2026-12-09T08:59:35.6336017+05:30"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 404 | Salary entry not found |  |
+  | 400 | amount must be greater than or equal to 0 |  |
+  | 400 | amount is too large |  |
+  | 400 | invalid effectiveFrom format, expected YYYY-MM-DD |  |
 }

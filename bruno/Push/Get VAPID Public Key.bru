@@ -1,0 +1,37 @@
+meta {
+  name: Get VAPID Public Key
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/_private/v1/push/vapid-public-key
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status is 200 or 503", function () {
+    expect([200, 503]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Get VAPID Public Key
+
+  `GET /api/_private/v1/push/vapid-public-key`
+
+  The key a browser needs to subscribe.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | No |
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 503 | Push notifications are not configured | The server has no VAPID keys |
+}

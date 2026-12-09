@@ -1,0 +1,53 @@
+meta {
+  name: Delete Budget
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/_private/v1/budgets/:budgetId
+  body: none
+  auth: inherit
+}
+
+params:path {
+  budgetId: {{budgetId}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Delete Budget
+
+  `DELETE /api/_private/v1/budgets/:budgetId`
+
+  Deletes a budget. Expenses are not touched.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | The owner |
+  | Mobile v1 | Yes |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `budgetId` | ID |
+
+  ## Response: 200
+
+  ```json
+  {
+    "message": "Budget deleted successfully"
+  }
+  ```
+
+  ## Good to know
+
+  - Returns 200 even if the budget does not exist.
+}

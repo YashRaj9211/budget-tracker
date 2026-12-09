@@ -1,34 +1,60 @@
 meta {
   name: Delete Expense
   type: http
-  seq: 5
+  seq: 9
 }
 
 delete {
   url: {{baseUrl}}/api/_private/v1/expenses/:expenseId
   body: none
-  auth: bearer
+  auth: inherit
 }
 
 params:path {
-  expenseId: expense_id_here
+  expenseId: {{expenseId}}
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Delete Expense (`DeleteExpense`)
-  
-  **Handler**: `handlers.DeleteExpense` in [expense_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/expense_handler.go)
-  **Route**: `DELETE /api/_private/v1/expenses/:expenseId` (Private - Bearer Token required)
-  
-  ### Description
-  Permanently deletes an expense record:
-  - Associated splits and payment links are deleted/cascaded.
-  - Broadcasts `REFETCH_EXPENSES` event over WebSocket to all affected participants and friends.
-  
-  ### Path Parameters
-  - `expenseId` (string, path parameter): ID of the expense to delete.
+  # Delete Expense
+
+  `DELETE /api/_private/v1/expenses/:expenseId`
+
+  Deletes an expense and its shares for everyone. Cannot be undone.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | The payer, anyone with a share, or any member of its group |
+  | Mobile v1 | Yes |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `expenseId` | ID |
+
+  ## Response: 200
+
+  ```json
+  {
+    "message": "Expense deleted successfully"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 403 | You are not authorized to delete this expense |  |
+  | 404 | Expense not found |  |
+
+  ## Good to know
+
+  - Live event: `REFETCH_EXPENSES` to everyone involved, group members, and the payer's friends.
 }

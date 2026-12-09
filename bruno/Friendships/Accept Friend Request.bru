@@ -11,25 +11,55 @@ post {
 }
 
 params:path {
-  friendId: sender_user_id_here
+  friendId: {{userId}}
 }
 
 auth:bearer {
-  token: {{authToken}}
+  token: {{friendToken}}
+}
+
+tests {
+  test("status is 200 or 404", function () {
+    expect([200, 404]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Accept Friend Request (`AcceptFriendship`)
-  
-  **Handler**: `handlers.AcceptFriendship` in [friendship_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/friendship_handler.go)
-  **Route**: `POST /api/_private/v1/friendships/accept/:friendId` (Private - Bearer Token required)
-  
-  ### Description
-  Accepts an incoming pending friendship invite:
-  - Locates the pending request where `user_id = currentUserId` (receiver) and `friend_id = friendId` (sender).
-  - Updates the status to `"ACCEPTED"`.
-  - Dispatches WebSocket event `FRIEND_REQUEST_ACCEPTED` to both users so UIs update synchronously.
-  
-  ### Path Parameters
-  - `friendId` (string, path parameter): User ID of the person who originally sent the invite.
+  # Accept Friend Request
+
+  `POST /api/_private/v1/friendships/accept/:friendId`
+
+  Accepts a request.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Only the receiver |
+  | Mobile v1 | Yes |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `friendId` | The **user ID of the sender**, not the ID of the friendship |
+
+  ## Response: 200
+
+  ```json
+  {
+    "message": "Friendship accepted successfully"
+  }
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 404 | Friendship request not found | No pending request from that person to you |
+
+  ## Good to know
+
+  - Runs as the friend, accepting a request from you.
+  - Live event to **both** people: `FRIEND_REQUEST_ACCEPTED`.
+  - 404 is normal when you are already friends.
 }

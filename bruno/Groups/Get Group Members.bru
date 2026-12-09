@@ -1,32 +1,80 @@
 meta {
   name: Get Group Members
   type: http
-  seq: 5
+  seq: 4
 }
 
 get {
   url: {{baseUrl}}/api/_private/v1/groups/:groupId/members
   body: none
-  auth: bearer
+  auth: inherit
 }
 
 params:path {
-  groupId: group_id_here
+  groupId: {{groupId}}
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Get Group Members (`GetGroupMembers`)
-  
-  **Handler**: `handlers.GetGroupMembers` in [group_handler.go](file:///d:/Codes/budget-tracker/backend/handlers/group_handler.go)
-  **Route**: `GET /api/_private/v1/groups/:groupId/members` (Private - Bearer Token required)
-  
-  ### Description
-  Returns a list of all members affiliated with the group, preloaded with their user profile and role (`ADMIN` or `MEMBER`).
-  
-  ### Path Parameters
-  - `groupId` (string, path parameter): Group ID.
+  # Get Group Members
+
+  `GET /api/_private/v1/groups/:groupId/members`
+
+  The members of one group, with their roles.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Members only |
+  | Mobile v1 | Yes |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `groupId` | ID |
+
+  ## Response: 200
+
+  Lists are shortened.
+
+  ```json
+  [
+    {
+      "id": "member-bc363a14-000f-4177-b728-a16e16704143",
+      "groupId": "group-0c64950b-3fa8-46e4-86b3-bc3eba42e0d2",
+      "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+      "role": "ADMIN",
+      "joinedAt": "2026-12-09T03:29:25.100406Z",
+      "group": {
+        "id": "",
+        "name": "",
+        "simplifyDebts": false,
+        "createdAt": "0001-01-01T00:00:00Z",
+        "updatedAt": "0001-01-01T00:00:00Z"
+      },
+      "user": {
+        "id": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+        "email": "alice@demo.com",
+        "name": "Alice (Demo)",
+        "username": "alice",
+        "tag": "",
+        "avatarUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=alice",
+        "createdAt": "2026-12-09T03:25:36.884914Z",
+        "updatedAt": "2026-12-09T03:25:36.884914Z"
+      }
+    }
+  ]
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 403 | You must be a member of this group to view its members |  |
 }

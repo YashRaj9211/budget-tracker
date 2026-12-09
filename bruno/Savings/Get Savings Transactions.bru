@@ -1,27 +1,64 @@
 meta {
   name: Get Savings Transactions
   type: http
-  seq: 4
+  seq: 6
 }
 
 get {
   url: {{baseUrl}}/api/_private/v1/savings-accounts/:id/transactions
   body: none
-  auth: bearer
+  auth: inherit
 }
 
 params:path {
-  id: account_id_here
+  id: {{savingsAccountId}}
 }
 
-auth:bearer {
-  token: {{authToken}}
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
 }
 
 docs {
-  # Get Savings Transactions (`GetSavingsTransactions`)
+  # Get Savings Transactions
 
-  **Route**: `GET /api/_private/v1/savings-accounts/:id/transactions` (Bearer token required)
+  `GET /api/_private/v1/savings-accounts/:id/transactions`
 
-  Lists transactions for the specified account, newest first.
+  Deposits and withdrawals of one account, newest first.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | The owner |
+  | Mobile v1 | No (Finance page) |
+
+  ## Path
+
+  | Name | Meaning |
+  |---|---|
+  | `id` | The savings account |
+
+  ## Response: 200
+
+  ```json
+  [
+    {
+      "id": "savtxn-1e9c90da-55d7-4ba7-b1f1-d3b9bfcc56c5",
+      "accountId": "account-ed2133f3-3f0b-49bd-8bd3-4080e7e12824",
+      "userId": "user-558493c8-8fcf-41f8-b0a4-fa1722afc7a6",
+      "amount": "2500",
+      "direction": "DEPOSIT",
+      "txnDate": "2026-12-09T00:00:00Z",
+      "note": "Monthly saving",
+      "createdAt": "2026-12-09T03:29:38.226409Z"
+    }
+  ]
+  ```
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 404 | Savings account not found |  |
 }

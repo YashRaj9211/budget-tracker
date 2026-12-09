@@ -1,3 +1,9 @@
-version = "1"
-name = "Budget Hub API"
-type = "collection"
+{
+  "version": "1",
+  "name": "Divvit API",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

@@ -1,0 +1,66 @@
+meta {
+  name: Parse Voice Text
+  type: http
+  seq: 1
+  tags: [
+    manual
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/_private/v1/voice/parse
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "text": "20 rs snacks and 400 for dinner yesterday",
+    "categories": ["Food", "Travel", "Other"],
+    "accounts": ["Cash", "GPay"],
+    "today": "{{today}}"
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect([200]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  # Parse Voice Text
+
+  `POST /api/_private/v1/voice/parse`
+
+  Turns text such as "20 rs snacks and 400 for dinner" into transactions. Understands English, Hindi and Hinglish. Saves nothing.
+
+  |  |  |
+  |---|---|
+  | Token | Required |
+  | Who can call it | Any signed-in user |
+  | Mobile v1 | No |
+
+  ## Body
+
+  | Field | Type | Required | Notes |
+  |---|---|---|---|
+  | `text` | string | yes | Cut off after 1000 characters |
+  | `categories` | string[] | no | At most 50 |
+  | `accounts` | string[] | no | At most 50 |
+  | `today` | date | no | `YYYY-MM-DD` on the phone |
+
+  ## Errors
+
+  | Status | `error` | When |
+  |---|---|---|
+  | 400 | text is required |  |
+  | 422 | Could not understand the transactions |  |
+  | 502 | AI service unreachable / AI service error / Bad AI response |  |
+  | 503 | NVIDIA_API_KEY is not set on the server |  |
+
+  ## Good to know
+
+  - Sends the text to NVIDIA's AI service.
+  - Returns `{ transactions: [{ type, amount, description, category, account, date }] }`. `type` is lowercase: `expense` or `income`.
+}
