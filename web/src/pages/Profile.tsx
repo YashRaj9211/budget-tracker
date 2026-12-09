@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useThemePref } from '../utils/theme';
 import { useAuthStore } from '../stores/authStore';
+import { FINANCE_ENABLED } from '../features';
 import ExcelTools from '../components/common/ExcelTools';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/common/Button';
@@ -89,7 +90,7 @@ export default function Profile() {
 			caption: 'Trends & breakdown',
 			variant: 'white' as const,
 		},
-	];
+	].filter((s) => FINANCE_ENABLED || s.to !== '/hub');
 
 	return (
 		<div className="space-y-3 pb-28">

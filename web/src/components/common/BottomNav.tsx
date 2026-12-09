@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useSearchParams } from 'react-router';
 import { FINANCE_TABS, parseFinanceTab } from '../../utils/financeTabs';
+import { FINANCE_ENABLED } from '../../features';
 import { Home, Wallet, Sliders, UserCheck, BarChart3, User, Plus } from 'lucide-react';
 
-const NAV_ITEMS = [
+const ALL_NAV_ITEMS = [
 	{ to: '/', icon: Home, label: 'Home' },
 	{ to: '/hub', icon: Wallet, label: 'Finance' },
 	{ to: '/split', icon: Sliders, label: 'Split' },
@@ -12,8 +13,10 @@ const NAV_ITEMS = [
 	{ to: '/profile', icon: User, label: 'Profile' },
 ];
 
+const NAV_ITEMS = ALL_NAV_ITEMS.filter((i) => FINANCE_ENABLED || i.to !== '/hub');
+
 // Shown directly in the bar; everything else lives in the expanded grid.
-const PRIMARY = ['/', '/hub', '/split'];
+const PRIMARY = FINANCE_ENABLED ? ['/', '/hub', '/split'] : ['/', '/split', '/stats'];
 
 // Grid metrics. Panel height is derived from the item count so the blob shape
 // always matches the tiles; beyond MAX_ROWS the grid scrolls inside the panel.

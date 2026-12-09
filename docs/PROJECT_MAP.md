@@ -30,7 +30,7 @@ Backend runs two ways: normal server (`ENV=local`) or AWS Lambda. Production is 
 | Path | What it does |
 |---|---|
 | `main.tsx` → `router.ts` → `App.tsx` | Entry. `App` = layout shell + BottomNav + opens WebSocket |
-| `router.ts` | Routes: `/login`; protected: `/` Home, `/hub`, `/budget`, `/stats`, `/split`, `/friends`, `/profile` |
+| `router.ts` | Routes: `/login`; protected: `/` Home, `/hub` (hidden: redirects Home while `FINANCE_ENABLED` in `features.ts` is false), `/budget`, `/stats`, `/split`, `/friends`, `/profile` |
 | `pages/` | One file per route |
 | `stores/` | Zustand: `authStore` (JWT in localStorage), `transactionStore`, `budgetStore`, `splitStore`, `initialState` |
 | `db/index.ts` | IndexedDB wrapper (DB v3; stores: transactions, budgets, categories, accounts, split_groups, split_expenses) |
@@ -47,7 +47,7 @@ Backend runs two ways: normal server (`ENV=local`) or AWS Lambda. Production is 
 | Budget `/budget` | IndexedDB (budgets, categories, accounts) |
 | Analytics `/stats` | Switch: **This device** (IndexedDB) or **My account** (server `/dashboard/analytics`, `AccountAnalytics.tsx`) |
 | Split `/split` | Server when logged in (`splitStore`); "+ Split" opens `AddTransactionForm` with `splitOnly` |
-| HubDashboard `/hub` | Server (`dashboardApi`, analytics) + WebSocket refresh; charts in `HubCharts.tsx` |
+| HubDashboard `/hub` (hidden for now, see `features.ts`) | Server (`dashboardApi`, analytics) + WebSocket refresh; charts in `HubCharts.tsx` |
 | Friends `/friends` | Server (`friendshipApi`) + WebSocket |
 | Auth / Profile | Server (`authApi`) / authStore |
 

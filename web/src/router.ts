@@ -1,4 +1,5 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, redirect } from "react-router";
+import { FINANCE_ENABLED } from "./features";
 import Home from "./pages/Home";
 import BudgetSettings from "./pages/Budget";
 import App from "./App";
@@ -7,6 +8,11 @@ import Friends from "./pages/Friends";
 import Profile from "./pages/Profile";
 import Auth from "./pages/Auth";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
+
+// While Finance is hidden, its old links go to Home.
+const financeRoute = FINANCE_ENABLED
+	? { lazy: async () => ({ Component: (await import("./pages/HubDashboard")).default }) }
+	: { loader: () => redirect("/") };
 
 const router = createBrowserRouter([
 	{
@@ -38,11 +44,11 @@ const router = createBrowserRouter([
 					{
 						path: "/hub",
 						// Chart pages load on demand so the charting library is not in the first download
-						lazy: async () => ({ Component: (await import("./pages/HubDashboard")).default }),
+						...financeRoute,
 					},
 					{
 						path: "/finance",
-						lazy: async () => ({ Component: (await import("./pages/HubDashboard")).default }),
+						...financeRoute,
 					},
 					{
 						path: "/budget",
@@ -66,7 +72,7 @@ const router = createBrowserRouter([
 					},
 					{
 						path: "/money",
-						lazy: async () => ({ Component: (await import("./pages/HubDashboard")).default }),
+						...financeRoute,
 					},
 					{
 						path: "/transaction/:id",
