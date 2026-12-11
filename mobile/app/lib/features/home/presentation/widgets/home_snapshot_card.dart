@@ -208,6 +208,16 @@ class _Sparkline extends StatelessWidget {
   /// Day ticks on the x axis.
   static const double _tickInterval = 7;
 
+  /// `07, Sun` for the tooltip.
+  String _dayLabel(int day) {
+    final point = snapshot.daily.elementAtOrNull(day - 1);
+    if (point == null) {
+      return day.toString().padLeft(2, '0');
+    }
+    return '${day.toString().padLeft(2, '0')}, '
+        '${AppDateFormat.dayName(point.date)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -237,32 +247,54 @@ class _Sparkline extends StatelessWidget {
               sideTitles: SideTitles(
                 showTitles: true,
                 interval: _tickInterval,
-                reservedSize: AppSize.height_16,
-                getTitlesWidget: (value, meta) => SideTitleWidget(
-                  meta: meta,
-                  child: Text(
-                    value.toInt().toString(),
-                    style: AppFontStyles.appFont(
-                      fontSize: AppSize.fontSize_10,
-                      color: colors.textMuted,
+                reservedSize: AppSize.height_24,
+                getTitlesWidget: (value, meta) {
+                  final day = value.toInt();
+                  // Skip the extra end-of-month tick: it collides with 28.
+                  if (day != 1 && day % _tickInterval.toInt() != 0) {
+                    return const SizedBox.shrink();
+                  }
+                  return SideTitleWidget(
+                    meta: meta,
+                    space: AppSize.space_6,
+                    child: Text(
+                      day.toString(),
+                      style: AppFontStyles.appFont(
+                        fontSize: AppSize.fontSize_10,
+                        color: colors.textMuted,
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
           ),
           lineTouchData: LineTouchData(
             touchTooltipData: LineTouchTooltipData(
               getTooltipColor: (_) => colors.card,
+              fitInsideHorizontally: true,
+              fitInsideVertically: true,
               getTooltipItems: (spots) => [
                 for (final spot in spots)
                   LineTooltipItem(
-                    MoneyFormat.rounded((spot.y * Money.paisePerRupee).round()),
+                    MoneyFormat.amount((spot.y * Money.paisePerRupee).round()),
                     AppFontStyles.appFont(
-                      fontSize: AppSize.fontSize_12,
+                      fontSize: AppSize.fontSize_14,
                       fontWeight: FontWeight.w500,
                       color: colors.text,
                     ),
+                    children: [
+                      TextSpan(
+                        text: '\n${_dayLabel(spot.x.toInt())}',
+                        style: AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_10,
+                          fontWeight: FontWeight.w400,
+                          color: colors.textMuted.withValues(
+                            alpha: AppSize.opacity_70,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
               ],
             ),
