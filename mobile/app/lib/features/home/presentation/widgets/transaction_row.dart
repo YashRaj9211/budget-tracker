@@ -9,7 +9,6 @@ import 'package:flutter_app/core/domain/category_suggestion.dart';
 import 'package:flutter_app/core/domain/entities/sync_state.dart';
 import 'package:flutter_app/core/domain/feed.dart';
 import 'package:flutter_app/core/extensions/context_extensions.dart';
-import 'package:flutter_app/core/utils/date_format.dart';
 import 'package:flutter_app/core/utils/money_format.dart';
 
 /// `TransactionCard.tsx`. Tapping swaps the amount for the inline actions:
@@ -118,7 +117,6 @@ class _TransactionRowState extends State<TransactionRow> {
                             foreground: colors.danger,
                             background: colors.dangerSoft,
                           ),
-                        _Time(text: AppDateFormat.time(expense.createdAt)),
                       ],
                     ),
                   ],
@@ -344,28 +342,3 @@ class _MiniChip extends StatelessWidget {
   }
 }
 
-class _Time extends StatelessWidget {
-  const _Time({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = context.colors.textMuted;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(LucideIcons.clock, size: AppSize.icon_10, color: color),
-        const SizedBox(width: AppSize.space_2),
-        Text(
-          text,
-          maxLines: 1,
-          style: AppFontStyles.appFont(
-            fontSize: AppSize.fontSize_10_5,
-            color: color,
-          ),
-        ),
-      ],
-    );
-  }
-}

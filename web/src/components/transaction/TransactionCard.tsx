@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type React from 'react';
-import { Edit2, Trash2, Info, Users, Wallet, Clock, EyeOff, CloudOff } from 'lucide-react';
+import { Edit2, Trash2, Info, Users, Wallet, EyeOff, CloudOff } from 'lucide-react';
 import type { Transaction } from '../../types';
 import { useTransactionStore } from '../../stores/transactionStore';
 import { useSplitStore } from '../../stores/splitStore';
@@ -15,11 +15,6 @@ const fmt = (n: number) =>
 	n.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 const isReal = (v?: string) => !!v && v.toLowerCase() !== 'default';
-
-function formatTime(ts?: number) {
-	if (!ts) return '';
-	return new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-}
 
 function Chip({ children, className = '' }: { children: React.ReactNode; className?: string }) {
 	return (
@@ -67,7 +62,6 @@ function TransactionCard({ transaction }: TransactionCardProps) {
 		subAmount = { text: `of ₹${fmt(transaction.totalAmount)}`, className: 'text-text-muted' };
 	}
 
-	const time = formatTime(transaction.createdAt);
 	const hasCategory = isReal(transaction.category);
 	const hasAccount = isReal(transaction.account);
 
@@ -206,12 +200,6 @@ function TransactionCard({ transaction }: TransactionCardProps) {
 									<CloudOff size={10} strokeWidth={1.75} />
 									Not synced
 								</Chip>
-							)}
-							{time && (
-								<span className="inline-flex items-center gap-0.5 text-[10.5px] text-text-muted whitespace-nowrap">
-									<Clock size={10} strokeWidth={1.75} />
-									{time}
-								</span>
 							)}
 						</div>
 					</div>
