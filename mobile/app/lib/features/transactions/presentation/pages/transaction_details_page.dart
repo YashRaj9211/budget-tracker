@@ -102,7 +102,12 @@ class _Body extends StatelessWidget {
           return const Center(child: CommonCircularProgressIndicator());
         }
         return ListView(
-          padding: const EdgeInsets.all(AppSize.padding_16),
+          padding: const EdgeInsets.fromLTRB(
+            AppSize.padding_16,
+            AppSize.padding_16,
+            AppSize.padding_16,
+            AppSize.padding_128,
+          ),
           children: [
             _Summary(expense: expense, categoryName: state.categoryName),
             const SizedBox(height: AppSize.space_16),

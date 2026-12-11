@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type React from 'react';
-import { Edit2, Trash2, Info, Users, Wallet, EyeOff, CloudOff } from 'lucide-react';
+import { Trash2, Info, Users, Wallet, EyeOff, CloudOff } from 'lucide-react';
 import type { Transaction } from '../../types';
 import { useTransactionStore } from '../../stores/transactionStore';
 import { useSplitStore } from '../../stores/splitStore';
@@ -30,7 +30,6 @@ function TransactionCard({ transaction }: TransactionCardProps) {
 	const [showActions, setShowActions] = useState(false);
 	const [isDeleting, setIsDeleting] = useState(false);
 	const deleteTransaction = useTransactionStore((s) => s.deleteTransaction);
-	const setEditingTransaction = useTransactionStore((s) => s.setEditingTransaction);
 	const setSelectedGroupId = useSplitStore((s) => s.setSelectedGroupId);
 	const navigate = useNavigate();
 	const isIncome = transaction.type === 'income';
@@ -112,20 +111,7 @@ function TransactionCard({ transaction }: TransactionCardProps) {
 					>
 						<Users size={13} strokeWidth={1.5} />
 					</button>
-				) : transaction.isSplit ? null : (
-					<button
-						type="button"
-						onClick={(e) => {
-							e.stopPropagation();
-							setEditingTransaction(transaction);
-						}}
-						className="w-7 h-7 rounded-full flex items-center justify-center bg-card text-text-muted hover:text-text hover:bg-surface transition-colors cursor-pointer shadow-2xs border border-border/40"
-						title="Edit transaction"
-						aria-label="Edit transaction"
-					>
-						<Edit2 size={13} strokeWidth={1.5} />
-					</button>
-				)}
+				) : null}
 
 				<button
 					type="button"

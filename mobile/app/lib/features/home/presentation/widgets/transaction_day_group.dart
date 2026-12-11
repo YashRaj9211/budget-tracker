@@ -16,14 +16,12 @@ class TransactionDayGroup extends StatelessWidget {
     required this.day,
     required this.categoryNames,
     required this.onOpen,
-    required this.onEdit,
     required this.onDelete,
   });
 
   final FeedDay day;
   final Map<String, String> categoryNames;
   final ValueChanged<FeedItem> onOpen;
-  final ValueChanged<FeedItem> onEdit;
   final ValueChanged<FeedItem> onDelete;
 
   @override
@@ -50,7 +48,6 @@ class TransactionDayGroup extends StatelessWidget {
                   key: ValueKey(item.expense.id),
                   item: item,
                   categoryName: categoryNames[item.expense.categoryId],
-                  onEdit: () => onEdit(item),
                   onDelete: () => onDelete(item),
                   onOpenDetails: () => onOpen(item),
                   onOpenSplit: () => onOpen(item),

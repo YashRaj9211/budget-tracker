@@ -18,7 +18,6 @@ class TransactionRow extends StatefulWidget {
     super.key,
     required this.item,
     this.categoryName,
-    this.onEdit,
     this.onDelete,
     this.onOpenDetails,
     this.onOpenSplit,
@@ -26,7 +25,6 @@ class TransactionRow extends StatefulWidget {
 
   final FeedItem item;
   final String? categoryName;
-  final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final VoidCallback? onOpenDetails;
   final VoidCallback? onOpenSplit;
@@ -148,7 +146,6 @@ class _TransactionRowState extends State<TransactionRow> {
                       ? _Actions(
                           key: const ValueKey('actions'),
                           isSplit: expense.isSplit,
-                          onEdit: widget.onEdit,
                           onDelete: widget.onDelete,
                           onOpenDetails: widget.onOpenDetails,
                           onOpenSplit: widget.onOpenSplit,
@@ -233,14 +230,12 @@ class _Actions extends StatelessWidget {
   const _Actions({
     super.key,
     required this.isSplit,
-    this.onEdit,
     this.onDelete,
     this.onOpenDetails,
     this.onOpenSplit,
   });
 
   final bool isSplit;
-  final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final VoidCallback? onOpenDetails;
   final VoidCallback? onOpenSplit;
@@ -252,14 +247,16 @@ class _Actions extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        _ActionButton(
-          icon: isSplit ? LucideIcons.users : LucideIcons.pencil,
-          color: colors.textMuted,
-          background: colors.card,
-          borderColor: colors.surface,
-          onTap: isSplit ? onOpenSplit : onEdit,
-        ),
-        const SizedBox(width: AppSize.space_6),
+        if (isSplit) ...[
+          _ActionButton(
+            icon: LucideIcons.users,
+            color: colors.textMuted,
+            background: colors.card,
+            borderColor: colors.surface,
+            onTap: onOpenSplit,
+          ),
+          const SizedBox(width: AppSize.space_6),
+        ],
         _ActionButton(
           icon: LucideIcons.trash2,
           color: colors.danger,

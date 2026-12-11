@@ -338,10 +338,6 @@ class _TransactionsSliver extends StatelessWidget {
     );
   }
 
-  void _edit(BuildContext context, FeedItem item) {
-    TransactionFormSheet.show(context, editing: item.expense);
-  }
-
   Future<void> _delete(BuildContext context, FeedItem item) async {
     final l10n = context.l10n;
     final bloc = context.read<HomeBloc>();
@@ -407,7 +403,6 @@ class _TransactionsSliver extends StatelessWidget {
                     day: day,
                     categoryNames: overview.categoryNames,
                     onOpen: (item) => _open(context, item),
-                    onEdit: (item) => _edit(context, item),
                     onDelete: (item) => _delete(context, item),
                   );
                 },
