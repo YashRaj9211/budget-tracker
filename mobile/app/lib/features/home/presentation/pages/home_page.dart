@@ -487,7 +487,7 @@ class _AddButton extends StatelessWidget {
           child: SizedBox.square(
             dimension: AppSize.height_56,
             child: Icon(
-              LucideIcons.receiptText,
+              LucideIcons.plus,
               size: AppSize.icon_24,
               color: colors.textOnInk,
             ),

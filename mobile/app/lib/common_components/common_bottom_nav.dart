@@ -278,11 +278,15 @@ class _PlusButton extends StatelessWidget {
               color: background,
               shape: BoxShape.circle,
             ),
-            child: AnimatedRotation(
+            child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
-              turns: isOpen ? 0.375 : 0,
+              transitionBuilder: (child, animation) => RotationTransition(
+                turns: Tween<double>(begin: 0.75, end: 1).animate(animation),
+                child: FadeTransition(opacity: animation, child: child),
+              ),
               child: Icon(
-                LucideIcons.plus,
+                isOpen ? LucideIcons.x : LucideIcons.layoutGrid,
+                key: ValueKey(isOpen),
                 size: AppSize.icon_20,
                 color: foreground,
               ),

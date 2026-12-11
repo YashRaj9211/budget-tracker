@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useSearchParams } from 'react-router';
 import { FINANCE_TABS, parseFinanceTab } from '../../utils/financeTabs';
 import { FINANCE_ENABLED } from '../../features';
-import { Home, Wallet, Sliders, UserCheck, BarChart3, User, Plus } from 'lucide-react';
+import { Home, Wallet, Sliders, UserCheck, BarChart3, User, LayoutGrid, X } from 'lucide-react';
 
 const ALL_NAV_ITEMS = [
 	{ to: '/', icon: Home, label: 'Home' },
@@ -203,11 +203,7 @@ export default function BottomNav() {
 							open ? 'bg-white text-ink' : secondaryActive ? 'bg-mint text-ink' : 'bg-ink-soft text-white'
 						}`}
 					>
-						<Plus
-							size={22}
-							strokeWidth={2}
-							className={`transition-transform duration-300 ${open ? 'rotate-[135deg]' : 'rotate-0'}`}
-						/>
+						{open ? <X size={22} strokeWidth={2} /> : <LayoutGrid size={20} strokeWidth={2} />}
 					</span>
 				</button>
 			</div>

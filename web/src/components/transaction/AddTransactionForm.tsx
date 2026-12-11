@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { ReceiptText, Mic, Calendar as CalendarIcon } from 'lucide-react';
+import { Plus, Mic, Calendar as CalendarIcon } from 'lucide-react';
 import { useTransactionStore } from '../../stores/transactionStore';
 import { useSplitDraft, errorMessage } from '../../hooks/useSplitDraft';
 import CustomCalendar from '../common/Calendar';
@@ -390,7 +390,7 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 								style={{ transition: holding ? 'stroke-dashoffset 450ms linear' : 'none' }}
 							/>
 						</svg>
-						<ReceiptText
+						<Plus
 							size={24}
 							strokeWidth={2}
 							className={`absolute transition-all duration-300 ${holding ? 'opacity-0 scale-50 rotate-90' : 'opacity-100'}`}
