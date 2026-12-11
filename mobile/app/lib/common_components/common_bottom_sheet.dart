@@ -15,6 +15,7 @@ abstract final class CommonBottomSheet {
   }) => showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
+    useRootNavigator: true,
     useSafeArea: true,
     backgroundColor: AppColors.transparent,
     barrierColor: context.colors.ink.withValues(alpha: AppSize.opacity_40),

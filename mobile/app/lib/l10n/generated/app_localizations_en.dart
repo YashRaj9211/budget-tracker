@@ -1432,4 +1432,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get couldNotLoadHistory => 'Could not load history';
+
+  @override
+  String get paymentMethodLabel => 'Payment method';
+
+  @override
+  String get holdToDelete => '(hold to delete)';
+
+  @override
+  String get addMethod => 'Add method';
+
+  @override
+  String get addCategory => 'Add category';
+
+  @override
+  String get saveShort => 'Save';
+
+  @override
+  String get methodHint => 'e.g. Paytm, SBI, Amazon Pay...';
+
+  @override
+  String get categoryAddHint => 'e.g. Groceries, Gym, OTT...';
+
+  @override
+  String get deleteMethodTitle => 'Delete payment method?';
+
+  @override
+  String get deleteCategoryTitle => 'Delete category?';
+
+  @override
+  String deleteMethodBody(String name) {
+    return 'This will remove \"$name\" from your payment methods.';
+  }
+
+  @override
+  String deleteCategoryBody(String name) {
+    return 'This will remove \"$name\" from your categories.';
+  }
+
+  @override
+  String get cannotDeleteTitle => 'Cannot delete';
+
+  @override
+  String cannotDeleteMethod(String name) {
+    return 'Cannot delete \"$name\". At least one payment method is required.';
+  }
+
+  @override
+  String cannotDeleteCategory(String name) {
+    return 'Cannot delete \"$name\". At least one category is required.';
+  }
+
+  @override
+  String get gotIt => 'Got it';
 }

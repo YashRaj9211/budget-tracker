@@ -21,6 +21,8 @@ final class TransactionFormState extends Equatable {
     this.me,
     this.editingId,
     this.hasPickedCategory = false,
+    this.methods = const [],
+    this.account,
     this.failure,
   });
 
@@ -39,6 +41,10 @@ final class TransactionFormState extends Equatable {
 
   /// The user chose a category, so typing no longer changes it.
   final bool hasPickedCategory;
+
+  /// Payment methods on this phone, and the chosen one.
+  final List<String> methods;
+  final String? account;
   final Failure? failure;
 
   bool get isEditing => editingId != null;
@@ -57,6 +63,8 @@ final class TransactionFormState extends Equatable {
     PersonRef? me,
     String? editingId,
     bool? hasPickedCategory,
+    List<String>? methods,
+    String? account,
     Failure? failure,
     bool clearFailure = false,
   }) => TransactionFormState(
@@ -71,6 +79,8 @@ final class TransactionFormState extends Equatable {
     me: me ?? this.me,
     editingId: editingId ?? this.editingId,
     hasPickedCategory: hasPickedCategory ?? this.hasPickedCategory,
+    methods: methods ?? this.methods,
+    account: account ?? this.account,
     failure: clearFailure ? null : failure ?? this.failure,
   );
 
@@ -87,6 +97,8 @@ final class TransactionFormState extends Equatable {
     me,
     editingId,
     hasPickedCategory,
+    methods,
+    account,
     failure,
   ];
 }

@@ -2556,6 +2556,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load history'**
   String get couldNotLoadHistory;
+
+  /// No description provided for @paymentMethodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment method'**
+  String get paymentMethodLabel;
+
+  /// No description provided for @holdToDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'(hold to delete)'**
+  String get holdToDelete;
+
+  /// No description provided for @addMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Add method'**
+  String get addMethod;
+
+  /// No description provided for @addCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add category'**
+  String get addCategory;
+
+  /// No description provided for @saveShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveShort;
+
+  /// No description provided for @methodHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Paytm, SBI, Amazon Pay...'**
+  String get methodHint;
+
+  /// No description provided for @categoryAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Groceries, Gym, OTT...'**
+  String get categoryAddHint;
+
+  /// No description provided for @deleteMethodTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete payment method?'**
+  String get deleteMethodTitle;
+
+  /// No description provided for @deleteCategoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete category?'**
+  String get deleteCategoryTitle;
+
+  /// No description provided for @deleteMethodBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This will remove \"{name}\" from your payment methods.'**
+  String deleteMethodBody(String name);
+
+  /// No description provided for @deleteCategoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This will remove \"{name}\" from your categories.'**
+  String deleteCategoryBody(String name);
+
+  /// No description provided for @cannotDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot delete'**
+  String get cannotDeleteTitle;
+
+  /// No description provided for @cannotDeleteMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot delete \"{name}\". At least one payment method is required.'**
+  String cannotDeleteMethod(String name);
+
+  /// No description provided for @cannotDeleteCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot delete \"{name}\". At least one category is required.'**
+  String cannotDeleteCategory(String name);
+
+  /// No description provided for @gotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get gotIt;
 }
 
 class _AppLocalizationsDelegate

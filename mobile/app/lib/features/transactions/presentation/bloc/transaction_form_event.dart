@@ -89,3 +89,48 @@ final class ToggleFormBudget extends TransactionFormEvent {
 final class SubmitTransactionForm extends TransactionFormEvent {
   const SubmitTransactionForm();
 }
+
+final class SelectFormMethod extends TransactionFormEvent {
+  const SelectFormMethod(this.name);
+
+  final String name;
+
+  @override
+  List<Object?> get props => [name];
+}
+
+final class AddFormMethod extends TransactionFormEvent {
+  const AddFormMethod(this.name);
+
+  final String name;
+
+  @override
+  List<Object?> get props => [name];
+}
+
+final class DeleteFormMethod extends TransactionFormEvent {
+  const DeleteFormMethod(this.name);
+
+  final String name;
+
+  @override
+  List<Object?> get props => [name];
+}
+
+final class AddFormCategory extends TransactionFormEvent {
+  const AddFormCategory(this.name);
+
+  final String name;
+
+  @override
+  List<Object?> get props => [name];
+}
+
+final class DeleteFormCategory extends TransactionFormEvent {
+  const DeleteFormCategory(this.categoryId);
+
+  final String categoryId;
+
+  @override
+  List<Object?> get props => [categoryId];
+}

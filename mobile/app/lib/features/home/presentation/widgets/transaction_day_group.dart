@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_app/common_components/common_card.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
+import 'package:flutter_app/core/data/entry_preferences_store.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
 import 'package:flutter_app/core/domain/feed.dart';
 import 'package:flutter_app/core/extensions/context_extensions.dart';
@@ -15,12 +16,14 @@ class TransactionDayGroup extends StatelessWidget {
     super.key,
     required this.day,
     required this.categoryNames,
+    this.meta = const {},
     required this.onOpen,
     required this.onDelete,
   });
 
   final FeedDay day;
   final Map<String, String> categoryNames;
+  final Map<String, EntryMeta> meta;
   final ValueChanged<FeedItem> onOpen;
   final ValueChanged<FeedItem> onDelete;
 
@@ -47,7 +50,10 @@ class TransactionDayGroup extends StatelessWidget {
                 TransactionRow(
                   key: ValueKey(item.expense.id),
                   item: item,
-                  categoryName: categoryNames[item.expense.categoryId],
+                  categoryName:
+                      categoryNames[item.expense.categoryId] ??
+                      meta[item.expense.id]?.category,
+                  accountName: meta[item.expense.id]?.account,
                   onDelete: () => onDelete(item),
                   onOpenDetails: () => onOpen(item),
                   onOpenSplit: () => onOpen(item),

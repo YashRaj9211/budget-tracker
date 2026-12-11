@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:flutter_app/core/data/entry_preferences_store.dart';
+
 import 'package:flutter_app/core/domain/budget_math.dart';
 import 'package:flutter_app/core/domain/calendar_date.dart';
 import 'package:flutter_app/core/domain/category_suggestion.dart';
@@ -65,6 +67,7 @@ final class HomeOverview extends Equatable {
     required this.snapshot,
     required this.budgetSpentMinor,
     required this.categoryNames,
+    this.meta = const {},
   });
 
   /// Builds the overview for [userId]. With [budgetOnly], the list shows
@@ -95,6 +98,7 @@ final class HomeOverview extends Equatable {
       snapshot: _snapshot(items, month, today, names),
       budgetSpentMinor: budget == null ? 0 : BudgetMath.spentIn(budget, items),
       categoryNames: Map.unmodifiable(names),
+      meta: data.meta,
     );
   }
 
@@ -135,6 +139,7 @@ final class HomeOverview extends Equatable {
   /// Counted spending in the active budget (for the "Budget expenses" header).
   final int budgetSpentMinor;
   final Map<String, String> categoryNames;
+  final Map<String, EntryMeta> meta;
 
   BudgetEntity? get activeBudget => budgetCard?.budget;
 

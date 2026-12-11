@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_app/common_components/common_bottom_sheet.dart';
 import 'package:flutter_app/common_components/common_button.dart';
+import 'package:flutter_app/common_components/common_confirmation_dialog.dart';
 import 'package:flutter_app/common_components/common_category_icon.dart';
 import 'package:flutter_app/common_components/common_segmented_tabs.dart';
 import 'package:flutter_app/common_components/common_text_field.dart';
@@ -305,6 +306,8 @@ class _DateRowState extends State<_DateRow> {
   }
 }
 
+/// Payment method and category pickers (`CategoryAccountSelector.tsx`):
+/// pills, an "add" row, and hold-to-delete.
 class _CategoryPicker extends StatelessWidget {
   const _CategoryPicker({required this.state});
 
@@ -312,38 +315,293 @@ class _CategoryPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final l10n = context.l10n;
     final bloc = context.read<TransactionFormBloc>();
-    if (state.categories.isEmpty) {
-      return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _PillSection(
+          label: l10n.paymentMethodLabel,
+          addLabel: l10n.addMethod,
+          addHint: l10n.methodHint,
+          items: [for (final method in state.methods) (method, method)],
+          selectedKey: state.account,
+          onSelect: (key) => bloc.add(SelectFormMethod(key)),
+          onAdd: (name) => bloc.add(AddFormMethod(name)),
+          onDelete: (key) => bloc.add(DeleteFormMethod(key)),
+          deleteTitle: l10n.deleteMethodTitle,
+          deleteBody: l10n.deleteMethodBody,
+          cannotDelete: l10n.cannotDeleteMethod,
+        ),
+        const SizedBox(height: AppSize.space_16),
+        _PillSection(
+          label: l10n.categoryLabel,
+          addLabel: l10n.addCategory,
+          addHint: l10n.categoryAddHint,
+          items: [
+            for (final category in state.categories)
+              (category.id, category.name),
+          ],
+          selectedKey: state.categoryId,
+          onSelect: (key) => bloc.add(
+            SelectFormCategory(
+              state.isIncome && key == state.categoryId ? null : key,
+            ),
+          ),
+          onAdd: (name) => bloc.add(AddFormCategory(name)),
+          onDelete: (key) => bloc.add(DeleteFormCategory(key)),
+          deleteTitle: l10n.deleteCategoryTitle,
+          deleteBody: l10n.deleteCategoryBody,
+          cannotDelete: l10n.cannotDeleteCategory,
+        ),
+      ],
+    );
+  }
+}
+
+class _PillSection extends StatefulWidget {
+  const _PillSection({
+    required this.label,
+    required this.addLabel,
+    required this.addHint,
+    required this.items,
+    required this.selectedKey,
+    required this.onSelect,
+    required this.onAdd,
+    required this.onDelete,
+    required this.deleteTitle,
+    required this.deleteBody,
+    required this.cannotDelete,
+  });
+
+  final String label;
+  final String addLabel;
+  final String addHint;
+
+  /// (key, name) pairs.
+  final List<(String, String)> items;
+  final String? selectedKey;
+  final ValueChanged<String> onSelect;
+  final ValueChanged<String> onAdd;
+  final ValueChanged<String> onDelete;
+  final String deleteTitle;
+  final String Function(String name) deleteBody;
+  final String Function(String name) cannotDelete;
+
+  @override
+  State<_PillSection> createState() => _PillSectionState();
+}
+
+class _PillSectionState extends State<_PillSection> {
+  final _input = TextEditingController();
+  bool _adding = false;
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final text = _input.text.trim();
+    if (text.isEmpty) {
+      return;
     }
+    widget.onAdd(text);
+    _input.clear();
+    setState(() => _adding = false);
+  }
+
+  Future<void> _confirmDelete(String key, String name) async {
+    final l10n = context.l10n;
+    if (widget.items.length <= 1) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => Dialog(
+          backgroundColor: dialogContext.colors.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSize.radius_24),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSize.padding_20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  l10n.cannotDeleteTitle,
+                  style: AppFontStyles.appFont(
+                    fontSize: AppSize.fontSize_17,
+                    fontWeight: FontWeight.w500,
+                    color: dialogContext.colors.text,
+                  ),
+                ),
+                const SizedBox(height: AppSize.space_8),
+                Text(
+                  widget.cannotDelete(name),
+                  style: AppFontStyles.appFont(
+                    fontSize: AppSize.fontSize_13,
+                    color: dialogContext.colors.textMuted,
+                  ),
+                ),
+                const SizedBox(height: AppSize.space_16),
+                CommonButton(
+                  label: l10n.gotIt,
+                  isUppercase: false,
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    final confirmed = await CommonConfirmationDialog.show(
+      context,
+      title: widget.deleteTitle,
+      message: widget.deleteBody(name),
+      confirmLabel: l10n.delete,
+    );
+    if (confirmed) {
+      widget.onDelete(key);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          context.l10n.categoryLabel,
-          style: AppFontStyles.appFont(
-            fontSize: AppSize.fontSize_12,
-            fontWeight: FontWeight.w500,
-            color: colors.textMuted,
-          ),
-        ),
-        const SizedBox(height: AppSize.space_8),
-        Wrap(
-          spacing: AppSize.space_8,
-          runSpacing: AppSize.space_8,
+        Row(
           children: [
-            for (final category in state.categories)
-              _ChoiceChip(
-                label: category.name,
-                isSelected: category.id == state.categoryId,
-                onTap: () => bloc.add(
-                  SelectFormCategory(
-                    state.isIncome && category.id == state.categoryId
-                        ? null
-                        : category.id,
+            Text(
+              widget.label,
+              style: AppFontStyles.appFont(
+                fontSize: AppSize.fontSize_12,
+                fontWeight: FontWeight.w500,
+                color: colors.textMuted,
+              ),
+            ),
+            const SizedBox(width: AppSize.space_6),
+            Expanded(
+              child: Text(
+                l10n.holdToDelete,
+                style: AppFontStyles.appFont(
+                  fontSize: AppSize.fontSize_10,
+                  color: colors.textMuted.withValues(alpha: AppSize.opacity_60),
+                ),
+              ),
+            ),
+            InkWell(
+              borderRadius: BorderRadius.circular(AppSize.radius_full),
+              onTap: () => setState(() => _adding = !_adding),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSize.padding_8,
+                  vertical: AppSize.padding_6,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      LucideIcons.plus,
+                      size: AppSize.icon_12,
+                      color: colors.fg,
+                    ),
+                    const SizedBox(width: AppSize.space_4),
+                    Text(
+                      _adding ? l10n.cancel : widget.addLabel,
+                      style: AppFontStyles.appFont(
+                        fontSize: AppSize.fontSize_11,
+                        fontWeight: FontWeight.w500,
+                        color: colors.fg,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_adding)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSize.padding_10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _input,
+                    autofocus: true,
+                    textCapitalization: TextCapitalization.words,
+                    onSubmitted: (_) => _submit(),
+                    style: AppFontStyles.appFont(
+                      fontSize: AppSize.fontSize_12,
+                      color: colors.text,
+                    ),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      filled: true,
+                      fillColor: colors.surface,
+                      hintText: widget.addHint,
+                      hintStyle: AppFontStyles.appFont(
+                        fontSize: AppSize.fontSize_12,
+                        color: colors.textMuted.withValues(
+                          alpha: AppSize.opacity_60,
+                        ),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(
+                          AppSize.radius_full,
+                        ),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
                   ),
                 ),
+                const SizedBox(width: AppSize.space_8),
+                Material(
+                  color: colors.ink,
+                  shape: const StadiumBorder(),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: _submit,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSize.padding_12,
+                        vertical: 10,
+                      ),
+                      child: Text(
+                        l10n.saveShort,
+                        style: AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_12,
+                          fontWeight: FontWeight.w500,
+                          color: colors.textOnInk,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: AppSize.space_6),
+        Wrap(
+          spacing: AppSize.space_6,
+          runSpacing: AppSize.space_6,
+          children: [
+            for (final (key, name) in widget.items)
+              _ChoiceChip(
+                label: name,
+                isSelected: key == widget.selectedKey,
+                onTap: () => widget.onSelect(key),
+                onLongPress: () => _confirmDelete(key, name),
               ),
           ],
         ),
@@ -692,12 +950,14 @@ class _ChoiceChip extends StatelessWidget {
     required this.label,
     required this.isSelected,
     required this.onTap,
+    this.onLongPress,
     this.icon,
   });
 
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final IconData? icon;
 
   @override
@@ -713,6 +973,12 @@ class _ChoiceChip extends StatelessWidget {
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
+          onLongPress: onLongPress == null
+              ? null
+              : () {
+                  HapticFeedback.mediumImpact();
+                  onLongPress!();
+                },
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 36),
             child: Padding(

@@ -23,6 +23,7 @@ import 'package:flutter_app/features/split/presentation/bloc/split_bloc.dart';
 import 'package:flutter_app/features/split/presentation/bloc/split_form_bloc.dart';
 import 'package:flutter_app/features/transactions/presentation/bloc/transaction_details_bloc.dart';
 import 'package:flutter_app/features/transactions/presentation/bloc/transaction_form_bloc.dart';
+import 'package:flutter_app/core/data/entry_preferences_store.dart';
 import 'package:flutter_app/core/database/app_database.dart';
 import 'package:flutter_app/core/database/daos/app_settings_dao.dart';
 import 'package:flutter_app/core/network/dio_client.dart';
@@ -152,6 +153,7 @@ void _registerCore() {
     ..registerLazySingleton<AppSettingsDao>(
       () => sl<AppDatabase>().appSettingsDao,
     )
+    ..registerLazySingleton(() => EntryPreferencesStore(sl()))
     ..registerLazySingleton<SyncService>(
       () => SyncService(
         queueDao: sl<AppDatabase>().syncQueueDao,
@@ -305,7 +307,7 @@ void _registerUseCases() {
     // Budget.
     ..registerLazySingleton(() => WatchBudgetsUseCase(sl()))
     ..registerLazySingleton(() => RefreshBudgetsUseCase(sl()))
-    ..registerLazySingleton(() => WatchHomeDataUseCase(sl(), sl()))
+    ..registerLazySingleton(() => WatchHomeDataUseCase(sl(), sl(), sl()))
     ..registerLazySingleton(() => GetHistoryUseCase(sl()))
     ..registerLazySingleton(() => WatchSplitDataUseCase(sl()))
     ..registerLazySingleton(() => RefreshHomeUseCase(sl(), sl()))
@@ -404,6 +406,7 @@ void _registerBlocs() {
     ..registerFactory(() => HistoryBloc(getHistoryUseCase: sl()))
     ..registerFactory(
       () => TransactionFormBloc(
+        entryPreferences: sl(),
         watchCategoriesUseCase: sl(),
         saveExpenseUseCase: sl(),
       ),

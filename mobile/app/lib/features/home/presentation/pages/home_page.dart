@@ -402,6 +402,7 @@ class _TransactionsSliver extends StatelessWidget {
                     key: ValueKey(day.date),
                     day: day,
                     categoryNames: overview.categoryNames,
+                    meta: overview.meta,
                     onOpen: (item) => _open(context, item),
                     onDelete: (item) => _delete(context, item),
                   );

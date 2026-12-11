@@ -896,5 +896,48 @@
   "legendPersonal": "Personal",
   "legendShared": "Shared",
   "legendLent": "Paid for others",
-  "couldNotLoadHistory": "Could not load history"
+  "couldNotLoadHistory": "Could not load history",
+  "paymentMethodLabel": "Payment method",
+  "holdToDelete": "(hold to delete)",
+  "addMethod": "Add method",
+  "addCategory": "Add category",
+  "saveShort": "Save",
+  "methodHint": "e.g. Paytm, SBI, Amazon Pay...",
+  "categoryAddHint": "e.g. Groceries, Gym, OTT...",
+  "deleteMethodTitle": "Delete payment method?",
+  "deleteCategoryTitle": "Delete category?",
+  "deleteMethodBody": "This will remove \"{name}\" from your payment methods.",
+  "@deleteMethodBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteCategoryBody": "This will remove \"{name}\" from your categories.",
+  "@deleteCategoryBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cannotDeleteTitle": "Cannot delete",
+  "cannotDeleteMethod": "Cannot delete \"{name}\". At least one payment method is required.",
+  "@cannotDeleteMethod": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cannotDeleteCategory": "Cannot delete \"{name}\". At least one category is required.",
+  "@cannotDeleteCategory": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gotIt": "Got it"
 }

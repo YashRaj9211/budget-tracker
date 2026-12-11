@@ -18,6 +18,7 @@ class TransactionRow extends StatefulWidget {
     super.key,
     required this.item,
     this.categoryName,
+    this.accountName,
     this.onDelete,
     this.onOpenDetails,
     this.onOpenSplit,
@@ -25,6 +26,7 @@ class TransactionRow extends StatefulWidget {
 
   final FeedItem item;
   final String? categoryName;
+  final String? accountName;
   final VoidCallback? onDelete;
   final VoidCallback? onOpenDetails;
   final VoidCallback? onOpenSplit;
@@ -37,6 +39,14 @@ class _TransactionRowState extends State<TransactionRow> {
   bool _showActions = false;
 
   FeedItem get item => widget.item;
+  String? get _realAccount {
+    final name = widget.accountName;
+    if (name == null || name.isEmpty || name.toLowerCase() == 'default') {
+      return null;
+    }
+    return name;
+  }
+
   String? get categoryName {
     final name = widget.categoryName;
     if (name == null || name.isEmpty || name.toLowerCase() == 'default') {
@@ -94,6 +104,8 @@ class _TransactionRowState extends State<TransactionRow> {
                       children: [
                         if (categoryName case final name?)
                           _MiniChip(label: name),
+                        if (_realAccount case final account?)
+                          _MiniChip(label: account, icon: LucideIcons.wallet),
                         if (expense.isSplit)
                           _MiniChip(
                             label: l10n.chipSplit,
