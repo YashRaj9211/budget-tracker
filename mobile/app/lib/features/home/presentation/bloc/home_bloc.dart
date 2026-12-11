@@ -3,6 +3,7 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 
 import 'package:flutter_app/core/error/failures.dart';
 import 'package:flutter_app/features/home/domain/entities/home_data.dart';
+import 'package:flutter_app/features/ledger/domain/usecases/delete_expense_use_case.dart';
 import 'package:flutter_app/features/home/domain/entities/home_overview.dart';
 import 'package:flutter_app/features/home/domain/usecases/refresh_home_use_case.dart';
 import 'package:flutter_app/features/home/domain/usecases/watch_home_data_use_case.dart';
@@ -14,6 +15,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     required HomeState initialState,
     required this._watchHomeDataUseCase,
     required this._refreshHomeUseCase,
+    required this._deleteExpenseUseCase,
   }) : super(initialState) {
     on<WatchHome>(_onWatch, transformer: restartable());
     on<ChangeMonth>(_onChangeMonth);
@@ -21,10 +23,20 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<ShowAllTransactions>(_onShowAll);
     on<RefreshHome>(_onRefresh, transformer: droppable());
     on<UpdateToday>(_onUpdateToday);
+    on<DeleteHomeExpense>(_onDelete, transformer: sequential());
   }
 
   final WatchHomeDataUseCase _watchHomeDataUseCase;
   final RefreshHomeUseCase _refreshHomeUseCase;
+  final DeleteExpenseUseCase _deleteExpenseUseCase;
+
+  Future<void> _onDelete(
+    DeleteHomeExpense event,
+    Emitter<HomeState> emit,
+  ) async {
+    // The watched local data re-emits without the row on success.
+    await _deleteExpenseUseCase(event.id);
+  }
 
   Future<void> _onWatch(WatchHome event, Emitter<HomeState> emit) async {
     emit(

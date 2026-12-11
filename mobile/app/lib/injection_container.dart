@@ -342,6 +342,7 @@ void _registerBlocs() {
         initialState: HomeState.initial(CalendarDate.today()),
         watchHomeDataUseCase: sl(),
         refreshHomeUseCase: sl(),
+        deleteExpenseUseCase: sl(),
       ),
     )
     ..registerFactory(

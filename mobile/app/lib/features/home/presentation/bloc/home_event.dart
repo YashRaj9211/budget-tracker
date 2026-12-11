@@ -60,3 +60,13 @@ final class UpdateToday extends HomeEvent {
   @override
   List<Object?> get props => [today];
 }
+
+/// Removes the expense with [id] (the row's inline delete button).
+final class DeleteHomeExpense extends HomeEvent {
+  const DeleteHomeExpense(this.id);
+
+  final String id;
+
+  @override
+  List<Object?> get props => [id];
+}

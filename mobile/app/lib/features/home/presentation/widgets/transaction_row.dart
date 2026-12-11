@@ -12,19 +12,41 @@ import 'package:flutter_app/core/extensions/context_extensions.dart';
 import 'package:flutter_app/core/utils/date_format.dart';
 import 'package:flutter_app/core/utils/money_format.dart';
 
-/// `TransactionCard.tsx`. Tapping opens the details screen (the web's
-/// inline icon buttons are too small for touch, `05-screens.md`).
-class TransactionRow extends StatelessWidget {
+/// `TransactionCard.tsx`. Tapping swaps the amount for the inline actions:
+/// edit (or view split), delete and details.
+class TransactionRow extends StatefulWidget {
   const TransactionRow({
     super.key,
     required this.item,
     this.categoryName,
-    this.onTap,
+    this.onEdit,
+    this.onDelete,
+    this.onOpenDetails,
+    this.onOpenSplit,
   });
 
   final FeedItem item;
   final String? categoryName;
-  final VoidCallback? onTap;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  final VoidCallback? onOpenDetails;
+  final VoidCallback? onOpenSplit;
+
+  @override
+  State<TransactionRow> createState() => _TransactionRowState();
+}
+
+class _TransactionRowState extends State<TransactionRow> {
+  bool _showActions = false;
+
+  FeedItem get item => widget.item;
+  String? get categoryName {
+    final name = widget.categoryName;
+    if (name == null || name.isEmpty || name.toLowerCase() == 'default') {
+      return null;
+    }
+    return name;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +65,7 @@ class TransactionRow extends StatelessWidget {
       borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
-        onTap: onTap,
+        onTap: () => setState(() => _showActions = !_showActions),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSize.padding_10,
@@ -105,7 +127,15 @@ class TransactionRow extends StatelessWidget {
               const SizedBox(width: AppSize.space_12),
               ConstrainedBox(
                 constraints: const BoxConstraints(minWidth: AppSize.width_70),
-                child: _Amount(item: item),
+                child: _showActions
+                    ? _Actions(
+                        isSplit: expense.isSplit,
+                        onEdit: widget.onEdit,
+                        onDelete: widget.onDelete,
+                        onOpenDetails: widget.onOpenDetails,
+                        onOpenSplit: widget.onOpenSplit,
+                      )
+                    : _Amount(item: item),
               ),
             ],
           ),
@@ -159,7 +189,8 @@ class _Amount extends StatelessWidget {
             color: item.isIncome ? colors.mintDeep : colors.text,
           ),
         ),
-        if (note != null)
+        if (note != null) ...[
+          const SizedBox(height: AppSize.space_2),
           Text(
             note,
             maxLines: 1,
@@ -172,7 +203,91 @@ class _Amount extends StatelessWidget {
               color: noteColor,
             ),
           ),
+        ],
       ],
+    );
+  }
+}
+
+/// The web's inline swap buttons: 28 px circles.
+class _Actions extends StatelessWidget {
+  const _Actions({
+    required this.isSplit,
+    this.onEdit,
+    this.onDelete,
+    this.onOpenDetails,
+    this.onOpenSplit,
+  });
+
+  final bool isSplit;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  final VoidCallback? onOpenDetails;
+  final VoidCallback? onOpenSplit;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        _ActionButton(
+          icon: isSplit ? LucideIcons.users : LucideIcons.pencil,
+          color: colors.textMuted,
+          background: colors.card,
+          borderColor: colors.surface,
+          onTap: isSplit ? onOpenSplit : onEdit,
+        ),
+        const SizedBox(width: AppSize.space_6),
+        _ActionButton(
+          icon: LucideIcons.trash2,
+          color: colors.danger,
+          background: colors.card,
+          borderColor: colors.danger.withValues(alpha: AppSize.opacity_30),
+          onTap: onDelete,
+        ),
+        const SizedBox(width: AppSize.space_6),
+        _ActionButton(
+          icon: LucideIcons.info,
+          color: colors.textMuted,
+          background: colors.surface,
+          borderColor: colors.surface,
+          onTap: onOpenDetails,
+        ),
+      ],
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.icon,
+    required this.color,
+    required this.background,
+    required this.borderColor,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color background;
+  final Color borderColor;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: background,
+      shape: CircleBorder(side: BorderSide(color: borderColor)),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox.square(
+          dimension: AppSize.height_28,
+          child: Icon(icon, size: AppSize.icon_14, color: color),
+        ),
+      ),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:flutter_app/common_components/common_confirmation_dialog.dart';
 import 'package:flutter_app/common_components/common_error_view.dart';
 import 'package:flutter_app/common_components/common_month_switcher.dart';
 import 'package:flutter_app/common_components/common_offline_banner.dart';
@@ -337,6 +338,24 @@ class _TransactionsSliver extends StatelessWidget {
     );
   }
 
+  void _edit(BuildContext context, FeedItem item) {
+    TransactionFormSheet.show(context, editing: item.expense);
+  }
+
+  Future<void> _delete(BuildContext context, FeedItem item) async {
+    final l10n = context.l10n;
+    final bloc = context.read<HomeBloc>();
+    final confirmed = await CommonConfirmationDialog.show(
+      context,
+      title: l10n.deleteTransactionTitle,
+      message: l10n.deleteTransactionBody,
+      confirmLabel: l10n.delete,
+    );
+    if (confirmed == true) {
+      bloc.add(DeleteHomeExpense(item.expense.id));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -388,6 +407,8 @@ class _TransactionsSliver extends StatelessWidget {
                     day: day,
                     categoryNames: overview.categoryNames,
                     onOpen: (item) => _open(context, item),
+                    onEdit: (item) => _edit(context, item),
+                    onDelete: (item) => _delete(context, item),
                   );
                 },
               ),
