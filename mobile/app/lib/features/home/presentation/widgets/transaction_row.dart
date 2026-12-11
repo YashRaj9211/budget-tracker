@@ -125,15 +125,36 @@ class _TransactionRowState extends State<TransactionRow> {
               const SizedBox(width: AppSize.space_12),
               ConstrainedBox(
                 constraints: const BoxConstraints(minWidth: AppSize.width_70),
-                child: _showActions
-                    ? _Actions(
-                        isSplit: expense.isSplit,
-                        onEdit: widget.onEdit,
-                        onDelete: widget.onDelete,
-                        onOpenDetails: widget.onOpenDetails,
-                        onOpenSplit: widget.onOpenSplit,
-                      )
-                    : _Amount(item: item),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  switchInCurve: Curves.easeOut,
+                  switchOutCurve: Curves.easeOut,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(
+                      scale: Tween<double>(
+                        begin: 0.9,
+                        end: 1,
+                      ).animate(animation),
+                      alignment: Alignment.centerRight,
+                      child: child,
+                    ),
+                  ),
+                  layoutBuilder: (current, previous) => Stack(
+                    alignment: Alignment.centerRight,
+                    children: [...previous, ?current],
+                  ),
+                  child: _showActions
+                      ? _Actions(
+                          key: const ValueKey('actions'),
+                          isSplit: expense.isSplit,
+                          onEdit: widget.onEdit,
+                          onDelete: widget.onDelete,
+                          onOpenDetails: widget.onOpenDetails,
+                          onOpenSplit: widget.onOpenSplit,
+                        )
+                      : _Amount(key: const ValueKey('amount'), item: item),
+                ),
               ),
             ],
           ),
@@ -156,7 +177,7 @@ class _TransactionRowState extends State<TransactionRow> {
 }
 
 class _Amount extends StatelessWidget {
-  const _Amount({required this.item});
+  const _Amount({super.key, required this.item});
 
   final FeedItem item;
 
@@ -210,6 +231,7 @@ class _Amount extends StatelessWidget {
 /// The web's inline swap buttons: 28 px circles.
 class _Actions extends StatelessWidget {
   const _Actions({
+    super.key,
     required this.isSplit,
     this.onEdit,
     this.onDelete,
@@ -341,4 +363,3 @@ class _MiniChip extends StatelessWidget {
     );
   }
 }
-
