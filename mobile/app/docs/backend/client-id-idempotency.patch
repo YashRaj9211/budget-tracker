@@ -1,0 +1,287 @@
+diff -ru a/backend/handlers/authz.go b/backend/handlers/authz.go
+--- a/backend/handlers/authz.go
++++ b/backend/handlers/authz.go
+@@ -7,6 +7,7 @@
+ 	"splitwise-go/models"
+ 
+ 	"github.com/gin-gonic/gin"
++	"github.com/google/uuid"
+ 	"github.com/shopspring/decimal"
+ 	"gorm.io/gorm"
+ )
+@@ -115,6 +116,22 @@
+ 	}
+ }
+ 
++// clientRecordID returns id when it has the shape the server itself generates,
++// "<prefix>-<uuid>". Anything else returns "", so the server generates the id as before.
++// A client sends its own id so that repeating a create (after a timeout or a lost
++// response) returns the saved record instead of saving it twice.
++func clientRecordID(id, prefix string) string {
++	id = strings.TrimSpace(id)
++	rest, ok := strings.CutPrefix(id, prefix+"-")
++	if !ok || len(rest) != 36 {
++		return ""
++	}
++	if _, err := uuid.Parse(rest); err != nil {
++		return ""
++	}
++	return id
++}
++
+ func validSplitType(t models.SplitType) bool {
+ 	switch t {
+ 	case models.SplitTypeEqual, models.SplitTypeExact, models.SplitTypePercentage, models.SplitTypeShares:
+diff -ru a/backend/handlers/expense_handler.go b/backend/handlers/expense_handler.go
+--- a/backend/handlers/expense_handler.go
++++ b/backend/handlers/expense_handler.go
+@@ -28,10 +28,17 @@
+ 		return
+ 	}
+ 
++	// A repeated create with the same client id returns the saved expense.
++	clientID := clientRecordID(input.ID, "expense")
++	if clientID != "" && respondIfExpenseExists(c, userId, clientID) {
++		return
++	}
++
+ 	// In Splitwise, user_id on the Expense represents the PAYER.
+ 	// The payer defaults to the caller; someone else may be the payer only inside a
+ 	// group where both are members (checked in authorizeExpense).
+ 	sanitizeExpenseInput(&input)
++	input.ID = clientID // "" lets BeforeCreate generate one
+ 	if input.UserID == "" {
+ 		input.UserID = userId
+ 	}
+@@ -62,6 +69,10 @@
+ 	})
+ 
+ 	if err != nil {
++		// Two copies of the same request can race: the second one finds the first one's row.
++		if clientID != "" && respondIfExpenseExists(c, userId, clientID) {
++			return
++		}
+ 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create expense: " + err.Error()})
+ 		return
+ 	}
+@@ -121,6 +132,39 @@
+ 	c.JSON(http.StatusCreated, createdExpense)
+ }
+ 
++// respondIfExpenseExists answers a repeated create. It returns false, and writes nothing,
++// when no expense has this id. A repeat sends no live events or notifications.
++func respondIfExpenseExists(c *gin.Context, callerID, id string) bool {
++	var existing models.Expense
++	err := database.DB.
++		Preload("Splits.User").
++		Preload("Category").
++		Preload("Group").
++		First(&existing, "id = ?", id).Error
++	if errors.Is(err, gorm.ErrRecordNotFound) {
++		return false
++	}
++	if err != nil {
++		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load expense"})
++		return true
++	}
++	allowed, err := canModifyExpense(database.DB, callerID, &existing)
++	if err != nil {
++		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load expense"})
++		return true
++	}
++	if !allowed {
++		c.JSON(http.StatusConflict, gin.H{"error": "This id is already used by another expense"})
++		return true
++	}
++	if existing.DeletedAt != nil {
++		c.JSON(http.StatusGone, gin.H{"error": "This expense was deleted"})
++		return true
++	}
++	c.JSON(http.StatusOK, existing)
++	return true
++}
++
+ func SettleExpense(c *gin.Context) {
+ 	splitId := c.Param("splitId")
+ 	userIdVal, exists := c.Get("userId")
+diff -ru a/backend/handlers/group_handler.go b/backend/handlers/group_handler.go
+--- a/backend/handlers/group_handler.go
++++ b/backend/handlers/group_handler.go
+@@ -15,6 +15,7 @@
+ )
+ 
+ type CreateGroupBody struct {
++	ID            string   `json:"id"` // optional "group-<uuid>"; makes a repeated create safe
+ 	Name          string   `json:"name" binding:"required"`
+ 	Description   *string  `json:"description" binding:"omitempty"`
+ 	SimplifyDebts *bool    `json:"simplifyDebts" binding:"omitempty"`
+@@ -41,6 +42,12 @@
+ 		return
+ 	}
+ 
++	// A repeated create with the same client id returns the saved group.
++	clientID := clientRecordID(body.ID, "group")
++	if clientID != "" && respondIfGroupExists(c, userId, clientID) {
++		return
++	}
++
+ 	// Initial members must be the creator's accepted friends (no adding people without consent).
+ 	friends, err := acceptedFriendSet(database.DB, userId)
+ 	if err != nil {
+@@ -75,6 +82,7 @@
+ 	}
+ 
+ 	group := models.Group{
++		ID:            clientID, // "" lets BeforeCreate generate one
+ 		Name:          strings.TrimSpace(body.Name),
+ 		Description:   description,
+ 		SimplifyDebts: simplifyDebts,
+@@ -98,6 +106,10 @@
+ 		return nil
+ 	})
+ 	if txErr != nil {
++		// Two copies of the same request can race: the second one finds the first one's row.
++		if clientID != "" && respondIfGroupExists(c, userId, clientID) {
++			return
++		}
+ 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create group: " + txErr.Error()})
+ 		return
+ 	}
+@@ -109,6 +121,31 @@
+ 	c.JSON(http.StatusOK, loadedGroup)
+ }
+ 
++// respondIfGroupExists answers a repeated create. It returns false, and writes nothing,
++// when no group has this id.
++func respondIfGroupExists(c *gin.Context, callerID, id string) bool {
++	var existing models.Group
++	err := database.DB.Preload("Members.User").First(&existing, "id = ?", id).Error
++	if errors.Is(err, gorm.ErrRecordNotFound) {
++		return false
++	}
++	if err != nil {
++		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load group"})
++		return true
++	}
++	member, err := isGroupMember(database.DB, id, callerID)
++	if err != nil {
++		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load group"})
++		return true
++	}
++	if !member {
++		c.JSON(http.StatusConflict, gin.H{"error": "This id is already used by another group"})
++		return true
++	}
++	c.JSON(http.StatusOK, existing)
++	return true
++}
++
+ func AddGroupMember(c *gin.Context) {
+ 	groupId := c.Param("groupId")
+ 	userId := c.Param("userId") // id of user who needs to be added to the group
+diff -ru a/backend/router/api_test.go b/backend/router/api_test.go
+--- a/backend/router/api_test.go
++++ b/backend/router/api_test.go
+@@ -545,6 +545,65 @@
+ 	}
+ }
+ 
++func TestRepeatedCreateWithClientID(t *testing.T) {
++	a := newAPI(t)
++	alice, bob, carol := a.signup("alice"), a.signup("bob"), a.signup("carol")
++	a.befriend(alice, bob)
++
++	const expenseID = "expense-6f1c2a4e-8b3d-4c1e-9a7f-2d5e8b0c1a93"
++	body := map[string]any{"id": expenseID, "amount": "100", "description": "chai", "type": "PERSONAL"}
++
++	code, out := a.call("POST", "/expenses", alice.Token, body)
++	a.expect("first create", 201, code)
++	if asMap(out)["id"] != expenseID {
++		t.Errorf("client id not kept: got %v", asMap(out)["id"])
++	}
++	code, out = a.call("POST", "/expenses", alice.Token, body)
++	a.expect("repeated create", 200, code)
++	if asMap(out)["id"] != expenseID {
++		t.Errorf("repeat returned another expense: %v", asMap(out)["id"])
++	}
++	var count int64
++	a.db.Model(&models.Expense{}).Where("id = ?", expenseID).Count(&count)
++	if count != 1 {
++		t.Errorf("expected 1 row, got %d", count)
++	}
++
++	// Someone who cannot see the expense learns nothing and changes nothing.
++	code, out = a.call("POST", "/expenses", carol.Token, body)
++	a.expect("other user reuses the id", 409, code)
++	if _, leaked := asMap(out)["amount"]; leaked {
++		t.Errorf("conflict response leaked the expense: %v", out)
++	}
++
++	// An id that is not "expense-<uuid>" is ignored, as before.
++	code, out = a.call("POST", "/expenses", alice.Token, map[string]any{"id": "local-1", "amount": "5", "description": "x", "type": "PERSONAL"})
++	a.expect("malformed id", 201, code)
++	if asMap(out)["id"] == "local-1" {
++		t.Errorf("malformed client id was kept")
++	}
++
++	// Groups.
++	const groupID = "group-0b9d7c6e-5f4a-4b3c-8d2e-1f0a9b8c7d6e"
++	groupBody := map[string]any{"id": groupID, "name": "Goa", "simplifyDebts": true, "memberIds": []any{bob.ID}}
++	code, out = a.call("POST", "/groups", alice.Token, groupBody)
++	a.expect("first group create", 200, code)
++	if asMap(out)["id"] != groupID {
++		t.Errorf("client group id not kept: got %v", asMap(out)["id"])
++	}
++	code, _ = a.call("POST", "/groups", alice.Token, groupBody)
++	a.expect("repeated group create", 200, code)
++	var groups int64
++	a.db.Model(&models.Group{}).Where("id = ?", groupID).Count(&groups)
++	var members int64
++	a.db.Model(&models.GroupMember{}).Where("group_id = ?", groupID).Count(&members)
++	if groups != 1 || members != 2 {
++		t.Errorf("expected 1 group with 2 members, got %d groups and %d members", groups, members)
++	}
++	code, _ = a.call("POST", "/groups", carol.Token, map[string]any{"id": groupID, "name": "x"})
++	a.expect("other user reuses the group id", 409, code)
++}
++
+ func TestExpenseIncludeInBudget(t *testing.T) {
+ 	a := newAPI(t)
+ 	alice := a.signup("alice")
+diff -ru "a/bruno/Expenses/Create Expense.bru" "b/bruno/Expenses/Create Expense.bru"
+--- "a/bruno/Expenses/Create Expense.bru"	2026-12-10 21:02:53.805534200 +0530
++++ "b/bruno/Expenses/Create Expense.bru"	2026-12-10 21:03:45.214792100 +0530
+@@ -101,8 +101,8 @@
+ 
+   ## Good to know
+ 
+-  - **Never repeat this automatically after a timeout.** The server cannot spot a repeat and would save it twice.
+-  - An `id` you send is ignored.
++  - To repeat a create safely (after a timeout or a lost response), send your own `id` as `expense-<uuid>`. A repeat with the same `id` returns **200** with the saved expense and sends no live events; 409 if the `id` belongs to an expense you cannot see; 410 if it was deleted. Without an `id`, a repeat saves the expense twice.
++  - Any other `id` value is ignored and the server makes one.
+   - Live event: `REFETCH_EXPENSES` to everyone involved, group members, and the payer's friends.
+   - Saves `expenseId`.
+ }
+diff -ru "a/bruno/Groups/Create Group.bru" "b/bruno/Groups/Create Group.bru"
+--- "a/bruno/Groups/Create Group.bru"	2026-12-10 21:02:54.275800900 +0530
++++ "b/bruno/Groups/Create Group.bru"	2026-12-10 21:03:45.216280200 +0530
+@@ -127,6 +127,7 @@
+   ## Good to know
+ 
+   - Returns 200, not 201.
++  - Optional `id` as `group-<uuid>`: a repeat with the same `id` returns the saved group (200) instead of creating another; 409 if you are not a member of that group. Any other `id` value is ignored.
+   - Each member has an empty `group` object with a year 0001 date. Ignore it.
+   - Saves `groupId`.
+ }
+diff -ru a/docs/flutter/docs/03-api.md b/docs/flutter/docs/03-api.md
+--- a/docs/flutter/docs/03-api.md
++++ b/docs/flutter/docs/03-api.md
+@@ -153,7 +153,7 @@
+ | Group: payer and all participants must be members | 400 |
+ | No group: payer and participants must be you or accepted friends, and you must be involved | 403 |
+ 
+-`PERSONAL` and `INCOME` drop any splits. `SPLIT` always counts in the budget. A client-supplied `id` is ignored.
++`PERSONAL` and `INCOME` drop any splits. `SPLIT` always counts in the budget. Send your own `id` as `expense-<uuid>` to make a repeated create safe: a repeat returns **200** with the saved expense, 409 if the `id` belongs to an expense you cannot see, 410 if it was deleted. Any other `id` value is ignored.
+ 
+ ### `PUT /expenses/:id` → 200
+ 

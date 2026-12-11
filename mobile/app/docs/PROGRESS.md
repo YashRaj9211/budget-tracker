@@ -1,0 +1,159 @@
+# Progress
+
+Spec: `docs/ANALYSIS.md` (summary, conflicts, offline-sync design in §11) and `docs/reference/01..07` (repo guide, verbatim). `CLAUDE.md` wins for architecture and coding standards.
+
+## Done
+- Phase 1 analysis (`docs/ANALYSIS.md`).
+- C1 decided: full offline queue with duplicate protection, **client-side fallback** (the backend patch is not applied). Expenses and groups created on the phone get `local-<uuid>` IDs mapped to server IDs after sync; a create whose result is unknown is re-sent only after a duplicate check finds nothing (ANALYSIS.md §11). `docs/backend/client-id-idempotency.patch` is kept for reference only.
+- C10 decided: `lucide_icons_flutter`. G1 decided: product owner signs in on the browser pane for logged-in screen comparisons.
+- **Foundation (M0)**: pubspec, analysis options, Poppins + logo assets, `AppColors` / `AppSize` / `AppFontStyles` / `AppAssets` / `AppDurations` / `AppConfig` / `ApiEndpoints`, light + dark `AppTheme` with `AppThemeColors` (`context.colors`), gen-l10n (`context.l10n`), typed exceptions → failures → `Result`, Dio client (auth interceptor with single-flight token refresh, GET-only retry, debug-only logging, HTTPS check in release), Drift `AppDatabase` (schema v1, `app_settings` table), GetIt `sl`, go_router with a 5-tab `StatefulShellRoute`, auth redirect, not-found page.
+- Common components: `CommonButton`, `CommonTextField`, `CommonErrorBanner`, `CommonAppLogo`, `CommonCircularProgressIndicator`, `CommonCard`, `CommonChip`, `CommonSnackbar`, `CommonEmptyView`, `CommonHatchPattern`, `CommonBottomNav`.
+- **Auth feature**: Welcome, Login (password or emailed code, resend countdown, "forgot password" switch after a failed password), Sign-up (live username check with debounce + cancel, username suggested from the name, code step, 409 → back to the username field). Session saved in secure storage; app opens Home directly when a session is saved; session-expiry snackbar.
+- **Settings**: theme preference (system / light / dark) stored in Drift, applied app-wide.
+- **Profile tab**: account card, email/phone, shortcuts (Split, Friends, Analytics), appearance, log-out with inline confirmation.
+- `dart format .` clean; `flutter analyze`: no issues; `flutter build web` succeeds (compile check only).
+
+## In progress
+- Nothing half-done. Home, Split, Friends and Analytics tabs show a temporary "not built yet" page (`core/routing/unbuilt_tab_page.dart`, to be deleted when the last tab is built).
+
+## Next
+1. Core domain logic (money, dates, split maths, balances, budget, analytics, category suggestion), checked against the `docs/reference/04-domain-rules.md` vectors.
+2. Sync service + `sync_queue` table (ANALYSIS.md §11); re-add `connectivity_plus` then.
+3. Home/Budget → Friends → Split → Live updates → Analytics → Quality pass + README.
+4. Visual comparison of the auth and Profile screens against the website (see known issues).
+
+## Deviations from the website (recorded, not silent)
+- The code step is part of the Login and Sign-up pages (as on the web), so there is no `/otp` route (ANALYSIS.md §2 lists one).
+- Inputs and buttons are 48 px tall (web 44/46) and small text links, the back button and theme options have 48 px tap areas, for touch targets.
+- Lucide icons use the package's stroke 2 (web 1.5–1.75). Poppins 600/700 are real font weights (web synthesizes bold).
+- Focused field: 2 px mint border; the fill stays `surface` (web also switches the fill to `card`).
+- Bottom bar: five tabs per C8 (the website shows Home, Split, Analytics + a "+" menu).
+- Profile: "Budget settings" shortcut added once `/budget` exists; Finance, notifications, Excel and install cards are out of scope; app version not shown (needs `package_info_plus`, not added).
+- Form BLoCs (login, sign-up) use a form status enum (`initial, submitting, failure`) instead of `initial, loading, loaded, empty, failure`: success is the saved session, which moves the router.
+- Strings the website does not have, written for the app: "Please enter your password", "Enter the 6-digit code", network / timeout / server / storage / session-expired messages, "This screen is not built yet.", the not-found page texts, show/hide password and code-field accessibility labels. 4xx messages from the server are shown as sent (the web does the same); 5xx and unexpected errors always show a generic message.
+
+## Known issues / open questions
+- **Visuals unverified.** The browser pane refused to open the local web preview (`localhost`), and there is no Android emulator / iOS simulator here (G3). Nothing in the app has been compared with the website yet.
+- **Auth not exercised against the API.** No test account, and the guide forbids test data on production (G2). Login, sign-up and token refresh are untested end to end.
+- Drift on web needs `DriftWebOptions` (sqlite3.wasm + worker); not set up, so the theme preference does not persist in a web build. Mobile is the target; the database now opens lazily so this only affects the theme stream.
+- `test/widget_test.dart` (Flutter template) is still present: deleting it was blocked by this session's permission check. It is excluded from analysis; delete it yourself when convenient.
+- `app_imports.dart` (barrel) not created yet: it would have no users at this point.
+- This `build_runner` version ignores `--delete-conflicting-outputs` (warning only); the CLAUDE.md command still works.
+- Residual offline-sync risks with the client-side fallback: a genuine identical expense created in the same window can be dropped; expense edit can overwrite a newer edit (mitigated by an `updatedAt` check); toggle-simplify race; leave-group can fail at sync time (ANALYSIS.md §11).
+- Store blockers (backend): no account-deletion endpoint; no privacy policy / support URL.
+
+## Change log
+
+### 2026-12-10
+- Created `docs/ANALYSIS.md`: Phase 1 analysis report (features, routes, API, models, financial rules, tokens, conflicts, schema, plan).
+- Created `docs/PROGRESS.md`: progress tracking and change log, required by `CLAUDE.md`.
+- Created `docs/reference/01-scope.md` … `07-build-plan.md`: verbatim copies of the repo's `docs/flutter/docs/` so the spec is available offline.
+- Modified `docs/ANALYSIS.md`: recorded the C1 decision, the offline action-safety table (§11), and the C10/G1 decisions; updated the Drift ID and `sync_queue` design to match.
+- Created `docs/backend/client-id-idempotency.patch`: proposed backend change so repeated expense/group creates with a client ID are not saved twice (for review; not applied).
+- Modified `docs/ANALYSIS.md`: C1 marked decided with the client-side fallback; local `local-<uuid>` IDs + `serverId`.
+
+### 2026-12-10 (foundation, auth, profile)
+Modified:
+- `pubspec.yaml`: app description; dependencies for the chosen stack (material_ui, flutter_bloc, bloc, bloc_concurrency, equatable, get_it, go_router, dio, drift, drift_flutter, flutter_secure_storage, flutter_svg, intl, lucide_icons_flutter, flutter_localizations; dev: drift_dev, build_runner, flutter_lints); removed cupertino_icons, flutter_test, path_provider; Poppins fonts, images folder, `generate: true`.
+- `analysis_options.yaml`: stricter lints (package imports, no print, const/final, trailing commas, unawaited futures, closed sinks); excluded generated files and the template `test/` folder.
+- `lib/main.dart`: replaced the Flutter counter template with the real entry point (global error handlers, HTTPS check, DI, saved session, `App`).
+
+Created (config and assets):
+- `l10n.yaml`: gen-l10n settings (output in `lib/l10n/generated`).
+- `lib/l10n/app_en.arb`: all English strings for auth, tabs, profile, errors.
+- `assets/fonts/Poppins-{Regular,Medium,SemiBold,Bold}.ttf`, `assets/fonts/OFL.txt`: the website's font (google/fonts) and its licence.
+- `assets/images/logo.svg`: the website logo (`web/public/budget-tracker-icon.svg`).
+- `.claude/launch.json`: web preview launch configuration (`flutter run -d web-server`).
+
+Created (core):
+- `lib/core/constants/app_colors.dart`, `app_size.dart`, `app_font_styles.dart`, `app_assets.dart`, `app_durations.dart`, `app_config.dart`, `api_endpoints.dart`: design tokens from the website CSS, timings, API base URL and auth endpoints.
+- `lib/core/theme/app_theme.dart`, `app_theme_colors.dart`: light and dark themes, semantic color tokens.
+- `lib/core/extensions/context_extensions.dart`: `context.l10n`, `context.colors`.
+- `lib/core/extensions/failure_message_extension.dart`: localized text for each failure.
+- `lib/core/error/exceptions.dart`, `failures.dart`, `result.dart`, `failure_mapper.dart`: typed errors and the `Result` type.
+- `lib/core/network/dio_client.dart`, `auth_interceptor.dart`, `retry_interceptor.dart`, `logging_interceptor.dart`, `dio_exception_mapper.dart`, `session_storage.dart`: API client, token handling, error mapping.
+- `lib/core/utils/app_logger.dart`: debug-only logger (no tokens or amounts).
+- `lib/core/database/app_database.dart`, `tables/app_settings_table.dart`, `daos/app_settings_dao.dart` (+ generated `*.g.dart`): Drift database, key/value settings.
+- `lib/core/routing/app_router.dart`, `app_tab.dart`, `main_shell.dart`, `go_router_refresh_stream.dart`, `not_found_page.dart`, `unbuilt_tab_page.dart`: routes, auth redirect, tab shell, fallback page, temporary tab page.
+- `lib/injection_container.dart`: GetIt registrations.
+- `lib/app.dart`: root widget (app-wide BLoCs, theme mode, router, session-expiry message).
+
+Created (common components):
+- `lib/common_components/common_button.dart`, `common_text_field.dart`, `common_error_banner.dart`, `common_app_logo.dart`, `common_circular_progress_indicator.dart`, `common_card.dart`, `common_chip.dart`, `common_snackbar.dart`, `common_empty_view.dart`, `common_hatch_pattern.dart`, `common_bottom_nav.dart`: shared widgets matching the website's Button, Input, Card, Chip, BottomNav and hatch texture.
+
+Created (features):
+- `lib/features/settings/**` (entity, repository, local data source, two use cases, ThemeBloc): theme preference saved in Drift.
+- `lib/features/auth/domain/**` (entities, repository interface, validator, nine use cases): auth rules and flows.
+- `lib/features/auth/data/**` (models, remote + local data sources, repository): real `/users/*` endpoints and secure session storage.
+- `lib/features/auth/presentation/bloc/**` (AuthBloc, LoginBloc, SignupBloc, shared form enums): auth state.
+- `lib/features/auth/presentation/pages/welcome_page.dart`, `login_page.dart`, `signup_page.dart`: auth screens.
+- `lib/features/auth/presentation/widgets/auth_form_layout.dart`, `auth_wave.dart`, `auth_text_action.dart`, `verification_code_input.dart`, `verification_code_step.dart`: auth screen parts.
+- `lib/features/profile/presentation/pages/profile_page.dart` and `widgets/profile_{hero,contact,appearance,logout}_card.dart`, `profile_shortcuts.dart`: Profile tab.
+
+Deleted: none (`test/widget_test.dart` deletion was blocked, see known issues).
+
+Checks run: `flutter gen-l10n` OK; `dart run build_runner build` OK; `dart format .` OK; `flutter analyze`: no issues found; `flutter build web`: built `build/web`.
+
+## Change log — 2026-12-10 (Home, in progress; stopped at usage limit)
+
+State (2026-12-11): `dart analyze lib` reports no issues. Home is wired into the router and DI. Not run on a device; not compared with the website.
+Also created: features/transactions (TransactionFormBloc + add/edit sheet for Expense/Income). Split mode in the sheet, transaction details, and budget settings are NOT built yet; the details route constants exist but no routes are registered, so tapping a row will hit the fallback page.
+
+Created:
+- core/domain/* (money, calendar_date, amount_expression, category_rules/suggestion, split_math, group_balances, feed, budget_math, month_analytics, entities/*): pure domain rules, checked by a 45-vector scratch script.
+- core/database tables + DAOs, core/sync/*, core/network/network_info.dart, live_updates_client.dart, core/utils/json_reader.dart: offline-first storage and sync queue.
+- features/ledger, features/budget, features/friends (domain + data), features/data_sync (domain, data, bloc): repositories, sync handlers, live updates.
+- core/utils/money_format.dart, date_format.dart, stream_combine.dart: display formatting, combining Drift streams.
+- common_components: common_icon_button, common_month_switcher, common_progress_bar, common_skeleton, common_error_view, common_segmented_tabs, common_avatar, common_confirmation_dialog, common_bottom_sheet, common_category_icon, common_offline_banner.
+- features/home: domain/entities/home_data.dart, home_overview.dart; usecases/watch_home_data_use_case.dart, refresh_home_use_case.dart; presentation/bloc/home_bloc|event|state.dart; widgets/home_budget_card, home_snapshot_card, transaction_row, transaction_day_group, home_skeleton; pages/home_page.dart.
+
+Modified:
+- app_colors.dart (Tailwind category tints, chart palette, hatchOnInk, white10), app_size.dart (new sizes), app_durations.dart (pulse), common_card.dart (light variant), common_hatch_pattern.dart (color override), app_router.dart (detail route constants + idParam), app_en.arb (+ gen-l10n), app_database.dart, app_settings_dao.dart, api_endpoints.dart, failures.dart, failure_message_extension.dart, log_out_use_case.dart, injection_container.dart, app.dart, pubspec.yaml (connectivity_plus, uuid, web_socket_channel, fl_chart).
+
+Deviations to review: rows open details on tap (per 05-screens.md) instead of the web's inline icon buttons; WebSocket uses dart:io so web build no longer compiles (mobile only); schema differs from ANALYSIS §9 (no entityType column, composite PK on group_members + isPending, payerUsername/syncError columns, sync columns on groups/friendships); friend requests queued offline.
+
+Next: add `errorUnexpected` string; build add/edit transaction sheet (features/transactions), transaction details `/transaction/:id`, budget settings `/budget`; register HomeBloc + use cases in DI and the home route; then Friends, Split, Analytics; dart format, flutter analyze, emulator run (boot was incomplete earlier); compare against the website.
+
+
+## Change log: 2026-12-11 (all tabs built, not yet run)
+
+Result: `flutter analyze` run after the changes below; `dart format lib` run. Nothing run on a device, no API call made, no website comparison done.
+
+Created:
+- features/transactions: transaction form bloc + add/edit sheet (Expense/Income), transaction details bloc + page (also used for split expense detail; handles delete and settle share).
+- features/budget/presentation: budget settings bloc + page (presets, dates, limit, saved list, delete, overlap warning).
+- features/friends/presentation: friends bloc + page (add, friends/pending tabs, accept/reject, sent vs received).
+- features/split: split overview domain, Split bloc/page, create group sheet, group detail bloc/page (balances, simplify toggle, add member, settle up, leave/delete), settle-up sheet, split expense detail page.
+- features/analytics: analytics overview domain, bloc, page with Overview / Trends / Budget tabs (fl_chart).
+- common_components: common_app_bar.
+Modified: app_router.dart (all tabs and detail routes), injection_container.dart, app_en.arb, common_text_field.dart (inputFormatters, autofocus), stream_combine.dart (combineLatest2).
+Deleted: core/routing/unbuilt_tab_page.dart (all tabs built).
+
+Not built / known gaps:
+- Analytics History tab (needs `GET /dashboard/analytics` remote source).
+- Split mode in the add sheet (group/friends split with equal/exact/percent/shares) and the "Add Expense" / "+ Split" buttons; editing split expenses is out of scope.
+- Add-friend-to-group uses a plain picker sheet, not the web layout.
+- Budget shortcut on Profile not added.
+- Offline banner is shown on Home, Friends and Split only; Analytics has none.
+- Visual comparison with dekhkar.prjly.org not done; layouts at 320-430 px and 1.3x text scale not checked.
+- `dart format .` crashes at the project root (cause not investigated); `dart format lib` works.
+
+
+## Change log: 2026-12-11 (gap pass)
+
+Created:
+- features/split/presentation: split_form_bloc.dart (split mode of the add form: group or friends, people, paid by, equal / exact / percent / shares via SplitMath), split_form_sheet.dart. Opened from the Split tab ("Split" button) and from group detail ("Add expense", group fixed).
+- features/analytics: History tab (domain entity, repository, use case, Dio data source for `GET /dashboard/analytics`, model, HistoryBloc, history_tab.dart).
+Modified:
+- profile_shortcuts.dart (Budget settings shortcut), analytics_page.dart (offline banner, History tab), analytics_event.dart, app_router.dart, injection_container.dart, app_en.arb.
+
+Status: `flutter analyze` run after these changes. Still not run on a device or against the real API; not compared with the website.
+Not done: remembering the last split choice per user; search box for 10+ people; "Select everyone" shortcut; "We couldn't confirm this was saved" timeout message for creates; the Home "voice" button is out of scope; Home FAB opens Expense/Income only (Split via the Split tab).
+Known risk: the History trend `month` string is parsed with YearMonth.parse (format "2026-12" assumed from the API doc).
+
+## Change log: 2026-12-11 (version control)
+
+Note: `CLAUDE.md` §1 says version control is not used; the user asked in chat to start a git repo and push it to GitHub (`Akshita0315/budget-tracker-app`). `CLAUDE.md` still has the old rule.
+Modified:
+- .gitignore: added local env files, signing keys/keystores, Firebase config files and `.claude/settings.local.json` so secrets stay out of the repo.
+- README.md: title changed from `flutter_app` to `budget-tracker-app`.

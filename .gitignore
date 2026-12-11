@@ -46,3 +46,39 @@ backend/tmp/
 
 # Analysis and build cache
 .fallow
+
+# Mobile (Flutter) - mobile/app
+mobile/app/.dart_tool/
+mobile/app/.flutter-plugins-dependencies
+mobile/app/.pub-cache/
+mobile/app/.pub/
+mobile/app/build/
+mobile/app/coverage/
+mobile/app/doc/api/
+mobile/app/ios/Flutter/.last_build_id
+mobile/app/.widget_preview/
+mobile/app/.swiftpm/
+mobile/app/.kotlin/
+mobile/app/migrate_working_dir/
+mobile/app/app.*.symbols
+mobile/app/app.*.map.json
+mobile/app/android/app/debug
+mobile/app/android/app/profile
+mobile/app/android/app/release
+mobile/app/android/local.properties
+mobile/app/android/key.properties
+mobile/app/android/**/*.keystore
+mobile/app/android/**/*.jks
+mobile/app/android/**/google-services.json
+mobile/app/ios/**/GoogleService-Info.plist
+mobile/app/**/*.p12
+mobile/app/**/*.mobileprovision
+mobile/app/**/*.iml
+.claude/settings.local.json
+*.class
+*.pyc
+.history
+.atom/
+.build/
+.buildlog/
+.svn/

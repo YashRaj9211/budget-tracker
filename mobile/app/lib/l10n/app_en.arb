@@ -1,0 +1,900 @@
+{
+  "@@locale": "en",
+  "appTitle": "Divvit",
+  "brandName": "divvit",
+  "brandTagline": "budget • track • split",
+  "welcomeTitle": "Smart Spending",
+  "welcomeDescription": "Manage personal expenses, split bills effortlessly with friends, and stay stress-free.",
+  "createAccount": "Create Account",
+  "signIn": "Sign In",
+  "loginTitle": "Welcome Back!",
+  "loginSubtitlePassword": "Sign in to access your budget and split balances",
+  "loginSubtitleCode": "Sign in password-free with a secure email code",
+  "loginCodeTitle": "Enter Code",
+  "loginCodeSubtitle": "Enter the 6-digit code sent to {email}",
+  "@loginCodeSubtitle": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "signupTitle": "Welcome!",
+  "signupSubtitle": "Create an account to join Divvit and manage expenses",
+  "signupCodeTitle": "Verify Your Email",
+  "signupCodeSubtitle": "Enter the 6-digit verification code sent to {email}",
+  "@signupCodeSubtitle": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "fullNameLabel": "Full Name",
+  "fullNameHint": "e.g. Yash Raj",
+  "usernameLabel": "Username",
+  "usernameHint": "yashraj",
+  "emailLabel": "Email Address",
+  "emailHint": "name@example.com",
+  "passwordLabel": "Password",
+  "passwordHint": "••••••••",
+  "phoneLabel": "Phone Number",
+  "optionalLabel": "(optional)",
+  "phoneHint": "+91 98765 43210",
+  "usernameChecking": "Checking availability...",
+  "usernameAvailable": "@{username} is available",
+  "@usernameAvailable": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "usernameUnavailable": "Username is not available",
+  "signInWithPasswordInstead": "Sign in with password instead",
+  "forgotPasswordUseCode": "Forgot password? Sign in with Email OTP",
+  "continueToVerification": "Continue to Verification",
+  "verifyAndCreateAccount": "Verify & Create Account",
+  "sendVerificationCode": "Send Verification Code",
+  "verifyAndSignIn": "Verify & Sign In",
+  "processing": "Processing...",
+  "codeSentTo": "Code sent to",
+  "changeDetails": "Change details",
+  "changeEmail": "Change email",
+  "resendCode": "Resend Code",
+  "resendCodeIn": "Resend in {seconds}s",
+  "@resendCodeIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "noAccountPrompt": "Don't have an account?",
+  "haveAccountPrompt": "Already have an account?",
+  "goBack": "Go back",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "verificationCodeLabel": "6-digit verification code",
+  "errorNameRequired": "Please enter your full name",
+  "errorUsernameRequired": "Please enter a username",
+  "errorUsernameInvalid": "Username must be 3-20 characters: letters, numbers or underscore",
+  "errorEmailRequired": "Please enter your email address",
+  "errorPasswordRequired": "Please enter your password",
+  "errorPasswordTooShort": "Password must be at least 6 characters",
+  "errorCodeIncomplete": "Enter the 6-digit code",
+  "errorNetwork": "Cannot reach the server. Check your connection.",
+  "errorTimeout": "The server took too long to answer. Please try again.",
+  "errorServer": "Something went wrong. Please try again.",
+  "errorSessionExpired": "Your session has expired. Please log in again.",
+  "errorStorage": "Could not read or save data on this device.",
+  "tabHome": "Home",
+  "tabSplit": "Split",
+  "tabFriends": "Friends",
+  "tabAnalytics": "Analytics",
+  "tabProfile": "Profile",
+  "screenNotBuiltYet": "This screen is not built yet.",
+  "profileTitle": "Profile & account",
+  "profileSubtitle": "Manage your session and settings",
+  "activeSession": "Active session",
+  "userHandle": "@{username}",
+  "@userHandle": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "userHandleWithTag": "@{username}#{tag}",
+  "@userHandleWithTag": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "emailRowLabel": "Email",
+  "phoneRowLabel": "Phone",
+  "notProvided": "Not provided",
+  "managementShortcuts": "Management shortcuts",
+  "shortcutSplitLabel": "Split expenses",
+  "shortcutSplitCaption": "Groups & shared bills",
+  "shortcutFriendsLabel": "Friends",
+  "shortcutFriendsCaption": "Manage connections",
+  "shortcutAnalyticsLabel": "Analytics",
+  "shortcutAnalyticsCaption": "Trends & breakdown",
+  "appearanceTitle": "Appearance",
+  "appearanceSubtitle": "Choose light, dark or follow your device",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "sessionSecurityTitle": "Session security",
+  "sessionSecurityBody": "Log out to disconnect active live synchronization and clear your local credentials on this device.",
+  "logOut": "Log out",
+  "logOutQuestion": "Are you sure you want to log out?",
+  "logOutConfirm": "Yes, log out",
+  "cancel": "Cancel",
+  "pageNotFoundTitle": "Page not found",
+  "pageNotFoundBody": "This page doesn't exist or has moved.",
+  "goHome": "Go to Home",
+  "errorIdentifierRequired": "Please enter an email or username",
+  "errorAmountInvalid": "Enter an amount more than 0",
+  "errorBudgetDates": "End date must be on or after start date.",
+  "errorBudgetLimit": "Please enter a budget limit greater than 0.",
+  "noticeFriendRequestReceived": "You have received a new friend request!",
+  "noticeFriendRequestAccepted": "Your friend request was accepted!",
+  "offlineBanner": "Offline · showing saved data",
+  "pendingSyncCount": "{count, plural, =1{1 change waiting to sync} other{{count} changes waiting to sync}}",
+  "@pendingSyncCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previousMonth": "Previous month",
+  "nextMonth": "Next month",
+  "retry": "Retry",
+  "close": "Close",
+  "budgetTitle": "Budget",
+  "budgetSettings": "Budget settings",
+  "dateRange": "{start} → {end}",
+  "@dateRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "todaysAllowance": "Today's allowance",
+  "underBudget": "Under budget",
+  "overBudget": "Over budget",
+  "amountOfLimit": "{spent} of {limit}",
+  "@amountOfLimit": {
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "daysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
+  "@daysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetTapToFilter": "Tap to see expenses in this budget",
+  "budgetTapToShowAll": "Showing budget expenses · tap to show all",
+  "noActiveBudget": "No active budget",
+  "noActiveBudgetBody": "Set up a budget with a date range to track your spending.",
+  "createBudget": "Create Budget",
+  "spentThisMonth": "Spent this month",
+  "versusMonth": "vs {month}",
+  "@versusMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "sameAsMonth": "Same as {month}",
+  "@sameAsMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "higherVersusMonth": "{percent}% higher vs {month}",
+  "@higherVersusMonth": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "lowerVersusMonth": "{percent}% lower vs {month}",
+  "@lowerVersusMonth": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryShare": "{name} {percent}%",
+  "@categoryShare": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "spendingByCategory": "Spending by category",
+  "spentSoFarChart": "Running total of spending this month",
+  "analyticsLink": "Analytics",
+  "transactionsTitle": "Transactions",
+  "budgetExpensesTitle": "Budget expenses",
+  "budgetExpensesSummary": "{start} → {end} · {amount} spent",
+  "@budgetExpensesSummary": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "showAll": "Show all",
+  "couldNotLoadTransactions": "Could not load transactions",
+  "noTransactionsThisMonth": "No transactions this month",
+  "noBudgetExpenses": "No expenses in this budget yet",
+  "addFirstExpenseHint": "Tap + below to add your first expense",
+  "chipSplit": "Split",
+  "chipNotInBudget": "Not in budget",
+  "chipNotSynced": "Not synced",
+  "chipSyncFailed": "Not saved",
+  "chipChangedElsewhere": "Changed elsewhere",
+  "feedLent": "Lent {amount}",
+  "@feedLent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "feedYouOwe": "You owe",
+  "feedSettled": "Settled",
+  "feedNotSplit": "Not split",
+  "addTransaction": "Add transaction",
+  "viewGroup": "View group in split",
+  "editTransaction": "Edit transaction",
+  "deleteTransaction": "Delete transaction",
+  "viewDetails": "View details",
+  "deleteTransactionTitle": "Delete transaction?",
+  "deleteTransactionBody": "This removes it for everyone involved.",
+  "delete": "Delete",
+  "transactionDeleted": "Transaction deleted",
+  "errorUnexpected": "Something went wrong. Please try again.",
+  "formAddTransaction": "Add transaction",
+  "formEditTransaction": "Edit transaction",
+  "typeExpense": "Expense",
+  "typeIncome": "Income",
+  "typeSplit": "Split",
+  "amountLabel": "Amount",
+  "amountHint": "0 (or 120+80)",
+  "descriptionLabel": "What was it for?",
+  "optionalSuffix": "(optional)",
+  "descriptionHint": "e.g. Chai tapri, Auto fare, Blinkit",
+  "dateLabel": "Date",
+  "dateToday": "Today",
+  "dateYesterday": "Yesterday",
+  "datePick": "Pick date",
+  "categoryLabel": "Category",
+  "countInBudget": "Count in budget",
+  "saveChanges": "Save changes",
+  "addExpenseButton": "Add expense",
+  "addIncomeButton": "Add income",
+  "operatorPlus": "Add",
+  "operatorMinus": "Subtract",
+  "operatorTimes": "Multiply",
+  "operatorDivide": "Divide",
+  "back": "Back",
+  "detailsTitle": "Transaction details",
+  "detailType": "Type",
+  "detailCategory": "Category",
+  "detailDate": "Date",
+  "detailTimeAdded": "Time added",
+  "detailCountsInBudget": "Counts in budget",
+  "yes": "Yes",
+  "no": "No",
+  "typePersonalLabel": "Expense",
+  "transactionNotFound": "This transaction no longer exists",
+  "edit": "Edit",
+  "viewSplitDetails": "Open split details",
+  "budgetSettingsTitle": "Budget settings",
+  "budgetCycles": "{count, plural, =1{1 cycle} other{{count} cycles}}",
+  "@budgetCycles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newBudgetTarget": "New budget target",
+  "newBudgetSubtitle": "Set spending limit for your chosen period",
+  "durationPresets": "Duration presets",
+  "presetThisMonth": "This month",
+  "presetNext30": "Next 30 days",
+  "presetNext14": "Next 14 days",
+  "presetNext7": "Next 7 days",
+  "startDate": "Start date",
+  "endDate": "End date",
+  "totalLimit": "Total limit",
+  "budgetSummaryDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@budgetSummaryDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetSummaryDaily": "{amount} per day",
+  "@budgetSummaryDaily": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetOverlapWarning": "This overlaps another budget. Home shows only one at a time.",
+  "saveBudget": "Save budget",
+  "budgetSaved": "Budget saved",
+  "savedBudgets": "Saved budgets",
+  "noBudgetsYet": "No budgets saved yet",
+  "noBudgetsBody": "Create your first spending limit above to track daily allowances.",
+  "phaseActive": "Active",
+  "phaseUpcoming": "Upcoming",
+  "phasePast": "Past",
+  "budgetSpentOfLimit": "{spent} spent",
+  "@budgetSpentOfLimit": {
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteBudgetTitle": "Delete budget?",
+  "deleteBudgetBody": "The expenses stay; only this budget period is removed.",
+  "deleteBudgetLabel": "Delete budget",
+  "friendsHub": "Friends hub",
+  "friendsCount": "{count, plural, =1{1 friend} other{{count} friends}}",
+  "@friendsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addFriend": "Add friend",
+  "friendIdentifierHint": "Email or username",
+  "sendInvite": "Send invite",
+  "friendRequestSentTo": "Friend request sent to {name}",
+  "@friendRequestSentTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsTabLabel": "Friends ({count})",
+  "@friendsTabLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pendingTabLabel": "Pending ({count})",
+  "@pendingTabLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noFriendsYet": "No friends added yet.",
+  "noFriendsHint": "Invite someone with their email or username above!",
+  "friendActive": "Active",
+  "receivedRequests": "Received",
+  "sentRequests": "Sent",
+  "awaitingResponse": "Awaiting response",
+  "noPendingRequests": "No pending friendship requests.",
+  "acceptRequest": "Accept",
+  "rejectRequest": "Reject",
+  "friendsConnected": "You and {name} can now split expenses together",
+  "@friendsConnected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendRequestRejected": "Request rejected",
+  "couldNotLoadFriends": "Could not load friends",
+  "splitTitle": "Split",
+  "youLent": "You Lent",
+  "youOwe": "You Owe",
+  "netTotal": "Net total",
+  "addGroup": "Group",
+  "addSplit": "Split",
+  "noGroupsYet": "No groups yet",
+  "createFirstGroup": "Create your first group",
+  "groupOwedToYou": "Owed to you +{amount}",
+  "@groupOwedToYou": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groupYouOwe": "You owe -{amount}",
+  "@groupYouOwe": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groupSettledUp": "Settled up",
+  "groupTotalSpent": "{amount} spent",
+  "@groupTotalSpent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "createGroupTitle": "Create group",
+  "groupNameLabel": "Group name",
+  "groupNameHint": "e.g. Goa Trip",
+  "groupDescriptionLabel": "Description",
+  "groupAddFriends": "Add friends",
+  "groupNoFriends": "You have no friends yet. Add some on the Friends tab.",
+  "groupNameRequired": "Please enter a group name",
+  "createGroupButton": "Create group",
+  "couldNotLoadSplit": "Could not load groups",
+  "memberCount": "{count, plural, =1{1 member} other{{count} members}}",
+  "@memberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addMember": "Add member",
+  "addMemberNoFriends": "All your friends are already in this group.",
+  "leaveGroup": "Leave group",
+  "deleteGroup": "Delete group",
+  "leaveGroupBody": "You will no longer see this group. Your balance must be settled first.",
+  "deleteGroupBody": "Its expenses are kept as non-group expenses. This cannot be undone.",
+  "groupMenu": "Group menu",
+  "settleUp": "Settle Up",
+  "balancesTitle": "Balances",
+  "simplifyDebts": "Simplify debts",
+  "simplifyInfoOn": "Balances are netted across the whole group, so everyone makes the fewest possible payments. You may pay someone who didn't share that expense with you.",
+  "simplifyInfoOff": "Each person settles only with the people they actually shared expenses with.",
+  "debtYouOwe": "You owe {name} {amount}",
+  "@debtYouOwe": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtOwesYou": "{name} owes you {amount}",
+  "@debtOwesYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtOwes": "{from} owes {to} {amount}",
+  "@debtOwes": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payAmount": "Pay {amount}",
+  "@payAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recordPaymentReceived": "Record payment received",
+  "allSettledUp": "Everyone is all settled up in this group!",
+  "groupExpensesTitle": "Expenses",
+  "noGroupExpenses": "No expenses in this group yet",
+  "paidByName": "{name} paid {amount}",
+  "@paidByName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "rowYouLent": "you lent {amount}",
+  "@rowYouLent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "rowAllSettled": "all settled",
+  "rowYouOweAmount": "you owe {amount}",
+  "@rowYouOweAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "rowSettled": "settled",
+  "rowNotInvolved": "not involved",
+  "rowYouPaid": "you paid {amount}",
+  "@rowYouPaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "rowYouReceived": "you received",
+  "rowPayment": "payment",
+  "groupNotFound": "This group no longer exists",
+  "settleUpTitle": "Settle up",
+  "settleUpNote": "This only records a payment made elsewhere. No money moves.",
+  "settlePaidBy": "Paid by",
+  "settlePaidTo": "Paid to",
+  "settleAmount": "Amount",
+  "recordPayment": "Record payment",
+  "paymentRecorded": "Payment recorded",
+  "youLabel": "You",
+  "groupMissingError": "Could not update the group",
+  "splitDetailTitle": "Split expense",
+  "summaryYouLent": "You lent {amount}",
+  "@summaryYouLent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryYouOwe": "You owe {amount}",
+  "@summaryYouOwe": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryEveryoneSettled": "Everyone settled",
+  "summaryYourShareSettled": "Your share is settled",
+  "summaryNotSplit": "Not split",
+  "summaryNotInvolved": "You are not involved",
+  "paidByTitle": "Paid by",
+  "paidToTitle": "Paid to",
+  "splitBetween": "Split between ({count})",
+  "@splitBetween": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sharePaidOwn": "Paid · own share",
+  "shareSettled": "Settled",
+  "shareOwes": "Owes {name}",
+  "@shareOwes": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settleMyShare": "Settle my share",
+  "markAsReceived": "Mark as received",
+  "settleShareTitle": "Mark this share as paid?",
+  "settleShareBody": "This cannot be undone.",
+  "deleteSplitBody": "This action is permanent and will recalculate balances for everyone.",
+  "expenseNotFound": "Expense not found",
+  "groupLabel": "Group",
+  "analyticsTitle": "Analytics",
+  "tabOverview": "Overview",
+  "tabTrends": "Trends",
+  "tabBudget": "Budget",
+  "statSpent": "Spent",
+  "statIncome": "Income",
+  "statSaved": "Saved",
+  "whatStandsOut": "What stands out",
+  "insightNoSpending": "No spending recorded this month yet.",
+  "insightMore": "You spent {percent}% more than last month ({amount} more).",
+  "@insightMore": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "insightLess": "You spent {percent}% less than last month ({amount} less).",
+  "@insightLess": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "insightSame": "Your spending is about the same as last month.",
+  "insightTopCategory": "{name} is your biggest category: {percent}% of spending ({amount}).",
+  "@insightTopCategory": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "insightJump": "{name} is up {percent}% compared with last month.",
+  "@insightJump": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "insightBusiestDay": "You usually spend the most on {day}s (about {amount} a day).",
+  "@insightBusiestDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "insightSaved": "You saved {percent}% of your income this month. Nice.",
+  "@insightSaved": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "insightOverspent": "You spent {amount} more than you earned this month.",
+  "@insightOverspent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "insightBudgetOver": "You are {amount} over your budget.",
+  "@insightBudgetOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "insightBudgetOffPace": "At this pace you will spend {projected}, which is {over} over budget. Try {safe} a day.",
+  "@insightBudgetOffPace": {
+    "placeholders": {
+      "projected": {
+        "type": "String"
+      },
+      "over": {
+        "type": "String"
+      },
+      "safe": {
+        "type": "String"
+      }
+    }
+  },
+  "insightBudgetOnTrack": "You are on track with your budget. You can spend {safe} a day.",
+  "@insightBudgetOnTrack": {
+    "placeholders": {
+      "safe": {
+        "type": "String"
+      }
+    }
+  },
+  "chartCategories": "Where it went",
+  "chartCategoriesHint": "Share of this month's spending by category",
+  "chartNoData": "Nothing to show for this month yet",
+  "chartVersusLast": "This month vs last month",
+  "chartVersusLastHint": "Spending by category compared with the month before",
+  "chartSixMonths": "Last 6 months",
+  "chartSixMonthsHint": "Income and spending month by month",
+  "legendIncome": "Income",
+  "legendSpent": "Spent",
+  "chartDaily": "Day by day",
+  "chartDailyHint": "Running total of spending through the month",
+  "chartWeekdays": "By weekday",
+  "chartWeekdaysHint": "Average spending on days you spent",
+  "budgetNone": "No active budget",
+  "budgetNoneHint": "Create a budget to see progress, pace and projection.",
+  "budgetProgress": "Budget progress",
+  "budgetUsedPercent": "{percent}% used",
+  "@budgetUsedPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetLeft": "Left",
+  "budgetSafePerDay": "Safe per day",
+  "budgetDaysLeft": "Days left",
+  "budgetProjection": "Projected spend",
+  "budgetBurn": "Burn chart",
+  "budgetBurnHint": "Actual spending against an even pace",
+  "legendActual": "Actual",
+  "legendIdeal": "Even pace",
+  "shortcutBudgetCaption": "Spending limits and allowance",
+  "splitFormTitle": "Split an expense",
+  "groupExpenseTitle": "Add group expense",
+  "splitWithLabel": "Split with",
+  "splitWithGroup": "A group",
+  "splitWithFriends": "Friends",
+  "splitNoGroups": "You are not in any group yet. Create one on the Split screen.",
+  "splitNoFriends": "Add a friend first",
+  "splitPeopleLabel": "People",
+  "splitSelectEveryone": "Select everyone",
+  "splitPaidBy": "Paid by",
+  "splitMethodLabel": "Split method",
+  "methodEqual": "Equally",
+  "methodExact": "Amounts",
+  "methodPercent": "Percent",
+  "methodShares": "Shares",
+  "splitShareHint": "{amount} each",
+  "@splitShareHint": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitSummaryEqual": "Paid by {payer} · split equally",
+  "@splitSummaryEqual": {
+    "placeholders": {
+      "payer": {
+        "type": "String"
+      }
+    }
+  },
+  "splitAddButton": "Add split",
+  "splitChooseWho": "Choose who to split with",
+  "splitNobodySelected": "Select at least one person",
+  "splitProblemAmount": "Enter an amount first",
+  "splitProblemExactMissing": "Enter an amount for everyone",
+  "splitProblemExactUnder": "{amount} is still left to assign",
+  "@splitProblemExactUnder": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitProblemExactOver": "{amount} too much assigned",
+  "@splitProblemExactOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitProblemPercentMissing": "Enter a percent for everyone",
+  "splitProblemPercentTotal": "Percentages add up to {percent}%, not 100%",
+  "@splitProblemPercentTotal": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "splitProblemShares": "Shares must be more than 0",
+  "splitProblemTooSmall": "The amount is too small to split between this many people",
+  "splitInputExact": "Amount",
+  "splitInputPercent": "%",
+  "splitInputShares": "Shares",
+  "tabHistory": "History",
+  "historyMonths": "{count, plural, =1{1 month} other{{count} months}}",
+  "@historyMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyTotalSpent": "Total spent",
+  "historyMonthly": "Month by month",
+  "historyMonthlyHint": "Personal and shared spending, with what you paid for others",
+  "historyByCategory": "By category",
+  "historyByCategoryHint": "Where your spending went in this period",
+  "historyGroups": "Your share vs group total",
+  "historyGroupsHint": "What you spent in each group compared with the whole group",
+  "historyShareOfTotal": "{share} of {total}",
+  "@historyShareOfTotal": {
+    "placeholders": {
+      "share": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "legendPersonal": "Personal",
+  "legendShared": "Shared",
+  "legendLent": "Paid for others",
+  "couldNotLoadHistory": "Could not load history"
+}
