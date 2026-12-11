@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,42 +10,96 @@ import 'package:flutter_app/core/routing/app_tab.dart';
 
 /// Tab screens with the floating bottom bar over them. Each tab keeps its
 /// own navigation stack.
-class MainShell extends StatelessWidget {
+class MainShell extends StatefulWidget {
   const MainShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
+  /// Tabs shown in the bar itself; the rest live in the "+" panel.
+  static final List<int> _primary = [
+    AppTab.home.index,
+    AppTab.split.index,
+    AppTab.analytics.index,
+  ];
+
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  bool _open = false;
+
+  void _setOpen(bool value) => setState(() => _open = value);
+
   void _onSelected(int index) {
-    navigationShell.goBranch(
-      index,
-      initialLocation: index == navigationShell.currentIndex,
-    );
+    final shell = widget.navigationShell;
+    shell.goBranch(index, initialLocation: index == shell.currentIndex);
+    _setOpen(false);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Scaffold(
-      body: Stack(
-        children: [
-          Positioned.fill(child: navigationShell),
-          Positioned(
-            left: AppSize.padding_16,
-            right: AppSize.padding_16,
-            bottom: AppSize.padding_16,
-            child: SafeArea(
-              top: false,
-              child: CommonBottomNav(
-                currentIndex: navigationShell.currentIndex,
-                onSelected: _onSelected,
-                items: [
-                  for (final tab in AppTab.values)
-                    CommonBottomNavItem(icon: tab.icon, label: tab.label(l10n)),
-                ],
+    return PopScope(
+      canPop: !_open,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _setOpen(false);
+        }
+      },
+      child: Scaffold(
+        body: Stack(
+          children: [
+            Positioned.fill(child: widget.navigationShell),
+            Positioned.fill(
+              child: IgnorePointer(
+                ignoring: !_open,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _setOpen(false),
+                  child: TweenAnimationBuilder<double>(
+                    duration: const Duration(milliseconds: 300),
+                    tween: Tween(end: _open ? 1 : 0),
+                    builder: (context, t, _) => t == 0
+                        ? const SizedBox.shrink()
+                        : BackdropFilter(
+                            filter: ImageFilter.blur(
+                              sigmaX: 12 * t,
+                              sigmaY: 12 * t,
+                            ),
+                            child: ColoredBox(
+                              color: const Color(0xFF000000)
+                                  .withValues(alpha: 0.3 * t),
+                            ),
+                          ),
+                  ),
+                ),
               ),
             ),
-          ),
-        ],
+            Positioned(
+              left: AppSize.padding_16,
+              right: AppSize.padding_16,
+              bottom: AppSize.padding_16,
+              child: SafeArea(
+                top: false,
+                child: CommonBottomNav(
+                  currentIndex: widget.navigationShell.currentIndex,
+                  primaryIndices: MainShell._primary,
+                  isOpen: _open,
+                  onSelected: _onSelected,
+                  onToggle: () => _setOpen(!_open),
+                  items: [
+                    for (final tab in AppTab.values)
+                      CommonBottomNavItem(
+                        icon: tab.icon,
+                        label: tab.label(l10n),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
