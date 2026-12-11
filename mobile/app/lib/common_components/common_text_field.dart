@@ -16,6 +16,7 @@ class CommonTextField extends StatelessWidget {
     this.hintText,
     this.trailingLabel,
     this.prefixIcon,
+    this.prefix,
     this.suffix,
     this.below,
     this.onChanged,
@@ -39,6 +40,9 @@ class CommonTextField extends StatelessWidget {
   /// Small text at the end of the label row, such as "(optional)".
   final String? trailingLabel;
   final IconData? prefixIcon;
+
+  /// A custom leading widget; wins over [prefixIcon].
+  final Widget? prefix;
   final Widget? suffix;
 
   /// Status or help line under the field.
@@ -136,13 +140,15 @@ class CommonTextField extends StatelessWidget {
               horizontal: AppSize.padding_16,
               vertical: AppSize.padding_14,
             ),
-            prefixIcon: prefixIcon == null
-                ? null
-                : Icon(
-                    prefixIcon,
-                    size: AppSize.icon_16,
-                    color: colors.textMuted,
-                  ),
+            prefixIcon:
+                prefix ??
+                (prefixIcon == null
+                    ? null
+                    : Icon(
+                        prefixIcon,
+                        size: AppSize.icon_16,
+                        color: colors.textMuted,
+                      )),
             prefixIconConstraints: const BoxConstraints(
               minWidth: AppSize.width_44,
               minHeight: AppSize.height_48,

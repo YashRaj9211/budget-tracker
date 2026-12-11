@@ -5,12 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_app/common_components/common_bottom_sheet.dart';
 import 'package:flutter_app/common_components/common_button.dart';
+import 'package:flutter_app/common_components/common_category_icon.dart';
 import 'package:flutter_app/common_components/common_segmented_tabs.dart';
 import 'package:flutter_app/common_components/common_text_field.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
 import 'package:flutter_app/core/domain/amount_expression.dart';
 import 'package:flutter_app/core/domain/calendar_date.dart';
+import 'package:flutter_app/core/domain/category_suggestion.dart';
 import 'package:flutter_app/core/domain/entities/expense_entity.dart';
 import 'package:flutter_app/core/domain/entities/person_ref.dart';
 import 'package:flutter_app/core/extensions/context_extensions.dart';
@@ -136,20 +138,11 @@ class _TransactionFormViewState extends State<_TransactionFormView> {
                 onChanged: (type) => bloc.add(ChangeFormType(type)),
               ),
               const SizedBox(height: AppSize.space_16),
-              CommonTextField(
-                label: l10n.amountLabel,
+              _AmountCard(
                 controller: _amount,
-                hintText: l10n.amountHint,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.+\-*/ ]')),
-                ],
-                prefixIcon: LucideIcons.indianRupee,
+                text: state.amountText,
+                type: state.type,
                 autofocus: !state.isEditing,
-                onChanged: (text) => bloc.add(ChangeFormAmount(text)),
-                below: _AmountHelper(text: state.amountText),
               ),
               const SizedBox(height: AppSize.space_16),
               CommonTextField(
@@ -157,6 +150,7 @@ class _TransactionFormViewState extends State<_TransactionFormView> {
                 trailingLabel: l10n.optionalSuffix,
                 controller: _description,
                 hintText: l10n.descriptionHint,
+                prefix: _DescriptionIcon(state: state),
                 textCapitalization: TextCapitalization.sentences,
                 onChanged: (text) => bloc.add(ChangeFormDescription(text)),
               ),
@@ -166,7 +160,7 @@ class _TransactionFormViewState extends State<_TransactionFormView> {
               _CategoryPicker(state: state),
               if (state.type == ExpenseType.personal) ...[
                 const SizedBox(height: AppSize.space_16),
-                _BudgetToggle(isOn: state.includeInBudget),
+                _BudgetCheckbox(isOn: state.includeInBudget),
               ],
             ],
           ),
@@ -206,80 +200,17 @@ class _ErrorText extends StatelessWidget {
   }
 }
 
-/// Shows the result of "120+80" under the field.
-class _AmountHelper extends StatelessWidget {
-  const _AmountHelper({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final l10n = context.l10n;
-    final bloc = context.read<TransactionFormBloc>();
-    final result = AmountExpression.isExpression(text)
-        ? AmountExpression.evaluate(text)
-        : null;
-    final operators = [
-      (AmountExpression.plus, '+', l10n.operatorPlus),
-      (AmountExpression.minus, '−', l10n.operatorMinus),
-      (AmountExpression.times, '×', l10n.operatorTimes),
-      (AmountExpression.divide, '÷', l10n.operatorDivide),
-    ];
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSize.padding_8),
-      child: Row(
-        children: [
-          for (final (operator, glyph, label) in operators)
-            Padding(
-              padding: const EdgeInsets.only(right: AppSize.padding_8),
-              child: Semantics(
-                button: true,
-                label: label,
-                excludeSemantics: true,
-                child: Material(
-                  color: colors.surface,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => bloc.add(AppendFormOperator(operator)),
-                    child: SizedBox.square(
-                      dimension: AppSize.height_40,
-                      child: Center(
-                        child: Text(
-                          glyph,
-                          style: AppFontStyles.appFont(
-                            fontSize: AppSize.fontSize_16,
-                            fontWeight: FontWeight.w500,
-                            color: colors.text,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          const Spacer(),
-          if (result != null)
-            Text(
-              '= ${MoneyFormat.amount(result)}',
-              style: AppFontStyles.appFont(
-                fontSize: AppSize.fontSize_14,
-                fontWeight: FontWeight.w500,
-                color: colors.text,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DateRow extends StatelessWidget {
+class _DateRow extends StatefulWidget {
   const _DateRow({required this.date});
 
   final CalendarDate? date;
+
+  @override
+  State<_DateRow> createState() => _DateRowState();
+}
+
+class _DateRowState extends State<_DateRow> {
+  bool _showCalendar = false;
 
   @override
   Widget build(BuildContext context) {
@@ -288,57 +219,86 @@ class _DateRow extends StatelessWidget {
     final bloc = context.read<TransactionFormBloc>();
     final today = CalendarDate.today();
     final yesterday = today.addDays(-1);
-    final current = date;
+    final current = widget.date;
     final isCustom =
         current != null && current != today && current != yesterday;
-    Future<void> pick() async {
-      final initial = current ?? today;
-      final picked = await showDatePicker(
-        context: context,
-        initialDate: DateTime(initial.year, initial.month, initial.day),
-        firstDate: DateTime(today.year - 10),
-        lastDate: DateTime(today.year + 1, 12, 31),
-      );
-      if (picked != null) {
-        bloc.add(
-          ChangeFormDate(CalendarDate(picked.year, picked.month, picked.day)),
-        );
-      }
-    }
-
+    final initial = current ?? today;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           l10n.dateLabel,
           style: AppFontStyles.appFont(
-            fontSize: AppSize.fontSize_11,
+            fontSize: AppSize.fontSize_12,
             fontWeight: FontWeight.w500,
             color: colors.textMuted,
           ),
         ),
         const SizedBox(height: AppSize.space_8),
-        Wrap(
-          spacing: AppSize.space_8,
-          runSpacing: AppSize.space_8,
-          children: [
-            _ChoiceChip(
-              label: l10n.dateToday,
-              isSelected: current == today,
-              onTap: () => bloc.add(ChangeFormDate(today)),
-            ),
-            _ChoiceChip(
-              label: l10n.dateYesterday,
-              isSelected: current == yesterday,
-              onTap: () => bloc.add(ChangeFormDate(yesterday)),
-            ),
-            _ChoiceChip(
-              label: isCustom ? AppDateFormat.display(current) : l10n.datePick,
-              icon: LucideIcons.calendar,
-              isSelected: isCustom,
-              onTap: pick,
-            ),
-          ],
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _ChoiceChip(
+                label: l10n.dateToday,
+                isSelected: current == today,
+                onTap: () {
+                  bloc.add(ChangeFormDate(today));
+                  setState(() => _showCalendar = false);
+                },
+              ),
+              const SizedBox(width: AppSize.space_8),
+              _ChoiceChip(
+                label: l10n.dateYesterday,
+                isSelected: current == yesterday,
+                onTap: () {
+                  bloc.add(ChangeFormDate(yesterday));
+                  setState(() => _showCalendar = false);
+                },
+              ),
+              const SizedBox(width: AppSize.space_8),
+              _ChoiceChip(
+                label: isCustom
+                    ? AppDateFormat.display(current)
+                    : l10n.datePick,
+                icon: LucideIcons.calendar,
+                isSelected: isCustom || _showCalendar,
+                onTap: () => setState(() => _showCalendar = !_showCalendar),
+              ),
+            ],
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          alignment: Alignment.topCenter,
+          child: _showCalendar
+              ? Padding(
+                  padding: const EdgeInsets.only(top: AppSize.padding_8),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(AppSize.radius_20),
+                    ),
+                    child: CalendarDatePicker(
+                      initialDate: DateTime(
+                        initial.year,
+                        initial.month,
+                        initial.day,
+                      ),
+                      firstDate: DateTime(today.year - 10),
+                      lastDate: DateTime(today.year + 1, 12, 31),
+                      onDateChanged: (picked) {
+                        bloc.add(
+                          ChangeFormDate(
+                            CalendarDate(picked.year, picked.month, picked.day),
+                          ),
+                        );
+                        setState(() => _showCalendar = false);
+                      },
+                    ),
+                  ),
+                )
+              : const SizedBox(width: double.infinity),
         ),
       ],
     );
@@ -363,7 +323,7 @@ class _CategoryPicker extends StatelessWidget {
         Text(
           context.l10n.categoryLabel,
           style: AppFontStyles.appFont(
-            fontSize: AppSize.fontSize_11,
+            fontSize: AppSize.fontSize_12,
             fontWeight: FontWeight.w500,
             color: colors.textMuted,
           ),
@@ -392,38 +352,336 @@ class _CategoryPicker extends StatelessWidget {
   }
 }
 
-class _BudgetToggle extends StatelessWidget {
-  const _BudgetToggle({required this.isOn});
+class _BudgetCheckbox extends StatelessWidget {
+  const _BudgetCheckbox({required this.isOn});
 
   final bool isOn;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSize.padding_16,
-        vertical: AppSize.padding_4,
-      ),
-      decoration: BoxDecoration(
-        color: colors.surface,
+    final bloc = context.read<TransactionFormBloc>();
+    return Material(
+      color: colors.surface,
+      borderRadius: BorderRadius.circular(AppSize.radius_20),
+      child: InkWell(
         borderRadius: BorderRadius.circular(AppSize.radius_20),
-      ),
-      child: SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        value: isOn,
-        activeThumbColor: colors.mint,
-        activeTrackColor: colors.ink,
-        title: Text(
-          context.l10n.countInBudget,
-          style: AppFontStyles.appFont(
-            fontSize: AppSize.fontSize_14,
-            fontWeight: FontWeight.w500,
-            color: colors.text,
+        onTap: () => bloc.add(const ToggleFormBudget()),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSize.padding_16,
+            vertical: AppSize.padding_12,
+          ),
+          child: Row(
+            children: [
+              SizedBox.square(
+                dimension: 20,
+                child: Checkbox(
+                  value: isOn,
+                  activeColor: colors.ink,
+                  checkColor: colors.textOnInk,
+                  side: BorderSide(color: colors.textMuted),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  onChanged: (_) => bloc.add(const ToggleFormBudget()),
+                ),
+              ),
+              const SizedBox(width: AppSize.space_12),
+              Text(
+                context.l10n.countInBudget,
+                style: AppFontStyles.appFont(
+                  fontSize: AppSize.fontSize_14,
+                  fontWeight: FontWeight.w500,
+                  color: colors.text,
+                ),
+              ),
+            ],
           ),
         ),
-        onChanged: (_) =>
-            context.read<TransactionFormBloc>().add(const ToggleFormBudget()),
+      ),
+    );
+  }
+}
+
+/// Auto icon in the description field, from the typed text and category.
+class _DescriptionIcon extends StatelessWidget {
+  const _DescriptionIcon({required this.state});
+
+  final TransactionFormState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    String? categoryName;
+    for (final category in state.categories) {
+      if (category.id == state.categoryId) {
+        categoryName = category.name;
+      }
+    }
+    final hasText = state.description.trim().isNotEmpty;
+    final visual = CategorySuggestion.visualFor(
+      category: categoryName,
+      description: state.description,
+      isIncome: state.isIncome,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(left: AppSize.padding_8),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        widthFactor: 1,
+        child: hasText
+            ? CommonCategoryIcon(visual: visual, size: 32)
+            : Opacity(
+                opacity: AppSize.opacity_60,
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: colors.card,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    CommonCategoryIcon.iconFor(visual.icon),
+                    size: AppSize.icon_16,
+                    color: colors.textMuted,
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+/// `AmountCalculatorInput.tsx`: the big centered amount with the live
+/// result and the + − × ÷ keys.
+class _AmountCard extends StatefulWidget {
+  const _AmountCard({
+    required this.controller,
+    required this.text,
+    required this.type,
+    required this.autofocus,
+  });
+
+  final TextEditingController controller;
+  final String text;
+  final ExpenseType type;
+  final bool autofocus;
+
+  @override
+  State<_AmountCard> createState() => _AmountCardState();
+}
+
+class _AmountCardState extends State<_AmountCard> {
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_onFocus);
+  }
+
+  @override
+  void dispose() {
+    _focus
+      ..removeListener(_onFocus)
+      ..dispose();
+    super.dispose();
+  }
+
+  /// Like the web's blur: a sum is replaced by its result.
+  void _onFocus() {
+    if (_focus.hasFocus) {
+      return;
+    }
+    final text = widget.controller.text;
+    if (!AmountExpression.isExpression(text)) {
+      return;
+    }
+    final result = AmountExpression.evaluate(text);
+    if (result != null) {
+      context.read<TransactionFormBloc>().add(
+        ChangeFormAmount(MoneyFormat.editable(result)),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final l10n = context.l10n;
+    final bloc = context.read<TransactionFormBloc>();
+    final accent = switch (widget.type) {
+      ExpenseType.income => colors.mintDeep,
+      ExpenseType.split => colors.fg,
+      ExpenseType.personal => colors.danger,
+    };
+    final result = AmountExpression.isExpression(widget.text)
+        ? AmountExpression.evaluate(widget.text)
+        : null;
+    final operators = [
+      (AmountExpression.plus, '+', l10n.operatorPlus),
+      (AmountExpression.minus, '−', l10n.operatorMinus),
+      (AmountExpression.times, '×', l10n.operatorTimes),
+      (AmountExpression.divide, '÷', l10n.operatorDivide),
+    ];
+    final hasText = widget.text.isNotEmpty;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _focus.requestFocus,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(
+          AppSize.padding_16,
+          AppSize.padding_12,
+          AppSize.padding_16,
+          AppSize.padding_16,
+        ),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(AppSize.radius_24),
+        ),
+        child: Column(
+          children: [
+            Text(
+              l10n.amountLabel.toUpperCase(),
+              style: AppFontStyles.appFont(
+                fontSize: AppSize.fontSize_11,
+                fontWeight: FontWeight.w500,
+                color: colors.textMuted,
+              ).copyWith(letterSpacing: 1),
+            ),
+            const SizedBox(height: AppSize.space_4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Opacity(
+                  opacity: AppSize.opacity_60,
+                  child: Text(
+                    MoneyFormat.symbol,
+                    style: AppFontStyles.appFont(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w700,
+                      color: accent,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSize.space_4),
+                Flexible(
+                  child: IntrinsicWidth(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 24),
+                      child: TextField(
+                        controller: widget.controller,
+                        focusNode: _focus,
+                        autofocus: widget.autofocus,
+                        textAlign: TextAlign.center,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(
+                            RegExp(r'[0-9.+\-*/ ]'),
+                          ),
+                        ],
+                        onChanged: (text) => bloc.add(ChangeFormAmount(text)),
+                        cursorColor: accent,
+                        style: AppFontStyles.appFont(
+                          fontSize: 36,
+                          fontWeight: FontWeight.w700,
+                          color: accent,
+                        ),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                          hintText: l10n.amountHint,
+                          hintStyle: AppFontStyles.appFont(
+                            fontSize: 36,
+                            fontWeight: FontWeight.w700,
+                            color: colors.textMuted.withValues(
+                              alpha: AppSize.opacity_30,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (result != null)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSize.padding_4),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: AppSize.padding_2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.mint.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(AppSize.radius_full),
+                  ),
+                  child: Text(
+                    '= ${MoneyFormat.amount(result)}',
+                    style: AppFontStyles.appFont(
+                      fontSize: AppSize.fontSize_12,
+                      fontWeight: FontWeight.w600,
+                      color: colors.mintDeep,
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(height: AppSize.space_8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (final (index, (operator, glyph, label))
+                    in operators.indexed) ...[
+                  if (index > 0) const SizedBox(width: AppSize.space_8),
+                  Semantics(
+                    button: true,
+                    label: label,
+                    excludeSemantics: true,
+                    child: Opacity(
+                      opacity: hasText ? 1 : AppSize.opacity_40,
+                      child: Material(
+                        color: colors.card,
+                        borderRadius: BorderRadius.circular(
+                          AppSize.radius_full,
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(
+                            AppSize.radius_full,
+                          ),
+                          onTap: hasText
+                              ? () => bloc.add(AppendFormOperator(operator))
+                              : null,
+                          child: SizedBox(
+                            width: 44,
+                            height: 36,
+                            child: Center(
+                              child: Text(
+                                glyph,
+                                style: AppFontStyles.appFont(
+                                  fontSize: AppSize.fontSize_16,
+                                  fontWeight: FontWeight.w500,
+                                  color: colors.text,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -456,7 +714,7 @@ class _ChoiceChip extends StatelessWidget {
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSize.height_40),
+            constraints: const BoxConstraints(minHeight: 36),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSize.padding_14,
@@ -473,7 +731,7 @@ class _ChoiceChip extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppFontStyles.appFont(
-                      fontSize: AppSize.fontSize_13,
+                      fontSize: AppSize.fontSize_12,
                       fontWeight: FontWeight.w500,
                       color: foreground,
                     ),
