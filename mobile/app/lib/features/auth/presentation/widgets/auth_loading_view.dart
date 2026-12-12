@@ -5,7 +5,7 @@ import 'package:flutter_app/core/constants/app_durations.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
 import 'package:flutter_app/core/extensions/context_extensions.dart';
-import 'package:flutter_app/features/auth/presentation/widgets/onboarding_art.dart';
+import 'package:flutter_app/common_components/common_illustration.dart';
 
 /// Full screen shown while a sign-in or sign-up request runs: the blob
 /// illustration, which blinks once, and a short line of what is happening.
@@ -66,13 +66,13 @@ class _AuthLoadingViewState extends State<AuthLoadingView>
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      const OnboardingArt(
+                      const CommonIllustration(
                         asset: AppAssets.onboardingLoading,
                         fallbackSize: AppSize.height_96,
                       ),
                       FadeTransition(
                         opacity: _closed,
-                        child: const OnboardingArt(
+                        child: const CommonIllustration(
                           asset: AppAssets.onboardingLoadingBlink,
                           fallbackSize: AppSize.height_96,
                         ),

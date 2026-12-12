@@ -17,6 +17,8 @@ import 'package:flutter_app/core/constants/app_colors.dart';
 import 'package:flutter_app/core/constants/app_durations.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
+import 'package:flutter_app/core/constants/app_assets.dart';
+import 'package:flutter_app/common_components/common_illustration.dart';
 import 'package:flutter_app/core/domain/category_suggestion.dart';
 import 'package:flutter_app/core/domain/entities/expense_entity.dart';
 import 'package:flutter_app/core/domain/entities/person_ref.dart';
@@ -196,13 +198,25 @@ class _Content extends StatelessWidget {
               color: colors.surface,
               borderRadius: BorderRadius.circular(AppSize.radius_24),
             ),
-            child: Text(
-              l10n.noGroupExpenses,
-              textAlign: TextAlign.center,
-              style: AppFontStyles.appFont(
-                fontSize: AppSize.fontSize_13,
-                color: colors.textMuted,
-              ),
+            child: Column(
+              children: [
+                const SizedBox(
+                  height: AppSize.height_140,
+                  child: CommonIllustration(
+                    asset: AppAssets.emptyGroupExpenses,
+                    fallbackSize: AppSize.height_56,
+                  ),
+                ),
+                const SizedBox(height: AppSize.space_12),
+                Text(
+                  l10n.noGroupExpenses,
+                  textAlign: TextAlign.center,
+                  style: AppFontStyles.appFont(
+                    fontSize: AppSize.fontSize_13,
+                    color: colors.textMuted,
+                  ),
+                ),
+              ],
             ),
           )
         else

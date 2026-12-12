@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_app/common_components/common_app_logo.dart';
 
-/// An onboarding illustration from `assets/images/`. While the file is not
+/// An illustration from `assets/images/` (onboarding, empty states). While the file is not
 /// in the project yet, the logo stands in at [fallbackSize].
-class OnboardingArt extends StatelessWidget {
-  const OnboardingArt({
+class CommonIllustration extends StatelessWidget {
+  const CommonIllustration({
     super.key,
     required this.asset,
     required this.fallbackSize,

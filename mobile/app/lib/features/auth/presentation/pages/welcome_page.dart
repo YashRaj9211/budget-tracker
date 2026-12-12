@@ -11,7 +11,7 @@ import 'package:flutter_app/core/constants/app_size.dart';
 import 'package:flutter_app/core/extensions/context_extensions.dart';
 import 'package:flutter_app/core/routing/app_router.dart';
 import 'package:flutter_app/features/auth/presentation/widgets/auth_text_action.dart';
-import 'package:flutter_app/features/auth/presentation/widgets/onboarding_art.dart';
+import 'package:flutter_app/common_components/common_illustration.dart';
 
 /// First screen for signed-out users (`/auth` on the web).
 class WelcomePage extends StatelessWidget {
@@ -31,6 +31,7 @@ class _WelcomeView extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final l10n = context.l10n;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final artHeight = math.max(
       AppSize.height_240,
       MediaQuery.sizeOf(context).height * _artShare,
@@ -42,12 +43,51 @@ class _WelcomeView extends StatelessWidget {
           SliverToBoxAdapter(
             child: SizedBox(
               height: artHeight,
-              child: const OnboardingArt(
-                asset: AppAssets.onboardingWelcome,
-                fit: BoxFit.cover,
-                alignment: Alignment.topCenter,
-                fallbackSize: AppSize.height_140,
-              ),
+              child: isDark
+                  ? const ClipRRect(
+                      // The photo is light; on the dark canvas it ends on a
+                      // rounded edge instead of fading into it.
+                      borderRadius: BorderRadius.vertical(
+                        bottom: Radius.circular(AppSize.radius_28),
+                      ),
+                      child: CommonIllustration(
+                        asset: AppAssets.onboardingWelcome,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
+                        fallbackSize: AppSize.height_140,
+                      ),
+                    )
+                  : Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        const CommonIllustration(
+                          asset: AppAssets.onboardingWelcome,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          fallbackSize: AppSize.height_140,
+                        ),
+                        // The photo's paper is a shade off the canvas, so its
+                        // bottom edge fades into the page instead of a seam.
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: AppSize.height_96,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  colors.canvas.withValues(alpha: 0),
+                                  colors.canvas,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
           SliverFillRemaining(

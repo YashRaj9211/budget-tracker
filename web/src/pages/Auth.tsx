@@ -12,7 +12,6 @@ import {
 	Loader2,
 	KeyRound,
 	ArrowLeft,
-	ShieldCheck,
 	AlertCircle,
 	RefreshCw,
 } from 'lucide-react';
@@ -259,7 +258,7 @@ export default function Auth() {
 	};
 
 	return (
-		<div className="min-h-screen w-full bg-card text-text flex flex-col justify-between relative overflow-x-hidden select-none">
+		<div className={`min-h-screen w-full ${mode === 'welcome' ? 'bg-canvas' : 'bg-card'} text-text flex flex-col justify-between relative overflow-x-hidden select-none`}>
 			{/* Hidden preloader checks for custom user images */}
 			<img
 				src={CUSTOM_HERO_IMAGE}
@@ -281,69 +280,43 @@ export default function Auth() {
 				{/* ========================================================= */}
 				{mode === 'welcome' ? (
 					<div className="flex-1 flex flex-col justify-between relative z-10">
-						{/* Top Organic Wave Hero */}
-						<div className="relative w-full h-[320px] sm:h-[350px] flex flex-col items-center justify-center overflow-hidden">
-							{/* Soft Mint Gradient Backdrop */}
-							<div className="absolute inset-0 bg-gradient-to-b from-[#C4F7BE] via-[#A8F5A2] to-[#8EEB87]">
-								{/* Subtle geometric pattern layer */}
-								<div className="absolute inset-0 hatched opacity-10" />
-
-								{/* Organic Wave SVG Divider */}
-								<svg
-									className="absolute -bottom-1 left-0 w-full h-20 text-card"
-									viewBox="0 0 400 120"
-									fill="currentColor"
-									preserveAspectRatio="none"
-								>
-									<path d="M0,0 C80,60 160,110 240,65 C310,25 365,60 400,90 L400,120 L0,120 Z" />
-								</svg>
-							</div>
-
-							{/* Hero Brand Icon & Wordmark Slot (Slot: auth-hero-illustration) */}
-							<div className="relative z-10 flex flex-col items-center -translate-y-2">
-								<div
-									id="auth-hero-illustration"
-									className="w-24 h-24 sm:w-28 sm:h-28 rounded-[28px] overflow-hidden shadow-xl shadow-mint-deep/20 transition-transform hover:scale-105 border-2 border-white/70 bg-white/40 backdrop-blur-sm p-1 flex items-center justify-center"
-								>
-									<AnimatedLogo state="idle" size={96} title="Divvit Mascot" />
-								</div>
-
-								{/* Brand Script Title */}
-								<h2 className="mt-3.5 text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-									divvit
-								</h2>
-								<span className="text-[11px] font-medium tracking-widest uppercase text-ink/70">
-									budget • track • split
-								</span>
-							</div>
+						{/* Illustrated hero: the photo's paper fades into the page */}
+						<div className="relative w-full h-[52vh] min-h-[260px] overflow-hidden dark:rounded-b-[28px]">
+							<img
+								src="/illustrations/onboarding_welcome.png"
+								alt=""
+								className="absolute inset-0 w-full h-full object-cover object-top"
+							/>
+							<div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-canvas dark:hidden" />
 						</div>
 
-						{/* Bottom Content Area */}
-						<div className="px-6 sm:px-8 pt-2 pb-8 flex flex-col items-center text-center">
-							<h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-text mb-2">
-								Smart Spending
+						{/* Bottom content */}
+						<div className="px-6 sm:px-8 pt-6 pb-6 flex flex-col flex-1">
+							<div className="flex items-center gap-2 mb-4">
+								<AnimatedLogo state="idle" size={24} title="divvit" />
+								<span className="text-sm font-medium text-text">divvit</span>
+								<span className="text-xs text-text-muted">budget • track • split</span>
+							</div>
+							<h1 className="text-[28px] leading-tight font-medium text-text mb-3">
+								Track what you spend. Split what you share
 							</h1>
-							<p className="text-xs sm:text-sm text-text-muted leading-relaxed max-w-[280px] mb-8">
-								Manage personal expenses, split bills effortlessly with friends, and stay stress-free.
+							<p className="text-sm text-text-muted leading-relaxed mb-8">
+								Your daily budget and the bills you share with friends, in one place
 							</p>
-
-							{/* Primary Action Button (Create Account) */}
+							<div className="flex-1" />
 							<button
 								type="button"
 								onClick={() => handleSwitchMode('signup')}
-								className="w-full h-[50px] rounded-full bg-ink hover:bg-ink-soft active:scale-[0.98] text-white font-medium text-xs sm:text-sm tracking-wider uppercase shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 mb-3"
+								className="w-full h-[52px] rounded-full bg-ink hover:bg-ink-soft active:scale-[0.98] text-white font-medium text-sm transition-[background-color,transform] cursor-pointer flex items-center justify-center mb-2"
 							>
-								<span>Create Account</span>
-								<ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+								Create account
 							</button>
-
-							{/* Secondary Button (Sign In) */}
 							<button
 								type="button"
 								onClick={() => handleSwitchMode('login')}
-								className="w-full h-[46px] rounded-full bg-surface hover:bg-surface/80 text-text font-medium text-xs sm:text-sm tracking-wider uppercase transition-colors cursor-pointer"
+								className="w-full h-11 rounded-full text-text font-medium text-sm hover:bg-surface transition-colors cursor-pointer"
 							>
-								Sign In
+								I already have an account
 							</button>
 						</div>
 					</div>
@@ -597,22 +570,15 @@ export default function Auth() {
 										<div className="pt-1">
 											{/* OTP Security Badge / Illustration Slot (Slot: auth-otp-badge) */}
 											<div className="flex flex-col items-center justify-center my-2">
-												<div
+												<img
 													id="auth-otp-badge"
-													className="w-16 h-16 rounded-[22px] bg-card border border-mint flex items-center justify-center p-1.5 shadow-sm mb-2 relative"
-												>
-													<AnimatedLogo
-														state={isLoading ? 'loading' : error ? 'error' : 'idle'}
-														size={52}
-														title="Divvit Security Mascot"
-													/>
-													<div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-ink text-mint flex items-center justify-center shadow-xs">
-														<ShieldCheck className="w-3.5 h-3.5" strokeWidth={2.5} />
-													</div>
-												</div>
+													src="/illustrations/onboarding_email.png"
+													alt=""
+													className="h-40 w-40 object-contain mb-2"
+												/>
 												<div className="text-center">
-													<span className="text-[11px] font-medium text-text-muted">
-														Code sent to <strong className="text-text font-semibold">{email}</strong>
+													<span className="text-xs text-text-muted">
+														Code sent to <span className="text-text font-medium">{email}</span>
 													</span>
 												</div>
 											</div>

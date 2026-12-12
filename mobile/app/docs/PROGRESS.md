@@ -288,3 +288,14 @@ Status: `dart format` and `flutter analyze` run: zero issues. Not checked on a d
 
 Known: illustrations not added yet (logo fallback shows). Not checked on a device.
 Status: `flutter gen-l10n`, `dart format`, `flutter analyze` run: zero issues.
+
+## Change log: 2026-12-12 (illustrations added)
+
+- Created `assets/images/onboarding_welcome.png`, `onboarding_email.png`, `onboarding_loading.png`, `onboarding_loading_blink.png`, `empty_transactions.png`, `empty_groups.png`, `empty_group_expenses.png`: user-generated clay illustrations, squares scaled to 640 px with ffmpeg; the two empty-state scenes are crops of one combined image.
+- Moved `features/auth/presentation/widgets/onboarding_art.dart` → `lib/common_components/common_illustration.dart` (`CommonIllustration`): now shared by auth, home and split.
+- Modified `lib/core/constants/app_assets.dart`: three empty-state paths.
+- Modified `home_page.dart`, `split_page.dart`, `group_detail_page.dart`: empty states show their illustration instead of an icon or logo.
+- Modified `welcome_page.dart`: bottom of the photo fades into the canvas in light theme; in dark theme it ends on a 28 px rounded edge instead.
+- Web: copied the same files to `web/public/illustrations/`; `Auth.tsx` welcome hero uses the photo with the same copy as the app, the code step uses the envelope; `Home.tsx`, `Split.tsx`, `GroupDetailView.tsx` empty states use the illustrations.
+
+Status: `dart format`, `flutter analyze`: zero issues. Web `tsc --noEmit` clean; eslint on `Auth.tsx` has one existing error (set-state-in-effect, line 94), none new. Web welcome checked in the browser at 375 px, light and dark. App not checked on a device.

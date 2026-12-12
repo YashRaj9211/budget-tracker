@@ -214,7 +214,7 @@ function Home() {
 							shownGroups.map((group) => <TransactionList key={group.date} group={group} />)
 						) : (
 							<div className="p-8 bg-surface rounded-[24px] text-center flex flex-col items-center justify-center">
-								<AnimatedLogo state="idle" size={52} className="mb-2 opacity-85" title="No transactions yet" />
+								<img src="/illustrations/empty_transactions.png" alt="" className="h-40 w-40 object-contain mb-3" />
 								<p className="text-sm font-medium text-text">
 									{showBudgetOnly ? 'No expenses in this budget yet' : 'No transactions this month'}
 								</p>

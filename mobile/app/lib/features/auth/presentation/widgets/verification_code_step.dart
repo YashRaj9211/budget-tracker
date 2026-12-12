@@ -5,7 +5,7 @@ import 'package:flutter_app/core/constants/app_assets.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
 import 'package:flutter_app/core/extensions/context_extensions.dart';
 import 'package:flutter_app/features/auth/presentation/widgets/auth_text_action.dart';
-import 'package:flutter_app/features/auth/presentation/widgets/onboarding_art.dart';
+import 'package:flutter_app/common_components/common_illustration.dart';
 import 'package:flutter_app/features/auth/presentation/widgets/verification_code_input.dart';
 
 /// Code step of login and sign-up: the envelope illustration, the six boxes
@@ -44,7 +44,7 @@ class VerificationCodeStep extends StatelessWidget {
       children: [
         const SizedBox(
           height: AppSize.height_160,
-          child: OnboardingArt(
+          child: CommonIllustration(
             asset: AppAssets.onboardingEmail,
             fallbackSize: AppSize.height_64,
           ),

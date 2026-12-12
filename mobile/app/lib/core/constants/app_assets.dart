@@ -12,4 +12,11 @@ abstract final class AppAssets {
       'assets/images/onboarding_loading.png';
   static const String onboardingLoadingBlink =
       'assets/images/onboarding_loading_blink.png';
+
+  /// Empty-state illustrations.
+  static const String emptyTransactions =
+      'assets/images/empty_transactions.png';
+  static const String emptyGroups = 'assets/images/empty_groups.png';
+  static const String emptyGroupExpenses =
+      'assets/images/empty_group_expenses.png';
 }

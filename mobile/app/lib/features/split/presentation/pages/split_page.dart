@@ -11,6 +11,8 @@ import 'package:flutter_app/common_components/common_offline_banner.dart';
 import 'package:flutter_app/common_components/common_snackbar.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
+import 'package:flutter_app/core/constants/app_assets.dart';
+import 'package:flutter_app/common_components/common_illustration.dart';
 import 'package:flutter_app/core/extensions/context_extensions.dart';
 import 'package:flutter_app/core/extensions/failure_message_extension.dart';
 import 'package:flutter_app/core/routing/app_router.dart';
@@ -226,7 +228,13 @@ class _EmptyGroups extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: AppSize.padding_16),
         child: Column(
           children: [
-            const CommonAnimatedLogo(size: AppSize.height_60),
+            const SizedBox(
+              height: AppSize.height_160,
+              child: CommonIllustration(
+                asset: AppAssets.emptyGroups,
+                fallbackSize: AppSize.height_56,
+              ),
+            ),
             const SizedBox(height: AppSize.space_12),
             Text(
               l10n.noGroupsYet,

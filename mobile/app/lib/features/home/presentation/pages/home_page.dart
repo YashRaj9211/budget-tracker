@@ -11,6 +11,8 @@ import 'package:flutter_app/common_components/common_month_switcher.dart';
 import 'package:flutter_app/common_components/common_offline_banner.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
+import 'package:flutter_app/core/constants/app_assets.dart';
+import 'package:flutter_app/common_components/common_illustration.dart';
 import 'package:flutter_app/core/domain/calendar_date.dart';
 import 'package:flutter_app/core/domain/feed.dart';
 import 'package:flutter_app/core/extensions/context_extensions.dart';
@@ -423,12 +425,14 @@ class _EmptyTransactions extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(
-            LucideIcons.receiptText,
-            size: AppSize.icon_32,
-            color: colors.textMuted,
+          const SizedBox(
+            height: AppSize.height_160,
+            child: CommonIllustration(
+              asset: AppAssets.emptyTransactions,
+              fallbackSize: AppSize.height_56,
+            ),
           ),
-          const SizedBox(height: AppSize.space_8),
+          const SizedBox(height: AppSize.space_12),
           Text(
             isBudgetOnly ? l10n.noBudgetExpenses : l10n.noTransactionsThisMonth,
             textAlign: TextAlign.center,

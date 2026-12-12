@@ -425,7 +425,8 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 				</h3>
 
 				{groupSplits.length === 0 ? (
-					<div className="p-8 bg-surface rounded-[24px] text-center">
+					<div className="p-8 bg-surface rounded-[24px] text-center flex flex-col items-center">
+						<img src="/illustrations/empty_group_expenses.png" alt="" className="h-36 w-36 object-contain mb-3" />
 						<p className="text-[13px] text-text-muted">No split expenses recorded in this group yet.</p>
 					</div>
 				) : (
