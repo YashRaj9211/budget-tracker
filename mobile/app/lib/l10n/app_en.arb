@@ -3,15 +3,19 @@
   "appTitle": "Divvit",
   "brandName": "divvit",
   "brandTagline": "budget • track • split",
-  "welcomeTitle": "Smart Spending",
-  "welcomeDescription": "Manage personal expenses, split bills effortlessly with friends, and stay stress-free.",
-  "createAccount": "Create Account",
-  "signIn": "Sign In",
-  "loginTitle": "Welcome Back!",
+  "welcomeTitle": "Track what you spend. Split what you share",
+  "welcomeDescription": "Your daily budget and the bills you share with friends, in one place",
+  "createAccount": "Create account",
+  "haveAccountLink": "I already have an account",
+  "authLoadingSignIn": "Signing you in",
+  "authLoadingSetup": "Setting up your budget",
+  "authLoadingHint": "This takes a few seconds",
+  "signIn": "Sign in",
+  "loginTitle": "Sign in",
   "loginSubtitlePassword": "Sign in to access your budget and split balances",
   "loginSubtitleCode": "Sign in password-free with a secure email code",
-  "loginCodeTitle": "Enter Code",
-  "loginCodeSubtitle": "Enter the 6-digit code sent to {email}",
+  "loginCodeTitle": "Check your email",
+  "loginCodeSubtitle": "We sent a 6-digit code to {email}",
   "@loginCodeSubtitle": {
     "placeholders": {
       "email": {
@@ -19,10 +23,10 @@
       }
     }
   },
-  "signupTitle": "Welcome!",
-  "signupSubtitle": "Create an account to join Divvit and manage expenses",
-  "signupCodeTitle": "Verify Your Email",
-  "signupCodeSubtitle": "Enter the 6-digit verification code sent to {email}",
+  "signupTitle": "Create your account",
+  "signupSubtitle": "Join divvit to track your budget and split bills",
+  "signupCodeTitle": "Check your email",
+  "signupCodeSubtitle": "We sent a 6-digit code to {email}",
   "@signupCodeSubtitle": {
     "placeholders": {
       "email": {
@@ -30,18 +34,18 @@
       }
     }
   },
-  "fullNameLabel": "Full Name",
+  "fullNameLabel": "Full name",
   "fullNameHint": "e.g. Yash Raj",
   "usernameLabel": "Username",
   "usernameHint": "yashraj",
-  "emailLabel": "Email Address",
+  "emailLabel": "Email",
   "emailHint": "name@example.com",
   "passwordLabel": "Password",
   "passwordHint": "••••••••",
   "phoneLabel": "Phone Number",
   "optionalLabel": "(optional)",
   "phoneHint": "+91 98765 43210",
-  "usernameChecking": "Checking availability...",
+  "usernameChecking": "Checking availability…",
   "usernameAvailable": "@{username} is available",
   "@usernameAvailable": {
     "placeholders": {
@@ -54,14 +58,14 @@
   "signInWithPasswordInstead": "Sign in with password instead",
   "forgotPasswordUseCode": "Forgot password? Sign in with Email OTP",
   "continueToVerification": "Continue to Verification",
-  "verifyAndCreateAccount": "Verify & Create Account",
+  "verifyAndCreateAccount": "Verify and create account",
   "sendVerificationCode": "Send Verification Code",
-  "verifyAndSignIn": "Verify & Sign In",
-  "processing": "Processing...",
+  "verifyAndSignIn": "Verify and sign in",
+  "processing": "Processing…",
   "codeSentTo": "Code sent to",
   "changeDetails": "Change details",
   "changeEmail": "Change email",
-  "resendCode": "Resend Code",
+  "resendCode": "Resend code",
   "resendCodeIn": "Resend in {seconds}s",
   "@resendCodeIn": {
     "placeholders": {

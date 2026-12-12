@@ -2,4 +2,14 @@
 abstract final class AppAssets {
   /// App logo (`web/public/budget-tracker-icon.svg`).
   static const String logo = 'assets/images/logo.svg';
+
+  /// Onboarding illustrations. Until a file is added, the screens fall back
+  /// to the logo, so a missing image never breaks the flow.
+  static const String onboardingWelcome =
+      'assets/images/onboarding_welcome.png';
+  static const String onboardingEmail = 'assets/images/onboarding_email.png';
+  static const String onboardingLoading =
+      'assets/images/onboarding_loading.png';
+  static const String onboardingLoadingBlink =
+      'assets/images/onboarding_loading_blink.png';
 }

@@ -60,6 +60,7 @@ class _SignupView extends StatelessWidget {
                 : l10n.signupSubtitle,
             errorMessage: state.failure?.message(l10n),
             isSubmitting: state.isSubmitting,
+            loadingTitle: isCodeStep ? l10n.authLoadingSetup : null,
             submitLabel: isCodeStep
                 ? l10n.verifyAndCreateAccount
                 : l10n.continueToVerification,

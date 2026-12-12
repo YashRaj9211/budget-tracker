@@ -71,6 +71,9 @@ class _LoginView extends StatelessWidget {
             subtitle: subtitle,
             errorMessage: state.failure?.message(l10n),
             isSubmitting: state.isSubmitting,
+            loadingTitle: isPassword || isCodeStep
+                ? l10n.authLoadingSignIn
+                : null,
             submitLabel: submitLabel,
             onSubmit: canSubmit ? () => bloc.add(const SubmitLogin()) : null,
             onBack: () => isCodeStep
@@ -165,7 +168,7 @@ class _LoginFieldsState extends State<_LoginFields> {
               ),
             ),
           if (isPassword) ...[
-            const SizedBox(height: AppSize.space_14),
+            const SizedBox(height: AppSize.space_16),
             CommonTextField(
               label: l10n.passwordLabel,
               hintText: l10n.passwordHint,
@@ -204,7 +207,7 @@ class _LoginFieldsState extends State<_LoginFields> {
                 ),
               ),
           ],
-          const SizedBox(height: AppSize.space_14),
+          const SizedBox(height: AppSize.space_16),
         ],
       ),
     );

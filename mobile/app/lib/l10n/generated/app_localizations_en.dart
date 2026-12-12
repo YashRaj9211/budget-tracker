@@ -19,20 +19,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get brandTagline => 'budget • track • split';
 
   @override
-  String get welcomeTitle => 'Smart Spending';
+  String get welcomeTitle => 'Track what you spend. Split what you share';
 
   @override
   String get welcomeDescription =>
-      'Manage personal expenses, split bills effortlessly with friends, and stay stress-free.';
+      'Your daily budget and the bills you share with friends, in one place';
 
   @override
-  String get createAccount => 'Create Account';
+  String get createAccount => 'Create account';
 
   @override
-  String get signIn => 'Sign In';
+  String get haveAccountLink => 'I already have an account';
 
   @override
-  String get loginTitle => 'Welcome Back!';
+  String get authLoadingSignIn => 'Signing you in';
+
+  @override
+  String get authLoadingSetup => 'Setting up your budget';
+
+  @override
+  String get authLoadingHint => 'This takes a few seconds';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get loginTitle => 'Sign in';
 
   @override
   String get loginSubtitlePassword =>
@@ -43,30 +55,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sign in password-free with a secure email code';
 
   @override
-  String get loginCodeTitle => 'Enter Code';
+  String get loginCodeTitle => 'Check your email';
 
   @override
   String loginCodeSubtitle(String email) {
-    return 'Enter the 6-digit code sent to $email';
+    return 'We sent a 6-digit code to $email';
   }
 
   @override
-  String get signupTitle => 'Welcome!';
+  String get signupTitle => 'Create your account';
 
   @override
   String get signupSubtitle =>
-      'Create an account to join Divvit and manage expenses';
+      'Join divvit to track your budget and split bills';
 
   @override
-  String get signupCodeTitle => 'Verify Your Email';
+  String get signupCodeTitle => 'Check your email';
 
   @override
   String signupCodeSubtitle(String email) {
-    return 'Enter the 6-digit verification code sent to $email';
+    return 'We sent a 6-digit code to $email';
   }
 
   @override
-  String get fullNameLabel => 'Full Name';
+  String get fullNameLabel => 'Full name';
 
   @override
   String get fullNameHint => 'e.g. Yash Raj';
@@ -78,7 +90,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usernameHint => 'yashraj';
 
   @override
-  String get emailLabel => 'Email Address';
+  String get emailLabel => 'Email';
 
   @override
   String get emailHint => 'name@example.com';
@@ -99,7 +111,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneHint => '+91 98765 43210';
 
   @override
-  String get usernameChecking => 'Checking availability...';
+  String get usernameChecking => 'Checking availability…';
 
   @override
   String usernameAvailable(String username) {
@@ -119,16 +131,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continueToVerification => 'Continue to Verification';
 
   @override
-  String get verifyAndCreateAccount => 'Verify & Create Account';
+  String get verifyAndCreateAccount => 'Verify and create account';
 
   @override
   String get sendVerificationCode => 'Send Verification Code';
 
   @override
-  String get verifyAndSignIn => 'Verify & Sign In';
+  String get verifyAndSignIn => 'Verify and sign in';
 
   @override
-  String get processing => 'Processing...';
+  String get processing => 'Processing…';
 
   @override
   String get codeSentTo => 'Code sent to';
@@ -140,7 +152,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get changeEmail => 'Change email';
 
   @override
-  String get resendCode => 'Resend Code';
+  String get resendCode => 'Resend code';
 
   @override
   String resendCodeIn(int seconds) {

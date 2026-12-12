@@ -112,31 +112,55 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Smart Spending'**
+  /// **'Track what you spend. Split what you share'**
   String get welcomeTitle;
 
   /// No description provided for @welcomeDescription.
   ///
   /// In en, this message translates to:
-  /// **'Manage personal expenses, split bills effortlessly with friends, and stay stress-free.'**
+  /// **'Your daily budget and the bills you share with friends, in one place'**
   String get welcomeDescription;
 
   /// No description provided for @createAccount.
   ///
   /// In en, this message translates to:
-  /// **'Create Account'**
+  /// **'Create account'**
   String get createAccount;
+
+  /// No description provided for @haveAccountLink.
+  ///
+  /// In en, this message translates to:
+  /// **'I already have an account'**
+  String get haveAccountLink;
+
+  /// No description provided for @authLoadingSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing you in'**
+  String get authLoadingSignIn;
+
+  /// No description provided for @authLoadingSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting up your budget'**
+  String get authLoadingSetup;
+
+  /// No description provided for @authLoadingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This takes a few seconds'**
+  String get authLoadingHint;
 
   /// No description provided for @signIn.
   ///
   /// In en, this message translates to:
-  /// **'Sign In'**
+  /// **'Sign in'**
   String get signIn;
 
   /// No description provided for @loginTitle.
   ///
   /// In en, this message translates to:
-  /// **'Welcome Back!'**
+  /// **'Sign in'**
   String get loginTitle;
 
   /// No description provided for @loginSubtitlePassword.
@@ -154,43 +178,43 @@ abstract class AppLocalizations {
   /// No description provided for @loginCodeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Enter Code'**
+  /// **'Check your email'**
   String get loginCodeTitle;
 
   /// No description provided for @loginCodeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Enter the 6-digit code sent to {email}'**
+  /// **'We sent a 6-digit code to {email}'**
   String loginCodeSubtitle(String email);
 
   /// No description provided for @signupTitle.
   ///
   /// In en, this message translates to:
-  /// **'Welcome!'**
+  /// **'Create your account'**
   String get signupTitle;
 
   /// No description provided for @signupSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Create an account to join Divvit and manage expenses'**
+  /// **'Join divvit to track your budget and split bills'**
   String get signupSubtitle;
 
   /// No description provided for @signupCodeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Verify Your Email'**
+  /// **'Check your email'**
   String get signupCodeTitle;
 
   /// No description provided for @signupCodeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Enter the 6-digit verification code sent to {email}'**
+  /// **'We sent a 6-digit code to {email}'**
   String signupCodeSubtitle(String email);
 
   /// No description provided for @fullNameLabel.
   ///
   /// In en, this message translates to:
-  /// **'Full Name'**
+  /// **'Full name'**
   String get fullNameLabel;
 
   /// No description provided for @fullNameHint.
@@ -214,7 +238,7 @@ abstract class AppLocalizations {
   /// No description provided for @emailLabel.
   ///
   /// In en, this message translates to:
-  /// **'Email Address'**
+  /// **'Email'**
   String get emailLabel;
 
   /// No description provided for @emailHint.
@@ -256,7 +280,7 @@ abstract class AppLocalizations {
   /// No description provided for @usernameChecking.
   ///
   /// In en, this message translates to:
-  /// **'Checking availability...'**
+  /// **'Checking availability…'**
   String get usernameChecking;
 
   /// No description provided for @usernameAvailable.
@@ -292,7 +316,7 @@ abstract class AppLocalizations {
   /// No description provided for @verifyAndCreateAccount.
   ///
   /// In en, this message translates to:
-  /// **'Verify & Create Account'**
+  /// **'Verify and create account'**
   String get verifyAndCreateAccount;
 
   /// No description provided for @sendVerificationCode.
@@ -304,13 +328,13 @@ abstract class AppLocalizations {
   /// No description provided for @verifyAndSignIn.
   ///
   /// In en, this message translates to:
-  /// **'Verify & Sign In'**
+  /// **'Verify and sign in'**
   String get verifyAndSignIn;
 
   /// No description provided for @processing.
   ///
   /// In en, this message translates to:
-  /// **'Processing...'**
+  /// **'Processing…'**
   String get processing;
 
   /// No description provided for @codeSentTo.
@@ -334,7 +358,7 @@ abstract class AppLocalizations {
   /// No description provided for @resendCode.
   ///
   /// In en, this message translates to:
-  /// **'Resend Code'**
+  /// **'Resend code'**
   String get resendCode;
 
   /// No description provided for @resendCodeIn.

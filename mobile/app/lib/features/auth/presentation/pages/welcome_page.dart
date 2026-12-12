@@ -1,16 +1,17 @@
+import 'dart:math' as math;
+
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_app/common_components/common_app_logo.dart';
 import 'package:flutter_app/common_components/common_button.dart';
-import 'package:flutter_app/common_components/common_hatch_pattern.dart';
-import 'package:flutter_app/core/constants/app_colors.dart';
+import 'package:flutter_app/core/constants/app_assets.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
 import 'package:flutter_app/core/extensions/context_extensions.dart';
 import 'package:flutter_app/core/routing/app_router.dart';
-import 'package:flutter_app/features/auth/presentation/widgets/auth_wave.dart';
+import 'package:flutter_app/features/auth/presentation/widgets/auth_text_action.dart';
+import 'package:flutter_app/features/auth/presentation/widgets/onboarding_art.dart';
 
 /// First screen for signed-out users (`/auth` on the web).
 class WelcomePage extends StatelessWidget {
@@ -23,15 +24,32 @@ class WelcomePage extends StatelessWidget {
 class _WelcomeView extends StatelessWidget {
   const _WelcomeView();
 
+  /// Share of the screen height the illustration takes, edge to edge.
+  static const double _artShare = 0.52;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final l10n = context.l10n;
+    final artHeight = math.max(
+      AppSize.height_240,
+      MediaQuery.sizeOf(context).height * _artShare,
+    );
     return Scaffold(
-      backgroundColor: colors.card,
+      backgroundColor: colors.canvas,
       body: CustomScrollView(
         slivers: [
-          const SliverToBoxAdapter(child: _Hero()),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: artHeight,
+              child: const OnboardingArt(
+                asset: AppAssets.onboardingWelcome,
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                fallbackSize: AppSize.height_140,
+              ),
+            ),
+          ),
           SliverFillRemaining(
             hasScrollBody: false,
             child: SafeArea(
@@ -39,55 +57,52 @@ class _WelcomeView extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSize.padding_24,
-                  AppSize.padding_8,
                   AppSize.padding_24,
-                  AppSize.padding_32,
+                  AppSize.padding_24,
+                  AppSize.padding_24,
                 ),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const _BrandRow(),
+                    const SizedBox(height: AppSize.space_16),
                     Semantics(
                       header: true,
                       child: Text(
                         l10n.welcomeTitle,
-                        textAlign: TextAlign.center,
                         style: AppFontStyles.appFont(
-                          fontSize: AppSize.fontSize_24,
-                          fontWeight: FontWeight.w700,
+                          fontSize: AppSize.fontSize_28,
+                          fontWeight: FontWeight.w500,
                           color: colors.text,
-                          tracking: AppSize.tracking_tight,
+                          height: AppSize.lineHeight_tight,
                         ),
                       ),
                     ),
-                    const SizedBox(height: AppSize.space_8),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: AppSize.width_280,
-                      ),
-                      child: Text(
-                        l10n.welcomeDescription,
-                        textAlign: TextAlign.center,
-                        style: AppFontStyles.appFont(
-                          fontSize: AppSize.fontSize_12,
-                          color: colors.textMuted,
-                          height: AppSize.lineHeight_relaxed,
-                        ),
+                    const SizedBox(height: AppSize.space_12),
+                    Text(
+                      l10n.welcomeDescription,
+                      style: AppFontStyles.appFont(
+                        fontSize: AppSize.fontSize_14,
+                        color: colors.textMuted,
+                        height: AppSize.lineHeight_relaxed,
                       ),
                     ),
                     const SizedBox(height: AppSize.space_32),
+                    const Spacer(),
                     CommonButton(
                       label: l10n.createAccount,
-                      height: AppSize.height_50,
-                      isUppercase: true,
-                      hasShadow: true,
-                      trailingIcon: LucideIcons.arrowRight,
+                      height: AppSize.height_52,
+                      labelFontSize: AppSize.fontSize_14,
                       onPressed: () => context.pushNamed(AppRouter.signupName),
                     ),
-                    const SizedBox(height: AppSize.space_12),
-                    CommonButton(
-                      label: l10n.signIn,
-                      variant: CommonButtonVariant.surface,
-                      isUppercase: true,
-                      onPressed: () => context.pushNamed(AppRouter.loginName),
+                    const SizedBox(height: AppSize.space_8),
+                    Center(
+                      child: AuthTextAction(
+                        label: l10n.haveAccountLink,
+                        color: colors.text,
+                        fontSize: AppSize.fontSize_14,
+                        onTap: () => context.pushNamed(AppRouter.loginName),
+                      ),
                     ),
                   ],
                 ),
@@ -100,105 +115,39 @@ class _WelcomeView extends StatelessWidget {
   }
 }
 
-/// Mint gradient with hatch, wave edge, logo tile and wordmark.
-class _Hero extends StatelessWidget {
-  const _Hero();
+/// Logo, wordmark and the plain lowercase tagline in one quiet row.
+class _BrandRow extends StatelessWidget {
+  const _BrandRow();
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final l10n = context.l10n;
-    final topInset = MediaQuery.paddingOf(context).top;
-    return SizedBox(
-      height: AppSize.height_320 + topInset,
-      child: Stack(
-        clipBehavior: Clip.hardEdge,
-        children: [
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.mintGradientWelcomeStart,
-                    AppColors.mint100,
-                    AppColors.mintGradientEnd,
-                  ],
-                ),
-              ),
+    return Row(
+      children: [
+        CommonAppLogo(size: AppSize.icon_24, semanticLabel: l10n.appTitle),
+        const SizedBox(width: AppSize.space_8),
+        Text(
+          l10n.brandName,
+          style: AppFontStyles.appFont(
+            fontSize: AppSize.fontSize_14,
+            fontWeight: FontWeight.w500,
+            color: colors.text,
+          ),
+        ),
+        const SizedBox(width: AppSize.space_8),
+        Flexible(
+          child: Text(
+            l10n.brandTagline,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppFontStyles.appFont(
+              fontSize: AppSize.fontSize_12,
+              color: colors.textMuted,
             ),
           ),
-          const Positioned.fill(child: CommonHatchPattern()),
-          const Positioned(
-            left: 0,
-            right: 0,
-            bottom: -AppSize.space_4,
-            height: AppSize.height_80,
-            child: AuthWave(shape: AuthWaveShape.hero),
-          ),
-          Positioned.fill(
-            top: topInset,
-            child: Transform.translate(
-              offset: const Offset(0, -AppSize.space_8),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const _LogoTile(),
-                  const SizedBox(height: AppSize.space_14),
-                  Text(
-                    l10n.brandName,
-                    style: AppFontStyles.appFont(
-                      fontSize: AppSize.fontSize_24,
-                      fontWeight: FontWeight.w700,
-                      color: colors.ink,
-                      tracking: AppSize.tracking_tight,
-                    ),
-                  ),
-                  Text(
-                    l10n.brandTagline.toUpperCase(),
-                    style: AppFontStyles.appFont(
-                      fontSize: AppSize.fontSize_11,
-                      fontWeight: FontWeight.w500,
-                      color: colors.ink.withValues(alpha: AppSize.opacity_70),
-                      tracking: AppSize.tracking_widest,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LogoTile extends StatelessWidget {
-  const _LogoTile();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: AppSize.height_96,
-      height: AppSize.height_96,
-      padding: const EdgeInsets.all(AppSize.padding_4),
-      decoration: BoxDecoration(
-        color: AppColors.white40,
-        borderRadius: BorderRadius.circular(AppSize.radius_28),
-        border: Border.all(color: AppColors.white70, width: AppSize.border_2),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.logoShadow,
-            blurRadius: AppSize.blur_24,
-            offset: Offset(0, AppSize.shadowOffset_12),
-          ),
-        ],
-      ),
-      child: CommonAppLogo(
-        size: AppSize.height_96,
-        semanticLabel: context.l10n.appTitle,
-      ),
+        ),
+      ],
     );
   }
 }

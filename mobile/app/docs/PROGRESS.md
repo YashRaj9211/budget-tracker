@@ -272,3 +272,19 @@ Status: `flutter gen-l10n`, `dart format`, `flutter analyze` run: zero issues. N
 - Deliberate departure from the website, requested by the user (polish pass).
 
 Status: `dart format` and `flutter analyze` run: zero issues. Not checked on a device.
+
+## Change log: 2026-12-12 (onboarding redesign)
+
+- Created `lib/features/auth/presentation/widgets/onboarding_art.dart`: illustration slot that falls back to the logo while the PNG is not in `assets/images/` yet.
+- Created `lib/features/auth/presentation/widgets/auth_loading_view.dart`: full-screen "Signing you in" / "Setting up your budget" state with the blob illustration that blinks once.
+- Modified `lib/features/auth/presentation/pages/welcome_page.dart`: edge-to-edge illustration (52% of height) over the canvas, brand row, left-aligned headline, one primary button and an "I already have an account" link. Removed mint gradient, hatch, wave, frosted logo tile, uppercase tagline and buttons.
+- Modified `lib/features/auth/presentation/widgets/auth_form_layout.dart`: plain top bar (back + wordmark), 24/500 title, 14 px subtitle, no button shadow, no watermark; swaps to `AuthLoadingView` while `loadingTitle` is set and submitting.
+- Modified `lib/features/auth/presentation/widgets/verification_code_step.dart`: envelope illustration instead of the logo badge; removed the duplicate "Code sent to" line (the subtitle carries the email).
+- Modified `lib/features/auth/presentation/pages/login_page.dart`, `signup_page.dart`: pass loading titles; 14 → 16 spacing.
+- Modified `lib/core/constants/app_assets.dart`: four onboarding image paths.
+- Modified `lib/l10n/app_en.arb`: sentence-case, no exclamation marks, new welcome copy, "Check your email"; added `haveAccountLink`, `authLoadingSignIn`, `authLoadingSetup`, `authLoadingHint`.
+- Deleted `lib/features/auth/presentation/widgets/auth_wave.dart`: no longer used.
+- Deliberate departure from the website, requested by the user (unslop redesign).
+
+Known: illustrations not added yet (logo fallback shows). Not checked on a device.
+Status: `flutter gen-l10n`, `dart format`, `flutter analyze` run: zero issues.
