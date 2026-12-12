@@ -39,6 +39,7 @@ import 'package:flutter_app/features/split/presentation/pages/settle_up_sheet.da
 import 'package:flutter_app/features/split/presentation/pages/split_form_sheet.dart';
 import 'package:flutter_app/features/split/presentation/widgets/friend_pick_row.dart';
 import 'package:flutter_app/features/split/presentation/widgets/group_action_status.dart';
+import 'package:flutter_app/features/split/presentation/widgets/group_cover.dart';
 import 'package:flutter_app/features/split/presentation/widgets/split_summary_header.dart';
 import 'package:flutter_app/injection_container.dart';
 
@@ -323,91 +324,107 @@ class _HeaderCardState extends State<_HeaderCard> {
     final l10n = context.l10n;
     final bloc = context.read<GroupDetailBloc>();
     return CommonCard(
-      child: Row(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _RoundIconButton(
-            icon: LucideIcons.arrowLeft,
-            tooltip: l10n.back,
-            onTap: () => context.pop(),
-          ),
-          const SizedBox(width: AppSize.space_12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          GroupCover(name: widget.name, height: AppSize.height_140),
+          Padding(
+            padding: const EdgeInsets.all(AppSize.padding_16),
+            child: Row(
               children: [
-                Text(
-                  widget.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppFontStyles.appFont(
-                    fontSize: AppSize.fontSize_17,
-                    fontWeight: FontWeight.w500,
-                    color: colors.text,
+                _RoundIconButton(
+                  icon: LucideIcons.arrowLeft,
+                  tooltip: l10n.back,
+                  onTap: () => context.pop(),
+                ),
+                const SizedBox(width: AppSize.space_12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_17,
+                          fontWeight: FontWeight.w500,
+                          color: colors.text,
+                        ),
+                      ),
+                      Text(
+                        l10n.groupMembersTotal(widget.memberCount),
+                        style: AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_12,
+                          color: colors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Text(
-                  l10n.groupMembersTotal(widget.memberCount),
-                  style: AppFontStyles.appFont(
-                    fontSize: AppSize.fontSize_12,
-                    color: colors.textMuted,
+                const SizedBox(width: AppSize.space_8),
+                if (_confirming) ...[
+                  _SmallPill(
+                    label: l10n.confirmLabel,
+                    background: colors.danger,
+                    foreground: colors.textOnInk,
+                    onTap: () => bloc.add(
+                      widget.canDelete
+                          ? const DeleteGroup()
+                          : const LeaveGroup(),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: AppSize.space_8),
+                  _SmallPill(
+                    label: l10n.cancel,
+                    background: colors.surface,
+                    foreground: colors.text,
+                    onTap: () => setState(() => _confirming = false),
+                  ),
+                ] else
+                  // Add member and the destructive action share one menu, so
+                  // delete is never a single tap away from the back button.
+                  PopupMenuButton<_HeaderAction>(
+                    tooltip: l10n.groupOptions,
+                    color: colors.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppSize.radius_12),
+                    ),
+                    icon: Icon(
+                      LucideIcons.ellipsisVertical,
+                      size: AppSize.icon_18,
+                      color: colors.text,
+                    ),
+                    onSelected: (action) => switch (action) {
+                      _HeaderAction.addMember => _AddMembersSheet.show(
+                        context,
+                        widget.existingIds,
+                      ),
+                      _HeaderAction.remove => setState(
+                        () => _confirming = true,
+                      ),
+                    },
+                    itemBuilder: (_) => [
+                      _menuItem(
+                        _HeaderAction.addMember,
+                        LucideIcons.userPlus,
+                        l10n.addMember,
+                        colors.text,
+                      ),
+                      _menuItem(
+                        _HeaderAction.remove,
+                        widget.canDelete
+                            ? LucideIcons.trash2
+                            : LucideIcons.logOut,
+                        widget.canDelete ? l10n.deleteGroup : l10n.leaveGroup,
+                        colors.danger,
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
-          const SizedBox(width: AppSize.space_8),
-          if (_confirming) ...[
-            _SmallPill(
-              label: l10n.confirmLabel,
-              background: colors.danger,
-              foreground: colors.textOnInk,
-              onTap: () => bloc.add(
-                widget.canDelete ? const DeleteGroup() : const LeaveGroup(),
-              ),
-            ),
-            const SizedBox(width: AppSize.space_8),
-            _SmallPill(
-              label: l10n.cancel,
-              background: colors.surface,
-              foreground: colors.text,
-              onTap: () => setState(() => _confirming = false),
-            ),
-          ] else
-            // Add member and the destructive action share one menu, so
-            // delete is never a single tap away from the back button.
-            PopupMenuButton<_HeaderAction>(
-              tooltip: l10n.groupOptions,
-              color: colors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppSize.radius_12),
-              ),
-              icon: Icon(
-                LucideIcons.ellipsisVertical,
-                size: AppSize.icon_18,
-                color: colors.text,
-              ),
-              onSelected: (action) => switch (action) {
-                _HeaderAction.addMember => _AddMembersSheet.show(
-                  context,
-                  widget.existingIds,
-                ),
-                _HeaderAction.remove => setState(() => _confirming = true),
-              },
-              itemBuilder: (_) => [
-                _menuItem(
-                  _HeaderAction.addMember,
-                  LucideIcons.userPlus,
-                  l10n.addMember,
-                  colors.text,
-                ),
-                _menuItem(
-                  _HeaderAction.remove,
-                  widget.canDelete ? LucideIcons.trash2 : LucideIcons.logOut,
-                  widget.canDelete ? l10n.deleteGroup : l10n.leaveGroup,
-                  colors.danger,
-                ),
-              ],
-            ),
         ],
       ),
     );

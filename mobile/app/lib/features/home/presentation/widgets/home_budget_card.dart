@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_app/common_components/common_button.dart';
 import 'package:flutter_app/common_components/common_card.dart';
 import 'package:flutter_app/common_components/common_chip.dart';
+import 'package:flutter_app/common_components/common_illustration.dart';
 import 'package:flutter_app/common_components/common_progress_bar.dart';
+import 'package:flutter_app/core/constants/app_assets.dart';
 import 'package:flutter_app/core/constants/app_colors.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
@@ -185,40 +187,61 @@ class _ActiveBudget extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: AppSize.space_8),
-            Text(l10n.todaysAllowance, style: mutedStyle),
-            const SizedBox(height: AppSize.space_4),
+            // The pot shows how the budget is going: full, running low or
+            // tipped over.
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
-                  child: FittedBox(
-                    alignment: Alignment.centerLeft,
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      MoneyFormat.rounded(summary.dailyAllowanceMinor),
-                      maxLines: 1,
-                      style: AppFontStyles.appFont(
-                        fontSize: AppSize.fontSize_36,
-                        fontWeight: FontWeight.w500,
-                        color: colors.textOnInk,
-                        height: AppSize.lineHeight_tight,
-                      ).copyWith(fontFeatures: _tabular),
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l10n.todaysAllowance, style: mutedStyle),
+                      const SizedBox(height: AppSize.space_4),
+                      FittedBox(
+                        alignment: Alignment.centerLeft,
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          MoneyFormat.rounded(summary.dailyAllowanceMinor),
+                          maxLines: 1,
+                          style: AppFontStyles.appFont(
+                            fontSize: AppSize.fontSize_36,
+                            fontWeight: FontWeight.w500,
+                            color: colors.textOnInk,
+                            height: AppSize.lineHeight_tight,
+                          ).copyWith(fontFeatures: _tabular),
+                        ),
+                      ),
+                      if (budget.amountMinor > 0) ...[
+                        const SizedBox(height: AppSize.space_8),
+                        CommonChip(
+                          label: summary.isOverToday
+                              ? l10n.overBudget
+                              : l10n.underBudget,
+                          variant: summary.isOverToday
+                              ? CommonChipVariant.negative
+                              : CommonChipVariant.positive,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                if (budget.amountMinor > 0)
-                  CommonChip(
-                    label: summary.isOverToday
-                        ? l10n.overBudget
-                        : l10n.underBudget,
-                    variant: summary.isOverToday
-                        ? CommonChipVariant.negative
-                        : CommonChipVariant.positive,
+                const SizedBox(width: AppSize.space_8),
+                SizedBox.square(
+                  dimension: AppSize.height_112,
+                  child: CommonIllustration(
+                    asset: switch (summary.mood) {
+                      BudgetMood.happy => AppAssets.budgetHappy,
+                      BudgetMood.watchful => AppAssets.budgetWatchful,
+                      BudgetMood.over => AppAssets.budgetOver,
+                    },
+                    fallbackSize: AppSize.height_48,
+                    alignment: Alignment.bottomCenter,
                   ),
+                ),
               ],
             ),
-            const SizedBox(height: AppSize.space_20),
+            const SizedBox(height: AppSize.space_16),
             CommonProgressBar(
               percent: summary.progressPercent.toDouble(),
               isOnInk: true,

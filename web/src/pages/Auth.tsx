@@ -3,13 +3,11 @@ import { useNavigate, useLocation } from 'react-router';
 import {
 	Lock,
 	Mail,
-	ArrowRight,
 	Eye,
 	EyeOff,
 	User as UserIcon,
 	Phone,
-	Sparkles,
-	Loader2,
+	AtSign,
 	KeyRound,
 	ArrowLeft,
 	AlertCircle,
@@ -18,11 +16,11 @@ import {
 import { checkUsernameApi } from '../api/authApi';
 import { useAuthStore } from '../stores/authStore';
 import AnimatedLogo from '../components/common/AnimatedLogo';
+import AuthLoadingView from '../components/auth/AuthLoadingView';
 
-// Optional custom image asset paths (drop generated images into public/assets/auth/)
-const CUSTOM_HERO_IMAGE = '/assets/auth/hero-logo.png';
-const CUSTOM_OTP_IMAGE = '/assets/auth/otp-badge.png';
-const CUSTOM_WATERMARK_IMAGE = '/assets/auth/watermark-badge.png';
+const LABEL_CLASS = 'block text-[12px] text-text-muted mb-1 ml-1';
+const INPUT_CLASS =
+	'w-full bg-surface rounded-full pl-11 pr-4 h-12 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-fg/20 focus:bg-card focus:outline-none focus:ring-2 focus:ring-mint transition-colors';
 
 export default function Auth() {
 	const navigate = useNavigate();
@@ -49,6 +47,8 @@ export default function Auth() {
 	const [otpState, setOtpState] = useState<'idle' | 'requested'>('idle');
 	const [resendCooldown, setResendCooldown] = useState(0);
 	const [hasPasswordFailed, setHasPasswordFailed] = useState(false);
+	// True while the request that opens the session runs, not for quick steps like sending a code.
+	const [isEntering, setIsEntering] = useState(false);
 
 	// Form fields
 	const [email, setEmail] = useState('');
@@ -168,6 +168,7 @@ export default function Auth() {
 	};
 
 	const triggerOtpVerify = async (code: string) => {
+		setIsEntering(true);
 		try {
 			if (mode === 'signup') {
 				await signup({
@@ -184,6 +185,8 @@ export default function Auth() {
 			navigate('/');
 		} catch {
 			// handled in authStore
+		} finally {
+			setIsEntering(false);
 		}
 	};
 
@@ -220,6 +223,7 @@ export default function Auth() {
 				} else {
 					const fullCode = otpDigits.join('');
 					if (fullCode.length < 6) return;
+					setIsEntering(true);
 					await signup({
 						name: name.trim(),
 						username: username.trim(),
@@ -232,6 +236,7 @@ export default function Auth() {
 				}
 			} else if (mode === 'login') {
 				if (loginMethod === 'password') {
+					setIsEntering(true);
 					try {
 						await login({ email: email.trim(), password });
 						navigate('/');
@@ -247,6 +252,7 @@ export default function Auth() {
 					} else {
 						const fullCode = otpDigits.join('');
 						if (fullCode.length < 6) return;
+						setIsEntering(true);
 						await verifyOtp(email.trim(), fullCode);
 						navigate('/');
 					}
@@ -254,31 +260,19 @@ export default function Auth() {
 			}
 		} catch {
 			// Error recorded in useAuthStore
+		} finally {
+			setIsEntering(false);
 		}
 	};
 
 	return (
-		<div className={`min-h-screen w-full ${mode === 'welcome' ? 'bg-canvas' : 'bg-card'} text-text flex flex-col justify-between relative overflow-x-hidden select-none`}>
-			{/* Hidden preloader checks for custom user images */}
-			<img
-				src={CUSTOM_HERO_IMAGE}
-				alt="test-hero"
-				className="hidden"
-			/>
-			<img
-				src={CUSTOM_OTP_IMAGE}
-				alt="test-otp"
-				className="hidden"
-			/>
-			<img
-				src={CUSTOM_WATERMARK_IMAGE}
-				alt="test-watermark"
-				className="hidden"
-			/>
+		<div className="min-h-screen w-full bg-canvas text-text flex flex-col justify-between relative overflow-x-hidden">
 				{/* ========================================================= */}
-				{/* MODE 1: WELCOME SCREEN (Eye-Soothing Soft Mint Organic Wave) */}
+				{/* MODE 1: WELCOME SCREEN                                    */}
 				{/* ========================================================= */}
-				{mode === 'welcome' ? (
+				{isEntering ? (
+					<AuthLoadingView title={mode === 'signup' ? 'Setting up your budget' : 'Signing you in'} />
+				) : mode === 'welcome' ? (
 					<div className="flex-1 flex flex-col justify-between relative z-10">
 						{/* Illustrated hero: the photo's paper fades into the page */}
 						<div className="relative w-full h-[52vh] min-h-[260px] overflow-hidden dark:rounded-b-[28px]">
@@ -291,7 +285,7 @@ export default function Auth() {
 						</div>
 
 						{/* Bottom content */}
-						<div className="px-6 sm:px-8 pt-6 pb-6 flex flex-col flex-1">
+						<div className="p-6 flex flex-col flex-1">
 							<div className="flex items-center gap-2 mb-4">
 								<AnimatedLogo state="idle" size={24} title="divvit" />
 								<span className="text-sm font-medium text-text">divvit</span>
@@ -325,116 +319,90 @@ export default function Auth() {
 					/* MODE 2 & 3: FORM SCREENS (Sign In, Sign Up, & OTP Flow)   */
 					/* ========================================================= */
 					<div className="flex-1 flex flex-col relative z-10">
-						{/* Top Compact Organic Wave Header */}
-						<div className="relative w-full h-28 sm:h-32 overflow-hidden">
-							<div className="absolute inset-0 bg-gradient-to-r from-[#C2F7BC] via-[#A8F5A2] to-[#8EEB87]">
-								<div className="absolute inset-0 hatched opacity-10" />
-								<svg
-									className="absolute -bottom-1 left-0 w-full h-14 text-card"
-									viewBox="0 0 400 80"
-									fill="currentColor"
-									preserveAspectRatio="none"
-								>
-									<path d="M0,0 C120,45 230,10 400,50 L400,80 L0,80 Z" />
-								</svg>
-							</div>
-
-							{/* Header Bar: Back Button & Mini Badge */}
-							<div className="relative z-10 px-5 pt-4 flex items-center justify-between">
-								<button
-									type="button"
-									onClick={() => {
-										if (otpState === 'requested') {
-											setOtpState('idle');
-											clearError();
-										} else {
-											handleSwitchMode('welcome');
-										}
-									}}
-									className="w-9 h-9 rounded-full bg-card/80 backdrop-blur-md border border-white/60 shadow-2xs flex items-center justify-center text-text hover:bg-card transition-colors cursor-pointer"
-									aria-label="Go back"
-								>
-									<ArrowLeft className="w-4 h-4" strokeWidth={2} />
-								</button>
-
-								<div className="flex items-center gap-1.5 bg-card/80 backdrop-blur-md pl-1.5 pr-3 py-1 rounded-full border border-white/60 shadow-2xs">
-									<AnimatedLogo
-										state={isLoading ? 'loading' : error ? 'error' : 'idle'}
-										size={20}
-										title="Divvit"
-									/>
-									<span className="text-[11px] font-bold text-ink tracking-wide">divvit</span>
-								</div>
+						{/* Plain top bar: back on the left, small logo and wordmark on the right */}
+						<div className="h-12 mt-2 px-6 flex items-center justify-between">
+							<button
+								type="button"
+								onClick={() => {
+									if (otpState === 'requested') {
+										setOtpState('idle');
+										clearError();
+									} else {
+										handleSwitchMode('welcome');
+									}
+								}}
+								className="w-12 h-12 -ml-3.5 rounded-full flex items-center justify-center text-text hover:bg-surface transition-colors cursor-pointer"
+								aria-label="Go back"
+							>
+								<ArrowLeft className="w-5 h-5" strokeWidth={1.5} />
+							</button>
+							<div className="flex items-center gap-2">
+								<AnimatedLogo state={error ? 'error' : 'idle'} size={20} title="divvit" />
+								<span className="text-sm font-medium text-text">divvit</span>
 							</div>
 						</div>
 
 						{/* Form Content Container */}
-						<div className="flex-1 px-6 sm:px-8 pt-1 pb-6 flex flex-col justify-between">
+						<div className="flex-1 px-6 pt-6 pb-6 flex flex-col justify-between">
 							<div>
 								{/* Header Text */}
-								<div className="mb-5">
-									<h1 className="text-xl sm:text-2xl font-bold tracking-tight text-text">
-										{mode === 'signup'
-											? otpState === 'requested'
-												? 'Verify Your Email'
-												: 'Welcome!'
-											: loginMethod === 'otp' && otpState === 'requested'
-											? 'Enter Code'
-											: 'Welcome Back!'}
+								<div className="mb-6">
+									<h1 className="text-[24px] leading-tight font-medium text-text">
+										{otpState === 'requested'
+											? 'Check your email'
+											: mode === 'signup'
+												? 'Create your account'
+												: 'Sign in'}
 									</h1>
-									<p className="text-xs text-text-muted mt-1 leading-relaxed">
-										{mode === 'signup'
-											? otpState === 'requested'
-												? `Enter the 6-digit verification code sent to ${email || 'your email'}`
-												: 'Create an account to join Divvit and manage expenses'
-											: loginMethod === 'otp'
-											? otpState === 'requested'
-												? `Enter the 6-digit code sent to ${email || 'your email'}`
-												: 'Sign in password-free with a secure email code'
-											: 'Sign in to access your budget and split balances'}
+									<p className="text-sm text-text-muted mt-2 leading-relaxed">
+										{otpState === 'requested'
+											? `We sent a 6-digit code to ${email || 'your email'}`
+											: mode === 'signup'
+												? 'Join divvit to track your budget and split bills'
+												: loginMethod === 'otp'
+													? 'Sign in password-free with a secure email code'
+													: 'Sign in to access your budget and split balances'}
 									</p>
 								</div>
 
-
-
 								{/* Error Notification */}
 								{error && (
-									<div className="mb-4 p-3 rounded-2xl bg-danger-soft text-danger text-xs font-medium flex items-center gap-2 animate-fadeIn">
+									<div role="alert" className="mb-4 p-3 rounded-2xl bg-danger-soft text-danger text-[13px] flex items-center gap-2">
 										<AlertCircle className="w-4 h-4 shrink-0" />
 										<span className="flex-1">{error}</span>
 									</div>
 								)}
 
 								{/* Main Form Fields */}
-								<form onSubmit={handleSubmit} className="space-y-3.5">
+								<form onSubmit={handleSubmit} className="space-y-4">
 									{/* SIGNUP FIELDS */}
 									{mode === 'signup' && otpState === 'idle' && (
 										<>
 											{/* Full Name */}
 											<div>
-												<label className="block text-[11px] font-medium text-text-muted mb-1 ml-1">
-													Full Name
+												<label className={LABEL_CLASS}>
+													Full name
 												</label>
 												<div className="relative">
-													<UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" strokeWidth={1.75} />
+													<UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" strokeWidth={1.5} />
 													<input
 														type="text"
 														required
 														value={name}
 														onChange={(e) => handleNameChange(e.target.value)}
 														placeholder="e.g. Yash Raj"
-														className="w-full bg-surface rounded-full pl-11 pr-4 h-11 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-fg/20 focus:bg-card focus:outline-none focus:ring-2 focus:ring-mint transition-all"
+														className={INPUT_CLASS}
 													/>
 												</div>
 											</div>
 
 											{/* Username */}
 											<div>
-												<label className="block text-[11px] font-medium text-text-muted mb-1 ml-1">
+												<label className={LABEL_CLASS}>
 													Username
 												</label>
 												<div className="relative">
-													<Sparkles className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" strokeWidth={1.75} />
+													<AtSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" strokeWidth={1.5} />
 													<input
 														type="text"
 														required
@@ -445,12 +413,12 @@ export default function Auth() {
 															if (error) clearError();
 														}}
 														placeholder="yashraj"
-														className="w-full bg-surface rounded-full pl-11 pr-4 h-11 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-fg/20 focus:bg-card focus:outline-none focus:ring-2 focus:ring-mint transition-all font-mono text-[13px]"
+														className={INPUT_CLASS}
 													/>
 												</div>
 												{usernameStatus.state !== 'idle' && (
-													<p className={`mt-1 ml-3 text-[11px] ${usernameStatus.state === 'bad' ? 'text-danger' : usernameStatus.state === 'ok' ? 'text-text' : 'text-text-muted'}`}>
-														{usernameStatus.state === 'checking' && 'Checking availability...'}
+													<p className={`mt-1 ml-4 text-[12px] ${usernameStatus.state === 'bad' ? 'text-danger' : usernameStatus.state === 'ok' ? 'text-mint-deep' : 'text-text-muted'}`}>
+														{usernameStatus.state === 'checking' && 'Checking availability…'}
 														{usernameStatus.state === 'ok' && `@${username} is available`}
 														{usernameStatus.state === 'bad' && usernameStatus.reason}
 													</p>
@@ -462,11 +430,11 @@ export default function Auth() {
 									{/* EMAIL FIELD (Hidden when OTP digits are active) */}
 									{otpState === 'idle' && (
 										<div>
-											<label className="block text-[11px] font-medium text-text-muted mb-1 ml-1">
-												Email Address
+											<label className={LABEL_CLASS}>
+												Email
 											</label>
 											<div className="relative">
-												<Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" strokeWidth={1.75} />
+												<Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" strokeWidth={1.5} />
 												<input
 													type="email"
 													required
@@ -476,21 +444,21 @@ export default function Auth() {
 														if (error) clearError();
 													}}
 													placeholder="name@example.com"
-													className="w-full bg-surface rounded-full pl-11 pr-4 h-11 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-fg/20 focus:bg-card focus:outline-none focus:ring-2 focus:ring-mint transition-all"
+													className={INPUT_CLASS}
 												/>
 											</div>
 											{/* Option to return to password login if currently in OTP mode */}
 											{mode === 'login' && loginMethod === 'otp' && otpState === 'idle' && (
-												<div className="flex justify-end pt-1.5 animate-fadeIn">
+												<div className="flex justify-end pt-1.5">
 													<button
 														type="button"
 														onClick={() => {
 															setLoginMethod('password');
 															clearError();
 														}}
-														className="text-[11px] font-medium text-text-muted hover:text-text flex items-center gap-1 cursor-pointer transition-colors"
+														className="text-[12px] font-medium text-text-muted hover:text-text flex items-center gap-1 cursor-pointer transition-colors"
 													>
-														<Lock size={12} strokeWidth={1.75} />
+														<Lock size={12} strokeWidth={1.5} />
 														<span>Sign in with password instead</span>
 													</button>
 												</div>
@@ -501,11 +469,11 @@ export default function Auth() {
 									{/* PASSWORD FIELD (For Signup or Password Login) */}
 									{(mode === 'signup' || (mode === 'login' && loginMethod === 'password')) && otpState === 'idle' && (
 										<div>
-											<label className="block text-[11px] font-medium text-text-muted mb-1 ml-1">
+											<label className={LABEL_CLASS}>
 												Password
 											</label>
 											<div className="relative">
-												<Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" strokeWidth={1.75} />
+												<Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" strokeWidth={1.5} />
 												<input
 													type={showPassword ? 'text' : 'password'}
 													required
@@ -515,29 +483,30 @@ export default function Auth() {
 														if (error) clearError();
 													}}
 													placeholder="••••••••"
-													className="w-full bg-surface rounded-full pl-11 pr-11 h-11 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-fg/20 focus:bg-card focus:outline-none focus:ring-2 focus:ring-mint transition-all"
+													className={`${INPUT_CLASS} !pr-12`}
 												/>
 												<button
 													type="button"
 													onClick={() => setShowPassword(!showPassword)}
-													className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text transition-colors cursor-pointer"
+													aria-label={showPassword ? 'Hide password' : 'Show password'}
+													className="absolute right-1 w-10 h-10 flex items-center justify-center top-1/2 -translate-y-1/2 text-text-muted hover:text-text transition-colors cursor-pointer"
 												>
-													{showPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.75} /> : <Eye className="w-4 h-4" strokeWidth={1.75} />}
+													{showPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.5} /> : <Eye className="w-4 h-4" strokeWidth={1.5} />}
 												</button>
 											</div>
 
 											{/* Optional one-tap switch to OTP once password has failed */}
 											{hasPasswordFailed && mode === 'login' && loginMethod === 'password' && (
-												<div className="flex justify-end pt-1 animate-fadeIn">
+												<div className="flex justify-end pt-1">
 													<button
 														type="button"
 														onClick={() => {
 															setLoginMethod('otp');
 															clearError();
 														}}
-														className="text-[11px] font-medium text-mint-deep hover:text-fg flex items-center gap-1 cursor-pointer transition-colors"
+														className="text-[12px] font-medium text-mint-deep hover:text-fg flex items-center gap-1 cursor-pointer transition-colors"
 													>
-														<KeyRound size={12} strokeWidth={1.75} />
+														<KeyRound size={12} strokeWidth={1.5} />
 														<span>Forgot password? Sign in with Email OTP</span>
 													</button>
 												</div>
@@ -548,43 +517,34 @@ export default function Auth() {
 									{/* PHONE FIELD (Optional on Signup) */}
 									{mode === 'signup' && otpState === 'idle' && (
 										<div>
-											<label className="block text-[11px] font-medium text-text-muted mb-1 ml-1 flex justify-between">
+											<label className="flex justify-between text-[12px] text-text-muted mb-1 mx-1">
 												<span>Phone Number</span>
-												<span className="text-[10px] text-text-muted/70">(optional)</span>
+												<span>(optional)</span>
 											</label>
 											<div className="relative">
-												<Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" strokeWidth={1.75} />
+												<Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" strokeWidth={1.5} />
 												<input
 													type="tel"
 													value={phone}
 													onChange={(e) => setPhone(e.target.value)}
 													placeholder="+91 98765 43210"
-													className="w-full bg-surface rounded-full pl-11 pr-4 h-11 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-fg/20 focus:bg-card focus:outline-none focus:ring-2 focus:ring-mint transition-all"
+													className={INPUT_CLASS}
 												/>
 											</div>
 										</div>
 									)}
 
-									{/* OTP VERIFICATION VIEW (Interactive 6 Boxes & OTP Badge) */}
+									{/* CODE STEP: envelope, six boxes, change and resend links */}
 									{otpState === 'requested' && (
-										<div className="pt-1">
-											{/* OTP Security Badge / Illustration Slot (Slot: auth-otp-badge) */}
-											<div className="flex flex-col items-center justify-center my-2">
-												<img
-													id="auth-otp-badge"
-													src="/illustrations/onboarding_email.png"
-													alt=""
-													className="h-40 w-40 object-contain mb-2"
-												/>
-												<div className="text-center">
-													<span className="text-xs text-text-muted">
-														Code sent to <span className="text-text font-medium">{email}</span>
-													</span>
-												</div>
-											</div>
+										<div>
+											<img
+												src="/illustrations/onboarding_email.png"
+												alt=""
+												className="h-40 w-40 object-contain mx-auto mb-6"
+											/>
 
 											{/* 6 Discrete Numeric Inputs */}
-											<div className="flex justify-between gap-1.5 sm:gap-2 my-3" onPaste={handleOtpPaste}>
+											<div className="flex justify-between gap-2" onPaste={handleOtpPaste}>
 												{otpDigits.map((digit, index) => (
 													<input
 														key={index}
@@ -597,17 +557,18 @@ export default function Auth() {
 														value={digit}
 														onChange={(e) => handleOtpChange(index, e.target.value)}
 														onKeyDown={(e) => handleOtpKeyDown(index, e)}
-														className={`w-11 h-13 sm:w-12 sm:h-14 text-center text-xl font-bold font-mono rounded-[18px] bg-surface text-text border transition-all focus:outline-none ${
+														aria-label={`Digit ${index + 1} of 6`}
+														className={`w-11 h-13 min-w-0 text-center text-xl font-medium tabular-nums rounded-[18px] text-text border transition-colors focus:outline-none ${
 															digit
-																? 'border-fg bg-card shadow-2xs ring-2 ring-mint/60'
-																: 'border-fg/10 focus:border-fg focus:bg-card focus:ring-2 focus:ring-mint'
+																? 'border-fg bg-card ring-2 ring-mint/60'
+																: 'border-fg/10 bg-surface focus:border-fg focus:bg-card focus:ring-2 focus:ring-mint'
 														}`}
 													/>
 												))}
 											</div>
 
 											{/* Resend & Change Email Controls */}
-											<div className="flex justify-between items-center mt-3 pt-1 text-xs">
+											<div className="flex justify-between items-center mt-4 text-xs">
 												<button
 													type="button"
 													onClick={() => {
@@ -617,7 +578,7 @@ export default function Auth() {
 													}}
 													className="text-text-muted hover:text-text flex items-center gap-1 cursor-pointer transition-colors"
 												>
-													<ArrowLeft className="w-3.5 h-3.5" />
+													<ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
 													<span>{mode === 'signup' ? 'Change details' : 'Change email'}</span>
 												</button>
 
@@ -635,8 +596,8 @@ export default function Auth() {
 													}}
 													className="text-mint-deep hover:text-fg font-medium flex items-center gap-1 disabled:text-text-muted/50 disabled:cursor-not-allowed cursor-pointer transition-colors"
 												>
-													<RefreshCw className={`w-3.5 h-3.5 ${resendCooldown > 0 ? '' : 'hover:rotate-180 transition-transform'}`} />
-													<span>{resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}</span>
+													<RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />
+													<span>{resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend code'}</span>
 												</button>
 											</div>
 										</div>
@@ -651,46 +612,36 @@ export default function Auth() {
 												(otpState === 'requested' &&
 													otpDigits.some((d) => d === ''))
 											}
-											className="w-full h-11 sm:h-12 rounded-full bg-ink hover:bg-ink-soft active:scale-[0.98] text-white font-medium text-xs sm:text-sm tracking-wide shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 disabled:pointer-events-none"
+											className="w-full h-[52px] rounded-full bg-ink hover:bg-ink-soft active:scale-[0.98] text-white font-medium text-sm transition-[background-color,transform,opacity] cursor-pointer flex items-center justify-center disabled:opacity-50 disabled:pointer-events-none"
 										>
-											{isLoading ? (
-												<>
-													<Loader2 className="w-4 h-4 animate-spin" />
-													<span>Processing...</span>
-												</>
-											) : (
-												<>
-													<span>
-														{mode === 'signup'
-															? otpState === 'idle'
-																? 'Continue to Verification'
-																: 'Verify & Create Account'
-															: loginMethod === 'password'
-															? 'Sign In'
-															: otpState === 'idle'
+											{isLoading
+												? 'Processing…'
+												: mode === 'signup'
+													? otpState === 'idle'
+														? 'Continue to Verification'
+														: 'Verify and create account'
+													: loginMethod === 'password'
+														? 'Sign in'
+														: otpState === 'idle'
 															? 'Send Verification Code'
-															: 'Verify & Sign In'}
-													</span>
-													<ArrowRight className="w-4 h-4" strokeWidth={1.75} />
-												</>
-											)}
+															: 'Verify and sign in'}
 										</button>
 									</div>
 								</form>
 							</div>
 
-							{/* Footer Mode Switcher & Watermark */}
-							<div className="mt-6 pt-3 flex flex-col items-center relative">
-								<div className="text-xs text-text-muted z-10">
+							{/* Footer link */}
+							<div className="mt-6 text-center">
+								<div className="text-sm text-text-muted">
 									{mode === 'signup' ? (
 										<>
 											Already have an account?{' '}
 											<button
 												type="button"
 												onClick={() => handleSwitchMode('login')}
-												className="text-fg font-semibold hover:underline ml-1 cursor-pointer transition-colors"
+												className="text-sm text-text font-medium hover:underline py-2 cursor-pointer"
 											>
-												Sign In
+												Sign in
 											</button>
 										</>
 									) : (
@@ -699,24 +650,12 @@ export default function Auth() {
 											<button
 												type="button"
 												onClick={() => handleSwitchMode('signup')}
-												className="text-fg font-semibold hover:underline ml-1 cursor-pointer transition-colors"
+												className="text-sm text-text font-medium hover:underline py-2 cursor-pointer"
 											>
-												Create Account
+												Create account
 											</button>
 										</>
 									)}
-								</div>
-
-								{/* Watermark Slot (Slot: auth-watermark-icon) */}
-								<div
-									id="auth-watermark-icon"
-									className="absolute -bottom-3 right-0 w-24 h-24 pointer-events-none opacity-20 flex items-center justify-center"
-								>
-									<img
-										src="/budget-tracker-icon.svg"
-										alt="Divvit Watermark"
-										className="w-full h-full object-contain grayscale opacity-60"
-									/>
 								</div>
 							</div>
 						</div>

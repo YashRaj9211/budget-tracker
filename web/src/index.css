@@ -39,6 +39,8 @@ button {
 	--color-canvas: #D6DDD3;
 	--color-surface: #EEF0EC;
 	--color-card: #FFFFFF;
+	/* Strip behind illustrations */
+	--color-cover-band: color-mix(in srgb, var(--color-mint) 30%, var(--color-card));
 	--color-ink: #1E1E1E;
 	--color-ink-soft: #2A2A2A;
 	/* Foreground for borders/rings/text drawn on surfaces (flips in dark mode).
@@ -61,6 +63,9 @@ button {
 	--color-danger: #C62828;
 	--color-danger-soft: #FBE3E3;
 	--color-warning-soft: #FFF3C4;
+	--color-warning: #92400E;
+	/* Red that stays readable on ink cards in both themes */
+	--color-danger-on-ink: #FF6B6B;
 
 	/* Radius */
 	--radius-card: 28px;
@@ -106,6 +111,7 @@ button {
 	--color-canvas: #0F120F;
 	--color-surface: #181C18;
 	--color-card: #212621;
+	--color-cover-band: color-mix(in srgb, #A8F5A2 30%, #212621);
 	--color-ink: #0A0C0A;
 	--color-ink-soft: #151915;
 	--color-fg: #ECEFEA;
@@ -123,6 +129,7 @@ button {
 	--color-danger: #FF6B6B;
 	--color-danger-soft: #3A1E1E;
 	--color-warning-soft: #3A3314;
+	--color-warning: #FDE68A;
 
 	--hatch: repeating-linear-gradient(135deg, rgba(255,255,255,.28) 0 1px, transparent 1px 5px);
 }
@@ -214,5 +221,7 @@ button {
 .dark :is([class~="bg-mint"], [class~="bg-lavender"], [class~="bg-pastel-pink"], [class~="bg-pastel-blue"], [class~="bg-pastel-purple"], [class~="bg-pastel-yellow"], [class~="bg-pastel-green"]) {
 	--color-text: #1C1C1C;
 	--color-text-muted: #4E544C;
+	--color-mint-deep: #2E7D32;
+	--color-danger: #C62828;
 	--color-fg: #1E1E1E;
 }

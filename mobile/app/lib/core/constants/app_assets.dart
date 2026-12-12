@@ -28,6 +28,27 @@ abstract final class AppAssets {
   static const String analyticsNoBudget =
       'assets/images/analytics_no_budget.png';
 
+  /// Home budget card: pot full, running low, tipped over.
+  static const String budgetHappy = 'assets/images/budget_happy.png';
+  static const String budgetWatchful = 'assets/images/budget_watchful.png';
+  static const String budgetOver = 'assets/images/budget_over.png';
+
+  /// Group covers, picked from the group name.
+  static const String groupTrip = 'assets/images/group_trip.png';
+  static const String groupHome = 'assets/images/group_home.png';
+  static const String groupFood = 'assets/images/group_food.png';
+  static const String groupParty = 'assets/images/group_party.png';
+  static const String groupFriends = 'assets/images/group_friends.png';
+
+  /// Analytics summary and insight cards.
+  static const String analyticsSpent = 'assets/images/analytics_spent.png';
+  static const String analyticsSaved = 'assets/images/analytics_saved.png';
+  static const String analyticsInsights =
+      'assets/images/analytics_insights.png';
+
+  /// Profile header band.
+  static const String profileBanner = 'assets/images/profile_banner.png';
+
   /// Avatar for accounts without a name.
   static const String profileAvatarEmpty =
       'assets/images/profile_avatar_empty.png';

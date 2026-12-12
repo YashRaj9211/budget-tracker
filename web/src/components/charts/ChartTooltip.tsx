@@ -23,7 +23,7 @@ export default function ChartTooltip({ active, payload, label, format = inr, tit
 	const rows = payload.filter((p) => typeof p.value === 'number' || typeof p.value === 'string');
 	if (rows.length === 0) return null;
 	return (
-		<div className="bg-card rounded-[14px] px-3.5 py-2.5 text-xs shadow-lg border border-fg/5 text-text">
+		<div className="bg-card rounded-[12px] px-3 py-2 text-xs border border-fg/10 text-text">
 			{label !== undefined && label !== '' && (
 				<div className="font-medium text-text mb-1">{title ? title(label) : label}</div>
 			)}
@@ -31,7 +31,7 @@ export default function ChartTooltip({ active, payload, label, format = inr, tit
 				<div key={`${p.dataKey ?? p.name}-${i}`} className="flex items-center gap-2 py-0.5">
 					<span className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: p.color }} />
 					<span className="text-text-muted">{p.name}</span>
-					<span className="ml-auto font-medium text-text pl-3">{format(Number(p.value))}</span>
+					<span className="ml-auto font-medium text-text pl-3 tabular-nums">{format(Number(p.value))}</span>
 				</div>
 			))}
 		</div>

@@ -8,6 +8,9 @@ enum BudgetStatus { safe, watch, over }
 
 enum BudgetPhase { active, upcoming, past }
 
+/// How the active budget is going.
+enum BudgetMood { happy, watchful, over }
+
 /// Home budget card values, always about today.
 final class BudgetCardSummary extends Equatable {
   const BudgetCardSummary({
@@ -27,6 +30,12 @@ final class BudgetCardSummary extends Equatable {
   final int daysRemaining;
   final int progressPercent;
   final bool isOverToday;
+
+  BudgetMood get mood => isOverToday || spentMinor > budget.amountMinor
+      ? BudgetMood.over
+      : progressPercent >= budget.alertThreshold
+      ? BudgetMood.watchful
+      : BudgetMood.happy;
 
   @override
   List<Object?> get props => [

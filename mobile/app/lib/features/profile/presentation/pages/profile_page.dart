@@ -73,7 +73,7 @@ class _ProfileView extends StatelessWidget {
               children: [
                 const _Title(),
                 if (user != null) ...[
-                  const SizedBox(height: AppSize.space_24),
+                  const SizedBox(height: AppSize.space_16),
                   ProfileHeader(user: user),
                   ProfileSection(
                     label: l10n.profileAccountSection,

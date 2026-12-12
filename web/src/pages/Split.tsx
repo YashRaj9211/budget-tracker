@@ -74,7 +74,8 @@ export default function Split() {
 				</div>
 			</div>
 
-			{/* 3 summary tiles */}
+			{/* 3 summary tiles: only on the list, a group shows its own balances */}
+			{!selectedGroupId && (
 			<div className="grid grid-cols-3 gap-2">
 				<Card variant="mint" nested className="text-center px-1.5 py-3">
 					<p className="text-[10.5px] sm:text-[11px] text-text-muted mb-1 flex items-center justify-center gap-1 whitespace-nowrap">
@@ -107,6 +108,7 @@ export default function Split() {
 					</p>
 				</Card>
 			</div>
+			)}
 
 			{error && (
 				<div className="bg-danger-soft text-danger rounded-[20px] p-3 flex items-center justify-between gap-3">
@@ -134,14 +136,14 @@ export default function Split() {
 							<p className="text-[13px] text-text-muted">Loading split groups…</p>
 						</div>
 					) : groups.length === 0 ? (
-						<Card variant="white" className="flex flex-col items-center justify-center gap-2.5 text-center py-8">
+						<Card variant="white" className="flex flex-col items-center justify-center gap-2 text-center py-8">
 							<img src="/illustrations/empty_groups.png" alt="" className="h-40 w-40 object-contain mb-1" />
 							<h3 className="text-[15px] font-medium text-text">No groups yet</h3>
 							<p className="text-[12px] text-text-muted max-w-xs">
 								Create a group with friends, roommates, or trip mates to split bills effortlessly.
 							</p>
-							<Button variant="primary" onClick={() => setAddGroupOpen(true)} className="mt-2">
-								<Plus className="w-4 h-4 mr-1" /> Create your first group
+							<Button variant="primary" onClick={() => setAddGroupOpen(true)} className="mt-2 inline-flex items-center justify-center gap-2">
+								<Plus className="w-4 h-4" /> Create your first group
 							</Button>
 						</Card>
 					) : (

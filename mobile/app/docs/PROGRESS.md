@@ -324,3 +324,29 @@ Status: `dart format`, `flutter analyze`: zero issues. Not checked on a device.
 
 Known: `profile_logout.png` not provided yet; the log-out sheet shows the logo.
 Status: `flutter gen-l10n`, `dart format`, `flutter analyze`: zero issues; web `tsc -b` clean. App not checked on a device.
+
+## Change log: 2026-12-12 (web: app polish passes ported)
+
+All paths under `web/src/`. Requested by the user: the web app should match the polished Flutter screens.
+
+- Home: modified `pages/Home.tsx`, `components/budget/DailyBudgetCard.tsx`, `components/home/HomeSnapshot.tsx`, `components/charts/SpendSparkline.tsx`, `components/transaction/AddTransactionForm.tsx`: no mint ring for the filter state, flat Analytics link, change as plain text, quieter chart fill and button shadow.
+- Groups: modified `pages/Split.tsx`, `components/split/GroupCard.tsx`, `components/split/GroupDetailView.tsx`: summary tiles only on the list, group menu (Add member / Delete group), member balances as ledger rows, outline payment buttons, section icons removed. Also fixed the wrapped icon in the "Create your first group" button.
+- Sign-in flow: modified `pages/Auth.tsx`: plain top bar instead of the wave header, app copy, 52 px button, envelope on the code step, watermark removed. Created `components/auth/AuthLoadingView.tsx`: full-screen loading while a session opens.
+- Analytics: modified `pages/Stats.tsx` and `components/charts/` (`StatsCharts`, `HubCharts`, `ChartCard`, `ChartTooltip`, `ChangeBadge`, `AccountAnalytics`); created `components/charts/legend.ts`: ink Spent card, tone-dot insights, icons removed, app chart sizes and accents. The shared chart pieces also restyle the Finance hub.
+- Profile: rewrote `pages/Profile.tsx` as one settings list; created `components/profile/ProfileSection.tsx` and `LogOutSheet.tsx` (warns with the unsynced count, because log-out clears the local database); `components/common/ExcelTools.tsx` now renders rows. Notifications, Excel backup and install guides are web-only and stay, in the same row style.
+- `index.css`: added `--color-warning` and `--color-danger-on-ink`; mint accent cards keep dark green and red text in the dark theme.
+
+Known: `profile_logout.png` not provided yet; the log-out sheet shows the logo.
+Status: web `tsc -b` clean, 109 tests pass, eslint unchanged (15 errors and 1 warning, all there before). Pages behind login were checked with sample data, not a real account.
+
+## Change log: 2026-12-12 (everyday illustrations, app and web)
+
+Requested by the user: pictures that show in normal use, not only on empty screens.
+
+- Created 13 images in `assets/images/` and `web/public/illustrations/`: `budget_happy`, `budget_watchful`, `budget_over`, `group_trip`, `group_home`, `group_food`, `group_party`, `group_friends`, `analytics_spent`, `analytics_saved`, `analytics_insights`, `profile_banner`, `profile_logout`. User-generated, margins trimmed and scaled with ffmpeg.
+- Created `lib/common_components/common_art_band.dart` (mint strip with an illustration) and `lib/features/split/presentation/widgets/group_cover.dart` (picks the group picture from a word in the name; `group_friends` otherwise).
+- Modified `lib/core/domain/budget_math.dart`: `BudgetMood` (over, watchful from the alert threshold, happy). `home_budget_card.dart` shows the matching pot; the status chip moved under the allowance.
+- Modified `split_page.dart`, `group_detail_page.dart` (cover on top), `analytics_page.dart`, `history_tab.dart` (pictures in Spent, Saved, What stands out), `profile_header.dart`, `profile_page.dart` (banner with the avatar overlapping), `app_assets.dart` (paths).
+- Web: same placement. Created `components/ui/ArtBand.tsx`, `components/split/GroupCover.tsx`; modified `GroupCard`, `GroupDetailView`, `DailyBudgetCard`, `AccountAnalytics`, `LogOutSheet`, `Stats`, `Profile`, `index.css` (`--color-cover-band`).
+
+Status: `dart format`, `flutter analyze`: zero issues. Web `tsc -b` clean; checked in the browser with sample data at 375 and 320 px. App not checked on a device.

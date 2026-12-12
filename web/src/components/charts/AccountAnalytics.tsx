@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { PieChart as PieIcon, TrendingUp, Users } from 'lucide-react';
 import { dashboardApi, type AnalyticsResponse } from '../../api/financeHubApi';
 import ChartCard from './ChartCard';
 import ChangeBadge from './ChangeBadge';
@@ -48,8 +47,8 @@ export default function AccountAnalytics() {
 						key={r}
 						aria-pressed={months === r}
 						onClick={() => setMonths(r)}
-						className={`flex-1 py-1.5 text-xs font-medium rounded-full cursor-pointer transition-all ${
-							months === r ? 'bg-ink text-white shadow-2xs' : 'text-text-muted hover:text-text'
+						className={`flex-1 py-1.5 text-xs font-medium rounded-full cursor-pointer transition-colors ${
+							months === r ? 'bg-ink text-white' : 'text-text-muted hover:text-text'
 						}`}
 					>
 						{r} months
@@ -58,20 +57,23 @@ export default function AccountAnalytics() {
 			</div>
 
 			<Card variant="mint" className="mb-5 p-5">
-				<span className="text-[12px] text-text-muted block mb-1">Spent in {months} months</span>
-				<div className="flex items-end justify-between">
-					<div className="text-[26px] font-medium text-text">{inr(total)}</div>
+				<div className="flex items-center justify-between gap-2">
+					<div>
+					<span className="text-[12px] text-text-muted block mb-1">Spent in {months} months</span>
+					<div className="text-[26px] font-medium text-text tabular-nums">{inr(total)}</div>
 					<ChangeBadge change={data.comparison.lastMonth > 0 ? data.comparison.changePercent : null} />
+					</div>
+					<img src="/illustrations/analytics_spent.png" alt="" className="h-24 w-24 min-w-0 object-contain" />
 				</div>
 			</Card>
 
-			<ChartCard title="Monthly spending" subtitle="Paid for yourself + your share of split bills" icon={<TrendingUp size={16} />} empty={empty} emptyText="No spending in this period" emptyArt="/illustrations/analytics_no_spending.png">
+			<ChartCard title="Monthly spending" subtitle="Paid for yourself + your share of split bills" empty={empty} emptyText="No spending in this period" emptyArt="/illustrations/analytics_no_spending.png">
 				<ServerTrendChart data={data.trend} />
 			</ChartCard>
-			<ChartCard title="By category" icon={<PieIcon size={16} />} empty={data.categories.length === 0} emptyText="No categorised spending yet">
+			<ChartCard title="By category" empty={data.categories.length === 0} emptyText="No categorised spending yet">
 				<CategoryDonut data={data.categories.map((c) => ({ name: c.name, amount: c.amount, color: c.color || undefined }))} centerLabel="Spent" />
 			</ChartCard>
-			<ChartCard title="Groups" subtitle="Your share vs what the group spent" icon={<Users size={16} />} empty={data.groups.length === 0} emptyText="No group spending yet">
+			<ChartCard title="Groups" subtitle="Your share vs what the group spent" empty={data.groups.length === 0} emptyText="No group spending yet">
 				<GroupSpendChart data={data.groups} />
 			</ChartCard>
 		</>

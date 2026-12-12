@@ -10,7 +10,6 @@ import { syncService } from '../services/syncService';
 import { useWebSocket } from '../hooks/useWebSocket';
 import { todayStr } from '../utils/date';
 import { initDb, getAllTransactions } from '../db';
-import { X } from 'lucide-react';
 import { formatDisplayDate } from '../utils/date';
 import AnimatedLogo from '../components/common/AnimatedLogo';
 
@@ -167,9 +166,9 @@ function Home() {
 								</div>
 								<button
 									onClick={() => setBudgetOnly(false)}
-									className="shrink-0 flex items-center gap-1 text-xs font-medium bg-surface text-text rounded-full px-3 py-1.5 hover:bg-surface/80"
+									className="shrink-0 text-xs font-medium text-text rounded-lg px-3 py-2 hover:bg-surface transition-colors cursor-pointer"
 								>
-									<X size={13} /> Show all
+									Show all
 								</button>
 							</div>
 						) : (

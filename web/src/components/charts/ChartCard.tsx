@@ -4,7 +4,6 @@ import { Card } from '../ui/Card';
 interface ChartCardProps {
 	title: string;
 	subtitle?: string;
-	icon?: ReactNode;
 	action?: ReactNode;
 	/** Show the "no data" message instead of the chart. */
 	empty?: boolean;
@@ -20,7 +19,6 @@ interface ChartCardProps {
 export default function ChartCard({
 	title,
 	subtitle,
-	icon,
 	action,
 	empty,
 	emptyText,
@@ -32,10 +30,7 @@ export default function ChartCard({
 		<Card variant="white" className={className}>
 			<div className="flex items-start justify-between gap-2 mb-3">
 				<div>
-					<h3 className="text-[15px] font-medium text-text flex items-center gap-2">
-						{icon && <span className="text-text-muted">{icon}</span>}
-						{title}
-					</h3>
+					<h3 className="text-[15px] font-medium text-text">{title}</h3>
 					{subtitle && <p className="text-[12px] text-text-muted mt-0.5">{subtitle}</p>}
 				</div>
 				{action}

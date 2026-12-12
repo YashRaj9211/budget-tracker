@@ -2,13 +2,13 @@ import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, Refere
 import { COLORS } from './palette';
 import { inrCompact } from './format';
 import ChartTooltip from './ChartTooltip';
+import { legendProps } from './legend';
 
 const axisProps = {
 	tick: { fontSize: 11, fill: COLORS.axis },
 	tickLine: false,
 	axisLine: false,
 } as const;
-const legendStyle = { fontSize: 11 } as const;
 
 export interface ServerMonth {
 	month: string;
@@ -23,13 +23,13 @@ export interface ServerMonth {
 /** My spending per month, split into "paid for myself" and "my share of split bills". */
 export function ServerTrendChart({ data }: { data: ServerMonth[] }) {
 	return (
-		<ResponsiveContainer width="100%" height={240}>
+		<ResponsiveContainer width="100%" height={224}>
 			<ComposedChart data={data} margin={{ top: 8, right: 4, left: -12, bottom: 0 }}>
 				<CartesianGrid stroke={COLORS.grid} vertical={false} />
 				<XAxis dataKey="label" {...axisProps} />
 				<YAxis {...axisProps} tickFormatter={inrCompact} />
 				<Tooltip content={<ChartTooltip />} cursor={{ fill: 'color-mix(in srgb, var(--color-fg) 6%, transparent)' }} />
-				<Legend wrapperStyle={legendStyle} iconType="circle" />
+				<Legend {...legendProps} />
 				<Bar dataKey="personal" name="Personal" stackId="spend" fill={COLORS.personal} maxBarSize={28} />
 				<Bar dataKey="shared" name="My share of splits" stackId="spend" fill={COLORS.shared} radius={[4, 4, 0, 0]} maxBarSize={28} />
 				<Line dataKey="lent" name="Paid for others" stroke={COLORS.lent} strokeWidth={2} dot={{ r: 3 }} type="monotone" />
@@ -48,7 +48,7 @@ export function GroupSpendChart({ data }: { data: { name: string; amount: number
 				<XAxis type="number" {...axisProps} tickFormatter={inrCompact} />
 				<YAxis type="category" dataKey="name" width={92} {...axisProps} />
 				<Tooltip content={<ChartTooltip />} cursor={{ fill: 'color-mix(in srgb, var(--color-fg) 6%, transparent)' }} />
-				<Legend wrapperStyle={legendStyle} iconType="circle" />
+				<Legend {...legendProps} />
 				<Bar dataKey="total" name="Group total" fill={COLORS.previous} radius={[0, 4, 4, 0]} maxBarSize={14} />
 				<Bar dataKey="amount" name="My share" fill={COLORS.shared} radius={[0, 4, 4, 0]} maxBarSize={14} />
 			</BarChart>
@@ -86,7 +86,7 @@ export function DailyTimelineChart({ data }: { data: { date: string; day: string
 				<XAxis dataKey="date" {...axisProps} tickFormatter={(d: string) => d.slice(8)} interval="preserveStartEnd" minTickGap={12} />
 				<YAxis {...axisProps} tickFormatter={inrCompact} />
 				<Tooltip content={<ChartTooltip title={(l) => String(l)} />} cursor={{ fill: 'color-mix(in srgb, var(--color-fg) 6%, transparent)' }} />
-				<Legend wrapperStyle={legendStyle} iconType="circle" />
+				<Legend {...legendProps} />
 				<Bar dataKey="personal" name="Personal" stackId="d" fill={COLORS.personal} maxBarSize={16} />
 				<Bar dataKey="borrowed" name="Split / borrowed" stackId="d" fill={COLORS.borrowed} radius={[3, 3, 0, 0]} maxBarSize={16} />
 			</BarChart>

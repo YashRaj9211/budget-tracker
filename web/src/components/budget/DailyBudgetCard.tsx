@@ -44,13 +44,16 @@ function DailyBudgetCard({ onToggleExpenses, expensesShown = false }: DailyBudge
 		progressPercent,
 		isOverToday,
 		isActive,
+		isAlert,
 		rangeExpense,
 	} = budgetData;
+
+	const mood = isOverToday || rangeExpense > totalLimit ? 'over' : isAlert ? 'watchful' : 'happy';
 
 	return (
 		<Card
 			variant="ink"
-			className={`pb-5 my-4 ${onToggleExpenses ? 'cursor-pointer active:scale-[0.99] transition-transform' : ''} ${expensesShown ? 'ring-2 ring-mint' : ''}`}
+			className={`!p-5 my-4 ${onToggleExpenses ? 'cursor-pointer active:scale-[0.99] transition-transform' : ''}`}
 			onClick={onToggleExpenses}
 			role={onToggleExpenses ? 'button' : undefined}
 			tabIndex={onToggleExpenses ? 0 : undefined}
@@ -62,7 +65,7 @@ function DailyBudgetCard({ onToggleExpenses, expensesShown = false }: DailyBudge
 				}
 			}}
 		>
-			<div className="flex justify-between items-start mb-5">
+			<div className="flex justify-between items-start mb-2">
 				<div>
 					<h3 className="text-[15px] font-medium text-white mb-1">Budget</h3>
 					<p className="text-[12px] text-text-on-ink-muted flex items-center gap-1">
@@ -80,10 +83,11 @@ function DailyBudgetCard({ onToggleExpenses, expensesShown = false }: DailyBudge
 				</Link>
 			</div>
 
-			<div className="flex flex-col gap-1 mb-5">
-				<span className="text-[12px] text-text-on-ink-muted">Today's allowance</span>
-				<div className="flex items-end justify-between">
-					<span className="text-[36px] leading-none font-medium text-white">
+			{/* The pot shows how the budget is going: full, running low or tipped over */}
+			<div className="flex items-end justify-between gap-2 mb-4">
+				<div className="flex flex-col items-start gap-2">
+					<span className="text-[12px] text-text-on-ink-muted">Today's allowance</span>
+					<span className="text-[36px] leading-none font-medium text-white tabular-nums">
 						₹{dailyAllowance > 0 ? dailyAllowance.toFixed(0) : '0'}
 					</span>
 					{isActive && totalLimit > 0 && (
@@ -92,6 +96,7 @@ function DailyBudgetCard({ onToggleExpenses, expensesShown = false }: DailyBudge
 						</Chip>
 					)}
 				</div>
+				<img src={`/illustrations/budget_${mood}.png`} alt="" className="h-28 w-28 min-w-0 object-contain object-bottom" />
 			</div>
 
 			<div className="mb-4">
@@ -103,8 +108,9 @@ function DailyBudgetCard({ onToggleExpenses, expensesShown = false }: DailyBudge
 				<span>{daysRemaining} days left</span>
 			</div>
 			{onToggleExpenses && (
-				<p className="mt-3 pt-3 border-t border-white/10 text-[12px] text-mint flex items-center gap-1.5">
-					<ListFilter size={13} />
+				/* Filter state shows in the hint's brightness, not in a colored border. */
+				<p className={`mt-3 pt-3 border-t border-white/10 text-[12px] flex items-center gap-2 transition-colors ${expensesShown ? 'text-white' : 'text-text-on-ink-muted'}`}>
+					<ListFilter size={12} />
 					{expensesShown ? 'Showing budget expenses · tap to show all' : 'Tap to see expenses in this budget'}
 				</p>
 			)}

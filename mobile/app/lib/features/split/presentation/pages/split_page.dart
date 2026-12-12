@@ -25,6 +25,7 @@ import 'package:flutter_app/features/split/presentation/bloc/split_bloc.dart';
 import 'package:flutter_app/features/split/presentation/bloc/split_event.dart';
 import 'package:flutter_app/features/split/presentation/bloc/split_state.dart';
 import 'package:flutter_app/features/split/presentation/pages/create_group_sheet.dart';
+import 'package:flutter_app/features/split/presentation/widgets/group_cover.dart';
 import 'package:flutter_app/features/split/presentation/widgets/split_summary_header.dart';
 
 /// Split tab: lent / owe tiles and the list of groups.
@@ -285,140 +286,156 @@ class _GroupCard extends StatelessWidget {
         AppRouter.groupDetailName,
         pathParameters: {AppRouter.idParam: group.id},
       ),
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Container(
-                width: AppSize.width_44,
-                height: AppSize.height_44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  group.name.isEmpty
-                      ? '?'
-                      : group.name.substring(0, 1).toUpperCase(),
-                  style: AppFontStyles.appFont(
-                    fontSize: AppSize.fontSize_16,
-                    fontWeight: FontWeight.w500,
-                    color: colors.text,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSize.space_12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          GroupCover(name: group.name, height: AppSize.height_112),
+          Padding(
+            padding: const EdgeInsets.all(AppSize.padding_16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      group.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppFontStyles.appFont(
-                        fontSize: AppSize.fontSize_16,
-                        fontWeight: FontWeight.w500,
-                        color: colors.text,
+                    Container(
+                      width: AppSize.width_44,
+                      height: AppSize.height_44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: colors.surface,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        group.name.isEmpty
+                            ? '?'
+                            : group.name.substring(0, 1).toUpperCase(),
+                        style: AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_16,
+                          fontWeight: FontWeight.w500,
+                          color: colors.text,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: AppSize.space_4),
-                    Row(
-                      children: [
-                        Icon(
-                          LucideIcons.users,
-                          size: AppSize.icon_14,
-                          color: colors.textMuted,
-                        ),
-                        const SizedBox(width: AppSize.space_8),
-                        Expanded(
-                          child: Text(
-                            summary.memberNames,
+                    const SizedBox(width: AppSize.space_12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            group.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppFontStyles.appFont(
-                              fontSize: AppSize.fontSize_12,
-                              color: colors.textMuted,
+                              fontSize: AppSize.fontSize_16,
+                              fontWeight: FontWeight.w500,
+                              color: colors.text,
                             ),
                           ),
+                          const SizedBox(height: AppSize.space_4),
+                          Row(
+                            children: [
+                              Icon(
+                                LucideIcons.users,
+                                size: AppSize.icon_14,
+                                color: colors.textMuted,
+                              ),
+                              const SizedBox(width: AppSize.space_8),
+                              Expanded(
+                                child: Text(
+                                  summary.memberNames,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppFontStyles.appFont(
+                                    fontSize: AppSize.fontSize_12,
+                                    color: colors.textMuted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: AppSize.icon_20,
+                      color: colors.textMuted,
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: AppSize.padding_12,
+                  ),
+                  child: Divider(
+                    height: AppSize.height_1,
+                    thickness: AppSize.border_1,
+                    color: colors.surface,
+                  ),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.totalSpentLabel,
+                          style: AppFontStyles.appFont(
+                            fontSize: AppSize.fontSize_11,
+                            color: colors.textMuted,
+                          ),
+                        ),
+                        Text(
+                          MoneyFormat.rounded(summary.totalSpentMinor),
+                          style: AppFontStyles.appFont(
+                            fontSize: AppSize.fontSize_16,
+                            fontWeight: FontWeight.w500,
+                            color: colors.text,
+                          ).copyWith(fontFeatures: _tabular),
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-              Icon(
-                LucideIcons.chevronRight,
-                size: AppSize.icon_20,
-                color: colors.textMuted,
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSize.padding_12),
-            child: Divider(
-              height: AppSize.height_1,
-              thickness: AppSize.border_1,
-              color: colors.surface,
-            ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.totalSpentLabel,
-                    style: AppFontStyles.appFont(
-                      fontSize: AppSize.fontSize_11,
-                      color: colors.textMuted,
-                    ),
-                  ),
-                  Text(
-                    MoneyFormat.rounded(summary.totalSpentMinor),
-                    style: AppFontStyles.appFont(
-                      fontSize: AppSize.fontSize_16,
-                      fontWeight: FontWeight.w500,
-                      color: colors.text,
-                    ).copyWith(fontFeatures: _tabular),
-                  ),
-                ],
-              ),
-              // Muted text for settled, a signed figure otherwise: only the
-              // sign carries color, no pills or arrows.
-              if (balance == 0)
-                Text(
-                  l10n.groupSettledUp,
-                  style: AppFontStyles.appFont(
-                    fontSize: AppSize.fontSize_12,
-                    color: colors.textMuted,
-                  ),
-                )
-              else
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      balance > 0 ? l10n.owedToYouLabel : l10n.youOweLabel,
-                      style: AppFontStyles.appFont(
-                        fontSize: AppSize.fontSize_11,
-                        color: colors.textMuted,
+                    // Muted text for settled, a signed figure otherwise: only the
+                    // sign carries color, no pills or arrows.
+                    if (balance == 0)
+                      Text(
+                        l10n.groupSettledUp,
+                        style: AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_12,
+                          color: colors.textMuted,
+                        ),
+                      )
+                    else
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            balance > 0
+                                ? l10n.owedToYouLabel
+                                : l10n.youOweLabel,
+                            style: AppFontStyles.appFont(
+                              fontSize: AppSize.fontSize_11,
+                              color: colors.textMuted,
+                            ),
+                          ),
+                          Text(
+                            '${balance > 0 ? '+' : '-'}${MoneyFormat.rounded(balance.abs())}',
+                            style: AppFontStyles.appFont(
+                              fontSize: AppSize.fontSize_16,
+                              fontWeight: FontWeight.w500,
+                              color: balance > 0
+                                  ? colors.mintDeep
+                                  : colors.danger,
+                            ).copyWith(fontFeatures: _tabular),
+                          ),
+                        ],
                       ),
-                    ),
-                    Text(
-                      '${balance > 0 ? '+' : '-'}${MoneyFormat.rounded(balance.abs())}',
-                      style: AppFontStyles.appFont(
-                        fontSize: AppSize.fontSize_16,
-                        fontWeight: FontWeight.w500,
-                        color: balance > 0 ? colors.mintDeep : colors.danger,
-                      ).copyWith(fontFeatures: _tabular),
-                    ),
                   ],
                 ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

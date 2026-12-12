@@ -2,14 +2,7 @@ import { useEffect, useMemo, useState, useTransition } from 'react';
 import { Link } from 'react-router';
 import {
 	BarChart3,
-	CalendarDays,
-	CalendarRange,
-	LightbulbIcon,
-	PieChart as PieIcon,
 	PlusCircle,
-	Scale,
-	TrendingUp,
-	Wallet,
 } from 'lucide-react';
 import { useTransactionStore } from '../stores/transactionStore';
 import { useBudgetStore } from '../stores/budgetStore';
@@ -48,7 +41,6 @@ import AccountAnalytics from '../components/charts/AccountAnalytics';
 import { Card } from '../components/ui/Card';
 import SegmentedTabs from '../components/ui/SegmentedTabs';
 import { MonthNavigator } from '../components/common/MonthNavigator';
-import Chip from '../components/ui/Chip';
 import ProgressBar from '../components/ui/ProgressBar';
 
 type Tab = 'overview' | 'trends' | 'budget';
@@ -61,10 +53,10 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 
-const INSIGHT_BG = {
-	good: 'bg-mint/20',
-	warn: 'bg-warning-soft',
-	info: 'bg-surface',
+const INSIGHT_DOT = {
+	good: 'bg-mint-deep',
+	warn: 'bg-warning',
+	info: 'bg-text-muted',
 };
 
 function Stats() {
@@ -171,22 +163,27 @@ function Stats() {
 				<>
 					{/* Summary cards */}
 					<div className="space-y-3 mb-5">
-						<Card variant="mint">
-							<p className="text-[12px] text-text-muted mb-1">Spent</p>
-							<div className="flex items-end justify-between">
-								<p className="text-[28px] font-medium text-text">{inr(data.expense)}</p>
-								<ChangeBadge change={data.expenseChange} label={`vs ${data.prevLabel}`} />
+						<Card variant="ink">
+							<div className="flex items-center justify-between gap-2">
+								<div>
+								<p className="text-[12px] text-text-on-ink-muted mb-1">Spent</p>
+								<p className="text-[32px] leading-tight font-medium text-white tabular-nums">{inr(data.expense)}</p>
+								<ChangeBadge onInk change={data.expenseChange} label={`vs ${data.prevLabel}`} />
+								</div>
+								<img src="/illustrations/analytics_spent.png" alt="" className="h-24 w-24 min-w-0 object-contain" />
 							</div>
 						</Card>
 						<div className="grid grid-cols-2 gap-3">
 							<Card variant="white" nested>
 								<p className="text-[12px] text-text-muted mb-1">Income</p>
-								<p className="text-[22px] font-medium text-text">{inr(data.income)}</p>
+								<p className="text-[22px] font-medium text-text tabular-nums">{inr(data.income)}</p>
 								<ChangeBadge change={data.incomeChange} higherIsBetter label={`vs ${data.prevLabel}`} />
 							</Card>
-							<Card variant="lavender" nested>
+							<Card variant="white" nested>
+								<div className="flex items-center justify-between gap-2">
+								<div className="shrink-0">
 								<p className="text-[12px] text-text-muted mb-1">Saved</p>
-								<p className="text-[22px] font-medium text-text">
+								<p className={`text-[22px] font-medium tabular-nums ${data.savings < 0 ? 'text-danger' : 'text-text'}`}>
 									{data.savings < 0 ? '-' : ''}{inr(Math.abs(data.savings))}
 								</p>
 								<span className="text-[12px] text-text-muted">
@@ -194,28 +191,35 @@ function Stats() {
 										? `${((data.savings / data.income) * 100).toFixed(0)}% of income`
 										: 'No income yet'}
 								</span>
+								</div>
+								{/* Gives way when the amount is long */}
+								<img src="/illustrations/analytics_saved.png" alt="" className="w-12 h-16 min-w-0 object-contain" />
+								</div>
 							</Card>
 						</div>
 					</div>
 
 					{/* Insights */}
-					<ChartCard title="What stands out" icon={<LightbulbIcon size={16} strokeWidth={1.5} />}>
-						<ul className="space-y-2">
+					<ChartCard title="What stands out">
+						<div className="flex items-end gap-3">
+						<ul className="flex-1 space-y-2">
 							{data.insights.map((i) => (
 								<li
 									key={i.text}
-									className={`rounded-[16px] px-3 py-2 text-[13px] font-medium text-text ${INSIGHT_BG[i.tone]}`}
+									className="flex items-start gap-3 text-[13px] leading-relaxed text-text"
 								>
-									{i.text}
+									<span className={`w-2 h-2 mt-[7px] rounded-full shrink-0 ${INSIGHT_DOT[i.tone]}`} aria-hidden="true" />
+									<span>{i.text}</span>
 								</li>
 							))}
 						</ul>
+						<img src="/illustrations/analytics_insights.png" alt="" className="w-16 shrink-0" />
+						</div>
 					</ChartCard>
 
 					<ChartCard
 						title="Where the money went"
 						subtitle="Share of this month's spending"
-						icon={<PieIcon size={16} strokeWidth={1.5} />}
 						empty={!hasExpenses}
 						emptyText="No expenses this month"
 						emptyArt="/illustrations/analytics_no_spending.png"
@@ -226,7 +230,6 @@ function Stats() {
 					<ChartCard
 						title={`${data.curLabel} vs ${data.prevLabel}`}
 						subtitle="Which categories went up or down"
-						icon={<Scale size={16} strokeWidth={1.5} />}
 						empty={data.categoryCompare.length === 0}
 						emptyText="Add expenses to compare months"
 					>
@@ -240,7 +243,6 @@ function Stats() {
 					<ChartCard
 						title="Accounts"
 						subtitle="Money in and out of each account"
-						icon={<Wallet size={16} strokeWidth={1.5} />}
 						empty={data.accounts.length === 0}
 						emptyText="No transactions this month"
 					>
@@ -254,7 +256,6 @@ function Stats() {
 					<ChartCard
 						title="Last 6 months"
 						subtitle="Income, expenses and what you kept"
-						icon={<TrendingUp size={16} strokeWidth={1.5} />}
 						empty={data.trend.every((m) => m.income === 0 && m.expense === 0)}
 						emptyText="Not enough history yet"
 						emptyArt="/illustrations/analytics_no_history.png"
@@ -262,10 +263,10 @@ function Stats() {
 						<MonthlyTrendChart data={data.trend} />
 						<div className="grid grid-cols-6 gap-1 mt-2 text-center">
 							{data.trend.map((m) => (
-								<div key={m.key} className="text-[10px]">
+								<div key={m.key} className="text-[11px]">
 									<div className="text-text-muted">{m.label}</div>
 									<div
-										className={`font-medium ${m.savingsRate >= 0 ? 'text-mint-deep' : 'text-danger'}`}
+										className={`font-medium tabular-nums ${m.income > 0 && m.savingsRate < 0 ? 'text-danger' : 'text-text'}`}
 									>
 										{m.income > 0 ? `${m.savingsRate.toFixed(0)}%` : '–'}
 									</div>
@@ -280,7 +281,6 @@ function Stats() {
 					<ChartCard
 						title="Day by day"
 						subtitle="Bars = spent that day, line = running total"
-						icon={<CalendarDays size={16} strokeWidth={1.5} />}
 						empty={!hasExpenses}
 						emptyText="No expenses this month"
 						emptyArt="/illustrations/analytics_no_spending.png"
@@ -291,7 +291,6 @@ function Stats() {
 					<ChartCard
 						title="Which days cost most"
 						subtitle="Average spending by weekday (highest is highlighted)"
-						icon={<BarChart3 size={16} strokeWidth={1.5} />}
 						empty={!hasExpenses}
 						emptyText="No expenses this month"
 					>
@@ -306,12 +305,12 @@ function Stats() {
 						<Card variant="ink" className="mb-5">
 							<div className="flex items-center justify-between mb-4">
 								<h3 className="text-[15px] font-medium text-white">Your budget</h3>
-								<Chip variant={data.budget.status === 'safe' ? 'positive' : data.budget.status === 'over' ? 'negative' : 'neutral'}>
+								<span className={`text-[12px] font-medium ${data.budget.status === 'safe' ? 'text-mint' : data.budget.status === 'over' ? 'text-danger-on-ink' : 'text-text-on-ink-muted'}`}>
 									{data.budget.status === 'safe' ? 'On track' : data.budget.status === 'over' ? 'Over budget' : 'Watch out'}
-								</Chip>
+								</span>
 							</div>
 							<div className="flex items-end justify-between mb-3">
-								<span className="text-[32px] font-medium text-white">{inr(data.budget.spent)}</span>
+								<span className="text-[32px] leading-tight font-medium text-white tabular-nums">{inr(data.budget.spent)}</span>
 								<span className="text-[12px] text-text-on-ink-muted">of {inr(data.budget.limit)}</span>
 							</div>
 							<ProgressBar progress={data.budget.percentUsed} variant="ink" className="mb-3" />
@@ -327,7 +326,7 @@ function Stats() {
 								].map((s) => (
 									<div key={s.label} className="bg-ink-soft rounded-[16px] p-3 text-center">
 										<div className="text-[12px] text-text-on-ink-muted mb-1">{s.label}</div>
-										<div className={`text-[15px] font-medium ${s.colored ? (s.positive ? 'text-mint' : 'text-danger') : 'text-white'}`}>
+										<div className={`text-[15px] font-medium tabular-nums ${s.colored ? (s.positive ? 'text-mint' : 'text-danger-on-ink') : 'text-white'}`}>
 											{s.value}
 										</div>
 									</div>
@@ -335,8 +334,12 @@ function Stats() {
 							</div>
 
 							{data.budget.daysElapsed > 0 && data.budget.daysLeft > 0 && (
-								<p className={`text-[13px] font-medium mt-4 px-3 py-2 rounded-[16px] ${data.budget.projected > data.budget.limit ? 'bg-warning-soft text-text' : 'bg-mint text-ink'}`}>
-									At your current pace you will spend about <b>{inr(data.budget.projected)}</b> by {activeBudget.endDate}.
+								<p className="text-[13px] leading-relaxed mt-4 text-text-on-ink-muted">
+									At your current pace you will spend about{' '}
+									<span className={`font-medium ${data.budget.projected > data.budget.limit ? 'text-danger-on-ink' : 'text-mint'}`}>
+										{inr(data.budget.projected)}
+									</span>{' '}
+									by {activeBudget.endDate}.
 								</p>
 							)}
 						</Card>
@@ -344,7 +347,6 @@ function Stats() {
 						<ChartCard
 							title="Budget burn-down"
 							subtitle="Stay under the dotted line to be on an even pace"
-							icon={<CalendarRange size={16} strokeWidth={1.5} />}
 						>
 							<BudgetBurnChart data={data.burn} limit={data.budget.limit} />
 						</ChartCard>
@@ -358,7 +360,7 @@ function Stats() {
 						</p>
 						<Link
 							to="/budget"
-							className="flex items-center gap-1.5 text-sm font-medium bg-ink text-white rounded-full px-5 py-2.5 mt-1 active:scale-[0.98] transition-transform"
+							className="flex items-center gap-1.5 text-sm font-medium bg-ink text-white rounded-full px-5 py-3 mt-1 active:scale-[0.98] transition-transform"
 						>
 							<PlusCircle size={14} /> Create Budget
 						</Link>

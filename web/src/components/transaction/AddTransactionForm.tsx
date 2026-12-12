@@ -371,7 +371,7 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 							openAddForm();
 						}}
 						style={{ touchAction: 'none', WebkitTouchCallout: 'none', userSelect: 'none' }}
-						className={`relative w-14 h-14 rounded-full flex items-center justify-center cursor-pointer shadow-lg transition-all duration-300 ${
+						className={`relative w-14 h-14 rounded-full flex items-center justify-center cursor-pointer shadow-sm transition-all duration-300 ${
 							holding ? 'bg-mint text-ink scale-110' : 'bg-ink text-white hover:bg-ink-soft'
 						}`}
 						aria-label="Add transaction (hold for voice)"

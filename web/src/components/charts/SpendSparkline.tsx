@@ -12,7 +12,7 @@ export default function SpendSparkline({ data, lastDay }: { data: DayPoint[]; la
 			<AreaChart data={shown} margin={{ top: 6, right: 4, left: 4, bottom: 0 }}>
 				<defs>
 					<linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
-						<stop offset="0%" stopColor={COLORS.actual} stopOpacity={0.4} />
+						<stop offset="0%" stopColor={COLORS.actual} stopOpacity={0.15} />
 						<stop offset="100%" stopColor={COLORS.actual} stopOpacity={0.03} />
 					</linearGradient>
 				</defs>

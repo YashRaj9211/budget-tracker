@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
+import { ArrowUpRight } from 'lucide-react';
 import { useTransactionStore } from '../../stores/transactionStore';
 import { categoryTotals, dailySeries, expensesOf, inMonth, percentChange, previousMonth, sum } from '../../utils/analytics';
 import SpendSparkline from '../charts/SpendSparkline';
-import Chip from '../ui/Chip';
 import { Card } from '../ui/Card';
 import { inr } from '../charts/format';
 
@@ -45,13 +45,14 @@ export default function HomeSnapshot() {
 			<div className="flex items-start justify-between mb-4">
 				<div>
 					<p className="text-[12px] text-text-muted mb-1">Spent this month</p>
-					<p className="text-[26px] font-medium text-text mb-2">{inr(data.spent)}</p>
-					<Chip variant={data.change === null ? 'neutral' : isIncrease ? 'negative' : 'positive'}>
+					<p className="text-[26px] font-medium text-text tabular-nums mb-2">{inr(data.spent)}</p>
+					<p className={`text-[12px] ${!data.change ? 'text-text-muted' : isIncrease ? 'text-danger' : 'text-mint-deep'}`}>
 						{changeText}
-					</Chip>
+					</p>
 				</div>
-				<Link to="/stats" className="text-text-muted hover:text-fg transition-colors flex items-center gap-1 text-[12px] font-medium bg-card px-3 py-1.5 rounded-full shadow-sm">
+				<Link to="/stats" className="text-text hover:text-text-muted transition-colors flex items-center gap-1 text-[12px] font-medium px-1 py-2 -mt-2 rounded-lg">
 					Analytics
+					<ArrowUpRight size={14} strokeWidth={1.5} />
 				</Link>
 			</div>
 
@@ -69,7 +70,7 @@ export default function HomeSnapshot() {
 				{top.map((c, i) => {
 					const bg = i === 0 ? 'var(--color-mint)' : i === 1 ? 'var(--color-lavender)' : 'var(--color-text-muted)';
 					return (
-						<span key={c.name} className="flex items-center gap-1.5 text-[12px] font-medium text-text-muted">
+						<span key={c.name} className="flex items-center gap-2 text-[12px] text-text-muted">
 							<span className="w-2.5 h-2.5 rounded-full" style={{ background: bg }} />
 							{c.name} {c.share.toFixed(0)}%
 						</span>

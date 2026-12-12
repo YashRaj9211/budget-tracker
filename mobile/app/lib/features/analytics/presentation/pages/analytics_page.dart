@@ -208,7 +208,20 @@ class _Overview extends StatelessWidget {
         const SizedBox(height: AppSize.space_20),
         AnalyticsChartCard(
           title: l10n.whatStandsOut,
-          child: _Insights(overview: overview),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(child: _Insights(overview: overview)),
+              const SizedBox(width: AppSize.space_12),
+              const SizedBox.square(
+                dimension: AppSize.height_64,
+                child: CommonIllustration(
+                  asset: AppAssets.analyticsInsights,
+                  fallbackSize: AppSize.height_32,
+                ),
+              ),
+            ],
+          ),
         ),
         AnalyticsChartCard(
           title: l10n.chartCategories,
@@ -302,19 +315,18 @@ class _SummaryCards extends StatelessWidget {
       children: [
         CommonCard(
           variant: CommonCardVariant.ink,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Row(
             children: [
-              Text(
-                l10n.statSpent,
-                style: label.copyWith(color: colors.textOnInkMuted),
-              ),
-              const SizedBox(height: AppSize.space_4),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: FittedBox(
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.statSpent,
+                      style: label.copyWith(color: colors.textOnInkMuted),
+                    ),
+                    const SizedBox(height: AppSize.space_4),
+                    FittedBox(
                       alignment: Alignment.centerLeft,
                       fit: BoxFit.scaleDown,
                       child: Text(
@@ -331,19 +343,21 @@ class _SummaryCards extends StatelessWidget {
                             ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: AppSize.space_8),
-                  Flexible(
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: AppSize.padding_8),
-                      child: ChangeBadge(
-                        change: overview.spentChange,
-                        previousLabel: previousLabel,
-                        isOnInk: true,
-                      ),
+                    ChangeBadge(
+                      change: overview.spentChange,
+                      previousLabel: previousLabel,
+                      isOnInk: true,
                     ),
-                  ),
-                ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSize.space_8),
+              const SizedBox.square(
+                dimension: AppSize.height_96,
+                child: CommonIllustration(
+                  asset: AppAssets.analyticsSpent,
+                  fallbackSize: AppSize.height_48,
+                ),
               ),
             ],
           ),
@@ -378,24 +392,41 @@ class _SummaryCards extends StatelessWidget {
               Expanded(
                 child: CommonCard(
                   isNested: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
                     children: [
-                      Text(l10n.statSaved, style: label),
-                      const SizedBox(height: AppSize.space_4),
-                      _BigAmount(
-                        text:
-                            '${overview.savedMinor < 0 ? '-' : ''}'
-                            '${MoneyFormat.rounded(overview.savedMinor.abs())}',
-                        color: overview.savedMinor < 0
-                            ? colors.danger
-                            : colors.text,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(l10n.statSaved, style: label),
+                            const SizedBox(height: AppSize.space_4),
+                            _BigAmount(
+                              text:
+                                  '${overview.savedMinor < 0 ? '-' : ''}'
+                                  '${MoneyFormat.rounded(overview.savedMinor.abs())}',
+                              color: overview.savedMinor < 0
+                                  ? colors.danger
+                                  : colors.text,
+                            ),
+                            Text(
+                              rate == null
+                                  ? l10n.noIncomeYet
+                                  : l10n.percentOfIncome(
+                                      rate.toStringAsFixed(0),
+                                    ),
+                              style: label,
+                            ),
+                          ],
+                        ),
                       ),
-                      Text(
-                        rate == null
-                            ? l10n.noIncomeYet
-                            : l10n.percentOfIncome(rate.toStringAsFixed(0)),
-                        style: label,
+                      const SizedBox(width: AppSize.space_8),
+                      const SizedBox(
+                        width: AppSize.width_48,
+                        height: AppSize.height_64,
+                        child: CommonIllustration(
+                          asset: AppAssets.analyticsSaved,
+                          fallbackSize: AppSize.height_32,
+                        ),
                       ),
                     ],
                   ),

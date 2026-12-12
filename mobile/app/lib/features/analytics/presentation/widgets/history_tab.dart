@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:flutter_app/common_components/common_illustration.dart';
 import 'package:flutter_app/common_components/common_card.dart';
 import 'package:flutter_app/core/constants/app_assets.dart';
 import 'package:flutter_app/core/constants/app_colors.dart';
@@ -169,22 +170,21 @@ class _AccountBody extends StatelessWidget {
         CommonCard(
           variant: CommonCardVariant.mint,
           padding: const EdgeInsets.all(AppSize.padding_20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Row(
             children: [
-              Text(
-                l10n.spentInMonths('${history.months}'),
-                style: AppFontStyles.appFont(
-                  fontSize: AppSize.fontSize_12,
-                  color: AppColors.textOnAccentMuted,
-                ),
-              ),
-              const SizedBox(height: AppSize.space_4),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: FittedBox(
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.spentInMonths('${history.months}'),
+                      style: AppFontStyles.appFont(
+                        fontSize: AppSize.fontSize_12,
+                        color: AppColors.textOnAccentMuted,
+                      ),
+                    ),
+                    const SizedBox(height: AppSize.space_4),
+                    FittedBox(
                       alignment: Alignment.centerLeft,
                       fit: BoxFit.scaleDown,
                       child: Text(
@@ -196,20 +196,22 @@ class _AccountBody extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: AppSize.space_8),
-                  Flexible(
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: AppSize.padding_8),
-                      child: ChangeBadge(
-                        change: history.lastMonthMinor > 0
-                            ? history.changePercent
-                            : null,
-                        previousLabel: null,
-                      ),
+                    ChangeBadge(
+                      change: history.lastMonthMinor > 0
+                          ? history.changePercent
+                          : null,
+                      previousLabel: null,
                     ),
-                  ),
-                ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSize.space_8),
+              const SizedBox.square(
+                dimension: AppSize.height_96,
+                child: CommonIllustration(
+                  asset: AppAssets.analyticsSpent,
+                  fallbackSize: AppSize.height_48,
+                ),
               ),
             ],
           ),

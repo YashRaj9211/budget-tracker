@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:flutter_app/common_components/common_art_band.dart';
 import 'package:flutter_app/common_components/common_illustration.dart';
 import 'package:flutter_app/core/constants/app_assets.dart';
 import 'package:flutter_app/core/constants/app_colors.dart';
@@ -8,8 +9,8 @@ import 'package:flutter_app/core/constants/app_size.dart';
 import 'package:flutter_app/core/extensions/context_extensions.dart';
 import 'package:flutter_app/features/auth/domain/entities/user_entity.dart';
 
-/// Initials (or the mascot when there is no name), name and handle,
-/// straight on the page.
+/// Banner, then initials (or the mascot when there is no name) overlapping
+/// it, with name and handle below.
 class ProfileHeader extends StatelessWidget {
   const ProfileHeader({super.key, required this.user});
 
@@ -33,36 +34,62 @@ class ProfileHeader extends StatelessWidget {
     final l10n = context.l10n;
     final tag = user.tag;
     final hasName = user.name.trim().isNotEmpty;
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ExcludeSemantics(
-          child: Container(
-            width: AppSize.height_72,
-            height: AppSize.height_72,
-            alignment: Alignment.center,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: colors.mint,
-              shape: BoxShape.circle,
+        Stack(
+          alignment: Alignment.topCenter,
+          children: [
+            const Padding(
+              // The avatar hangs half below the banner.
+              padding: EdgeInsets.only(bottom: AppSize.height_40),
+              child: CommonArtBand(
+                asset: AppAssets.profileBanner,
+                height: AppSize.height_120,
+                alignment: Alignment.bottomRight,
+                radius: AppSize.radius_28,
+              ),
             ),
-            child: !hasName
-                ? const CommonIllustration(
-                    asset: AppAssets.profileAvatarEmpty,
-                    fallbackSize: AppSize.height_32,
-                  )
-                : Text(
-                    _initials,
-                    textScaler: TextScaler.noScaling,
-                    style: AppFontStyles.appFont(
-                      fontSize: AppSize.fontSize_26,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textOnAccent,
+            Positioned(
+              left: AppSize.padding_16,
+              bottom: 0,
+              child: ExcludeSemantics(
+                child: Container(
+                  width: AppSize.height_80,
+                  height: AppSize.height_80,
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: colors.mint,
+                    shape: BoxShape.circle,
+                    // Page color ring, so the avatar stands off the banner.
+                    border: Border.all(
+                      color: colors.canvas,
+                      width: AppSize.width_4,
                     ),
                   ),
-          ),
+                  child: !hasName
+                      ? const CommonIllustration(
+                          asset: AppAssets.profileAvatarEmpty,
+                          fallbackSize: AppSize.height_32,
+                        )
+                      : Text(
+                          _initials,
+                          textScaler: TextScaler.noScaling,
+                          style: AppFontStyles.appFont(
+                            fontSize: AppSize.fontSize_26,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textOnAccent,
+                          ),
+                        ),
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: AppSize.space_16),
-        Expanded(
+        const SizedBox(height: AppSize.space_8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSize.padding_16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

@@ -1,13 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
 	ArrowLeft,
 	Plus,
 	Handshake,
 	Trash2,
-	UserCheck,
+	UserPlus,
+	EllipsisVertical,
 	ArrowRight,
-	Receipt,
 	CheckCircle2,
 	Info,
 	Users,
@@ -18,6 +18,7 @@ import { Card } from '../ui/Card';
 import { Button } from '../common/Button';
 import { BottomSheet } from '../ui/BottomSheet';
 import AddMemberToGroupModal from './AddMemberToGroupModal';
+import GroupCover from './GroupCover';
 import AddTransactionForm, { type AddTransactionFormHandle } from '../transaction/AddTransactionForm';
 import { getCategoryVisual } from '../../utils/indianCategoryIcons';
 import TransactionsHeader from '../transaction/TransactionsHeader';
@@ -156,10 +157,20 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 	const toggleSimplifyDebts = useSplitStore((s) => s.toggleSimplifyDebts);
 
 	const [confirmDelete, setConfirmDelete] = useState(false);
+	const [isMenuOpen, setIsMenuOpen] = useState(false);
 	const [splitToDelete, setSplitToDelete] = useState<SplitExpense | null>(null);
 	const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
 	const [isToggling, setIsToggling] = useState(false);
 	const [showSimplifyInfo, setShowSimplifyInfo] = useState(false);
+
+	useEffect(() => {
+		if (!isMenuOpen) return;
+		const onKeyDown = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') setIsMenuOpen(false);
+		};
+		window.addEventListener('keydown', onKeyDown);
+		return () => window.removeEventListener('keydown', onKeyDown);
+	}, [isMenuOpen]);
 
 	const group = groups.find((g) => g.id === groupId);
 	if (!group) return null;
@@ -204,7 +215,10 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 	return (
 		<div className="space-y-4">
 			{/* Detail View Header */}
-			<Card variant="white" className="p-4 flex items-center justify-between">
+			{/* No overflow-hidden here: it would clip the options menu */}
+			<Card variant="white" className="!p-0">
+				<GroupCover name={group.name} className="h-36 rounded-t-[28px]" />
+				<div className="p-4 flex items-center justify-between">
 				<div className="flex items-center gap-3">
 					<button
 						onClick={onBack}
@@ -215,22 +229,13 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 					</button>
 					<div>
 						<h2 className="font-medium text-[17px] text-text leading-tight">{group.name}</h2>
-						<p className="text-[12px] text-text-muted mt-0.5">{group.members.length} Members</p>
+						<p className="text-[12px] text-text-muted mt-0.5">{group.members.length} {group.members.length === 1 ? 'member' : 'members'}</p>
 					</div>
 				</div>
 
 				<div className="flex items-center gap-2">
-					{!confirmDelete && (
-						<button
-							onClick={() => setIsAddMemberOpen(true)}
-							className="px-3 py-1.5 bg-surface text-text font-medium text-xs rounded-full hover:bg-surface/80 transition-colors"
-							title="Add Members"
-						>
-							Add Member
-						</button>
-					)}
 					{confirmDelete ? (
-						<div className="flex items-center gap-1.5">
+						<div className="flex items-center gap-2">
 							<button
 								onClick={handleDeleteGroup}
 								className="px-3 py-1 bg-danger text-white font-medium text-xs rounded-full hover:bg-danger/90 transition-colors"
@@ -245,17 +250,56 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 							</button>
 						</div>
 					) : (
-						<button
-							onClick={() => {
-								setIsAddMemberOpen(false);
-								setConfirmDelete(true);
-							}}
-							className="w-9 h-9 rounded-full bg-surface hover:bg-danger-soft text-text-muted hover:text-danger flex items-center justify-center transition-colors"
-							title="Delete Group"
-						>
-							<Trash2 className="w-4 h-4" strokeWidth={1.5} />
-						</button>
+						/* Add member and delete share one menu, so delete is never a single tap away. */
+						<div className="relative">
+							<button
+								type="button"
+								onClick={() => setIsMenuOpen((v) => !v)}
+								aria-label="Group options"
+								aria-haspopup="menu"
+								aria-expanded={isMenuOpen}
+								className="w-10 h-10 -mr-2 rounded-full hover:bg-surface text-text flex items-center justify-center transition-colors cursor-pointer"
+							>
+								<EllipsisVertical className="w-[18px] h-[18px]" strokeWidth={1.5} />
+							</button>
+							{isMenuOpen && (
+								<>
+									<button
+										type="button"
+										aria-label="Close menu"
+										tabIndex={-1}
+										onClick={() => setIsMenuOpen(false)}
+										className="fixed inset-0 z-40 cursor-default"
+									/>
+									<div role="menu" className="absolute right-0 top-full mt-1 z-50 min-w-44 py-2 rounded-[12px] bg-surface shadow-md">
+										<button
+											type="button"
+											role="menuitem"
+											onClick={() => {
+												setIsMenuOpen(false);
+												setIsAddMemberOpen(true);
+											}}
+											className="w-full h-11 px-4 flex items-center gap-3 text-[14px] text-text hover:bg-fg/5 transition-colors cursor-pointer"
+										>
+											<UserPlus className="w-4 h-4" strokeWidth={1.5} /> Add member
+										</button>
+										<button
+											type="button"
+											role="menuitem"
+											onClick={() => {
+												setIsMenuOpen(false);
+												setConfirmDelete(true);
+											}}
+											className="w-full h-11 px-4 flex items-center gap-3 text-[14px] text-danger hover:bg-fg/5 transition-colors cursor-pointer"
+										>
+											<Trash2 className="w-4 h-4" strokeWidth={1.5} /> Delete group
+										</button>
+									</div>
+								</>
+							)}
+						</div>
 					)}
+				</div>
 				</div>
 			</Card>
 
@@ -267,11 +311,11 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 					className="flex items-center justify-center gap-2 py-3"
 				>
 					<Plus className="w-4 h-4" strokeWidth={1.5} />
-					<span>Add Expense</span>
+					<span>Add expense</span>
 				</Button>
 
 				<Button
-					variant="accent"
+					variant="secondary"
 					onClick={() => setSettleUpOpen(true)}
 					className="flex items-center justify-center gap-2 py-3"
 				>
@@ -282,9 +326,7 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 
 			{/* Summary / Who Owes Whom Section */}
 			<Card variant="white" className="p-4 sm:p-5">
-				<h3 className="font-medium text-[14px] text-text mb-3 flex items-center gap-2">
-					<UserCheck className="w-4 h-4 text-text-muted" strokeWidth={1.5} /> Member Balances & Settlement
-				</h3>
+				<h3 className="font-medium text-[14px] text-text mb-3">Member Balances & Settlement</h3>
 
 				<div className="relative flex items-center justify-between gap-3 px-3 py-2.5 mb-3 rounded-[16px] bg-surface">
 					<div className="flex items-center gap-1.5 min-w-0">
@@ -349,8 +391,8 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 				</div>
 
 				{debts.length === 0 ? (
-					<div className="flex items-center gap-2 p-3.5 rounded-[16px] bg-mint/30 text-mint-deep text-[13px] font-medium">
-						<CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+					<div className="flex items-center gap-2 py-1 text-text-muted text-[13px]">
+						<CheckCircle2 className="w-4 h-4 shrink-0 text-mint-deep" strokeWidth={1.5} />
 						<span>Everyone is all settled up in this group!</span>
 					</div>
 				) : (
@@ -360,7 +402,7 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 							const owedToYou = debt.to === 'You';
 							const involved = youOwe || owedToYou;
 							return (
-								<div key={idx} className="p-3.5 rounded-[16px] bg-surface">
+								<div key={idx} className="p-3 rounded-[16px] bg-surface">
 									<div className="flex items-center justify-between gap-3">
 										<div className="min-w-0">
 											<p className="text-[13px] font-medium text-text truncate">
@@ -371,7 +413,7 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 											</p>
 										</div>
 										<span
-											className={`shrink-0 text-[15px] font-semibold ${
+											className={`shrink-0 text-[15px] font-medium tabular-nums ${
 												youOwe ? 'text-danger' : owedToYou ? 'text-mint-deep' : 'text-text'
 											}`}
 										>
@@ -384,7 +426,7 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 											onClick={() =>
 												setSettleUpOpen(true, { payer: debt.from, receiver: debt.to, amount: debt.amount })
 											}
-											className="mt-3 w-full py-2 bg-mint text-ink text-[13px] font-medium rounded-full hover:bg-mint/80 active:scale-[0.98] transition-all cursor-pointer"
+											className="mt-3 w-full h-9 border border-fg text-fg text-[13px] font-medium rounded-full hover:bg-fg/5 active:scale-[0.98] transition-[background-color,transform] cursor-pointer"
 										>
 											{youOwe ? `Pay ${formatINR(debt.amount)}` : 'Record payment received'}
 										</button>
@@ -395,21 +437,16 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 					</div>
 				)}
 
-				{/* Individual Member Net Status Badges */}
-				<div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-surface">
+				{/* One ledger line per member: only the signed figure carries color */}
+				<div className="mt-3 pt-2 border-t border-surface">
 					{memberBalances.map((b) => (
-						<div
-							key={b.member}
-							className={`text-[12px] px-3 py-1 rounded-full font-medium ${
-								b.netAmount > 0
-									? 'bg-mint/30 text-mint-deep'
-									: b.netAmount < 0
-									? 'bg-danger-soft text-danger'
-									: 'bg-surface text-text-muted'
-							}`}
-						>
-							{b.member}:{' '}
-							<span>
+						<div key={b.member} className="h-9 flex items-center justify-between gap-3 text-[13px]">
+							<span className="text-text truncate">{b.member}</span>
+							<span
+								className={`shrink-0 font-medium tabular-nums ${
+									b.netAmount > 0 ? 'text-mint-deep' : b.netAmount < 0 ? 'text-danger' : 'text-text-muted'
+								}`}
+							>
 								{b.netAmount > 0 ? `+${formatINR(b.netAmount)}` : b.netAmount < 0 ? `-${formatINR(Math.abs(b.netAmount))}` : '₹0'}
 							</span>
 						</div>
@@ -420,14 +457,12 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 			{/* Group Expenses Activity Feed */}
 			{/* Same layout as the home list: heading on the page, rows in one white card */}
 			<div>
-				<h3 className="font-medium text-[15px] text-text mb-3 px-1 flex items-center gap-2">
-					<Receipt className="w-4 h-4 text-text-muted" strokeWidth={1.5} /> Group Expenses ({groupSplits.length})
-				</h3>
+				<h3 className="font-medium text-[14px] text-text mb-3 px-1">Group Expenses ({groupSplits.length})</h3>
 
 				{groupSplits.length === 0 ? (
 					<div className="p-8 bg-surface rounded-[24px] text-center flex flex-col items-center">
 						<img src="/illustrations/empty_group_expenses.png" alt="" className="h-36 w-36 object-contain mb-3" />
-						<p className="text-[13px] text-text-muted">No split expenses recorded in this group yet.</p>
+						<p className="text-[13px] text-text-muted">No expenses in this group yet</p>
 					</div>
 				) : (
 					groupByDay(groupSplits).map((day) => (
