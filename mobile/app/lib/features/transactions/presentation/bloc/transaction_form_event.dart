@@ -17,14 +17,18 @@ final class OpenTransactionForm extends TransactionFormEvent {
     required this.me,
     required this.today,
     this.editing,
+    this.asSplit = false,
   });
 
   final PersonRef me;
   final CalendarDate today;
   final ExpenseEntity? editing;
 
+  /// Start in split mode (opened from a group or the Split tab).
+  final bool asSplit;
+
   @override
-  List<Object?> get props => [me, today, editing];
+  List<Object?> get props => [me, today, editing, asSplit];
 }
 
 final class ChangeFormType extends TransactionFormEvent {

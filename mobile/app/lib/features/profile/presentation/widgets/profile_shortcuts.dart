@@ -20,6 +20,14 @@ class ProfileShortcuts extends StatelessWidget {
     final l10n = context.l10n;
     final shortcuts = [
       _Shortcut(
+        icon: LucideIcons.slidersVertical,
+        routeName: AppRouter.budgetName,
+        label: l10n.budgetSettingsTitle,
+        caption: l10n.shortcutBudgetCaption,
+        variant: CommonCardVariant.lavender,
+        isTab: false,
+      ),
+      _Shortcut(
         icon: LucideIcons.receipt,
         routeName: AppRouter.splitName,
         label: l10n.shortcutSplitLabel,
@@ -36,13 +44,6 @@ class ProfileShortcuts extends StatelessWidget {
         routeName: AppRouter.analyticsName,
         label: l10n.shortcutAnalyticsLabel,
         caption: l10n.shortcutAnalyticsCaption,
-      ),
-      _Shortcut(
-        icon: LucideIcons.calendarRange,
-        routeName: AppRouter.budgetName,
-        label: l10n.budgetSettingsTitle,
-        caption: l10n.shortcutBudgetCaption,
-        isTab: false,
       ),
     ];
     final rows = <List<_Shortcut>>[
@@ -93,6 +94,7 @@ final class _Shortcut {
     required this.routeName,
     required this.label,
     required this.caption,
+    this.variant = CommonCardVariant.white,
     this.isTab = true,
   });
 
@@ -100,6 +102,7 @@ final class _Shortcut {
   final String routeName;
   final String label;
   final String caption;
+  final CommonCardVariant variant;
 
   /// Tabs are switched with `goNamed`; other screens are pushed.
   final bool isTab;
@@ -117,6 +120,7 @@ class _ShortcutCard extends StatelessWidget {
       button: true,
       child: CommonCard(
         isNested: true,
+        variant: shortcut.variant,
         onTap: () => shortcut.isTab
             ? context.goNamed(shortcut.routeName)
             : context.pushNamed(shortcut.routeName),
@@ -127,7 +131,9 @@ class _ShortcutCard extends StatelessWidget {
               width: AppSize.height_32,
               height: AppSize.height_32,
               decoration: BoxDecoration(
-                color: colors.surface,
+                color: shortcut.variant == CommonCardVariant.white
+                    ? colors.surface
+                    : colors.fg.withValues(alpha: AppSize.opacity_10),
                 shape: BoxShape.circle,
               ),
               child: Icon(

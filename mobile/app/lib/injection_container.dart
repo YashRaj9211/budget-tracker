@@ -353,6 +353,7 @@ void _registerBlocs() {
         watchCategoriesUseCase: sl(),
         deleteExpenseUseCase: sl(),
         settleShareUseCase: sl(),
+        entryPreferences: sl(),
       ),
     )
     ..registerFactory(
@@ -361,6 +362,8 @@ void _registerBlocs() {
         watchExpensesUseCase: sl(),
         saveBudgetUseCase: sl(),
         deleteBudgetUseCase: sl(),
+        watchCategoriesUseCase: sl(),
+        entryPreferences: sl(),
       ),
     )
     ..registerFactory(
@@ -388,6 +391,7 @@ void _registerBlocs() {
         recordSettlementUseCase: sl(),
         leaveGroupUseCase: sl(),
         deleteGroupUseCase: sl(),
+        deleteExpenseUseCase: sl(),
       ),
     )
     ..registerFactory(
@@ -401,6 +405,7 @@ void _registerBlocs() {
         watchGroupsUseCase: sl(),
         watchFriendsUseCase: sl(),
         saveExpenseUseCase: sl(),
+        entryPreferences: sl(),
       ),
     )
     ..registerFactory(() => HistoryBloc(getHistoryUseCase: sl()))

@@ -10,6 +10,7 @@ import {
 	Receipt,
 	CheckCircle2,
 	Info,
+	Users,
 } from 'lucide-react';
 import { useSplitStore } from '../../stores/splitStore';
 import { statusSheet } from '../../stores/statusSheetStore';
@@ -19,6 +20,9 @@ import { BottomSheet } from '../ui/BottomSheet';
 import AddMemberToGroupModal from './AddMemberToGroupModal';
 import AddTransactionForm, { type AddTransactionFormHandle } from '../transaction/AddTransactionForm';
 import { getCategoryVisual } from '../../utils/indianCategoryIcons';
+import TransactionsHeader from '../transaction/TransactionsHeader';
+import { getDayName, getDayNum } from '../../utils/date';
+import TransactionCardView, { CardAction, Chip } from '../transaction/TransactionCardView';
 import { getSharesPaise } from '../../utils/splitShares';
 import type { SplitExpense } from '../../types/split';
 
@@ -32,17 +36,25 @@ interface GroupExpenseItemProps {
 	onDelete: (split: SplitExpense) => void;
 }
 
-function formatDate(date: string): string {
-	const d = new Date(`${date}T00:00:00`);
-	return Number.isNaN(d.getTime())
-		? date
-		: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+/** Newest day first, like the home list. Older months get the month name after the weekday. */
+function groupByDay(splits: SplitExpense[]) {
+	const now = new Date();
+	const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+	const byDate = new Map<string, SplitExpense[]>();
+	for (const split of [...splits].sort((a, b) => b.date.localeCompare(a.date))) {
+		const list = byDate.get(split.date);
+		if (list) list.push(split);
+		else byDate.set(split.date, [split]);
+	}
+	return [...byDate].map(([date, daySplits]) => {
+		const d = new Date(`${date}T00:00:00`);
+		const month = date.slice(0, 7) === thisMonth ? '' : ` · ${d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}`;
+		return { date, dayNum: getDayNum(date), dayName: `${getDayName(date)}${month}`, splits: daySplits };
+	});
 }
 
 function GroupExpenseItem({ split, onDelete }: GroupExpenseItemProps) {
 	const navigate = useNavigate();
-	// Tapping the card swaps the amount for action buttons (same as home transactions).
-	const [showActions, setShowActions] = useState(false);
 
 	const inr = (n: number) =>
 		`₹${n.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
@@ -83,91 +95,50 @@ function GroupExpenseItem({ split, onDelete }: GroupExpenseItemProps) {
 		caption = 'not involved';
 	}
 
-	// const splitLine =
-	// 	people.length === 0
-	// 		? 'Not split with anyone'
-	// 		: split.isSettlement
-	// 			? `Paid to ${people.join(', ')}`
-	// 			: `Split between ${people.join(', ')}`;
+	const capitalized = caption.charAt(0).toUpperCase() + caption.slice(1);
 
 	return (
-		<div
-			onClick={() => setShowActions((v) => !v)}
-			className={`p-3.5 rounded-[16px] cursor-pointer select-none transition-colors ${
-				split.isSettlement ? 'bg-mint/20 hover:bg-mint/30' : 'bg-surface hover:bg-surface/80'
-			}`}
-		>
-			<div className="flex items-start gap-3">
-				<div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${visual.bg}`}>
-					{visual.icon}
-				</div>
-
-				<div className="flex-1 min-w-0">
-					<div className="flex items-center gap-2">
-						<span className="font-medium text-[14px] text-text truncate">{split.title}</span>
-						{split.isSettlement && (
-							<span className="text-[10px] bg-mint text-ink font-medium px-2 py-0.5 rounded-full shrink-0">
-								Settlement
-							</span>
-						)}
-					</div>
-					<p className="text-[12px] text-text-muted mt-0.5">
-						<span className="text-text font-medium">{split.paidBy}</span> paid {inr(split.amount)}
-					</p>
-					{/* <p className="text-[12px] text-text-muted line-clamp-2">{splitLine}</p> */}
-				</div>
-
-				<div className="relative flex items-center justify-end min-h-8 min-w-[70px] shrink-0 pl-1">
-					<div
-						className={`text-right transition-all duration-200 ease-out ${
-							showActions ? 'opacity-0 scale-90 pointer-events-none' : 'opacity-100 scale-100'
-						}`}
+		<TransactionCardView
+			icon={visual.icon}
+			iconClassName={visual.bg}
+			title={split.title}
+			subtitle={`${split.paidBy} paid ${inr(split.amount)}`}
+			amount={amountText}
+			amountClassName={tone}
+			sub={{ text: capitalized, className: amountText ? `${tone} font-medium` : 'text-text-muted' }}
+			chips={
+				<>
+					{split.isSettlement ? (
+						<Chip className="!bg-mint !text-ink">
+							<Handshake size={10} strokeWidth={1.75} />
+							Settlement
+						</Chip>
+					) : (
+						<Chip className="!text-lavender-deep">
+							<Users size={10} strokeWidth={1.75} />
+							Split
+						</Chip>
+					)}
+				</>
+			}
+			actions={(close) => (
+				<>
+					<CardAction
+						label="Delete split expense"
+						tone="danger"
+						onClick={() => {
+							close();
+							onDelete(split);
+						}}
 					>
-						<span className="block text-[11px] text-text-muted leading-tight">{caption}</span>
-						{amountText && (
-							<span className={`block text-[15px] font-semibold leading-tight mt-0.5 ${tone}`}>{amountText}</span>
-						)}
-					</div>
-
-					<div
-						className={`absolute right-0 flex items-center gap-1.5 transition-all duration-200 ease-out ${
-							showActions ? 'opacity-100 scale-100 pointer-events-auto' : 'opacity-0 scale-90 pointer-events-none'
-						}`}
-						onClick={(e) => e.stopPropagation()}
-					>
-						<button
-							type="button"
-							onClick={(e) => {
-								e.stopPropagation();
-								setShowActions(false);
-								onDelete(split);
-							}}
-							className="w-7 h-7 rounded-full flex items-center justify-center bg-card text-danger hover:bg-danger-soft transition-colors cursor-pointer shadow-2xs border border-danger/30"
-							title="Delete split expense"
-							aria-label="Delete split expense"
-						>
-							<Trash2 size={13} strokeWidth={1.5} />
-						</button>
-						<button
-							type="button"
-							onClick={(e) => {
-								e.stopPropagation();
-								navigate(`/split/expense/${split.id}`);
-							}}
-							className="w-7 h-7 rounded-full flex items-center justify-center bg-card text-text-muted hover:text-text hover:bg-surface transition-colors cursor-pointer shadow-2xs border border-border/40"
-							title="View details"
-							aria-label="View details"
-						>
-							<Info size={13} strokeWidth={1.75} />
-						</button>
-					</div>
-				</div>
-			</div>
-
-			<div className="mt-2.5 pt-2.5 border-t border-fg/5">
-				<span className="text-[11px] text-text-muted">{formatDate(split.date)}</span>
-			</div>
-		</div>
+						<Trash2 size={13} strokeWidth={1.5} />
+					</CardAction>
+					<CardAction label="View details" tone="surface" onClick={() => navigate(`/split/expense/${split.id}`)}>
+						<Info size={13} strokeWidth={1.75} />
+					</CardAction>
+				</>
+			)}
+		/>
 	);
 }
 
@@ -447,27 +418,29 @@ export default function GroupDetailView({ groupId, onBack }: GroupDetailViewProp
 			</Card>
 
 			{/* Group Expenses Activity Feed */}
-			<Card variant="white" className="p-4 sm:p-5">
-				<h3 className="font-medium text-[14px] text-text mb-3 flex items-center gap-2">
+			{/* Same layout as the home list: heading on the page, rows in one white card */}
+			<div>
+				<h3 className="font-medium text-[15px] text-text mb-3 px-1 flex items-center gap-2">
 					<Receipt className="w-4 h-4 text-text-muted" strokeWidth={1.5} /> Group Expenses ({groupSplits.length})
 				</h3>
 
 				{groupSplits.length === 0 ? (
-					<p className="text-[13px] text-text-muted text-center py-6">
-						No split expenses recorded in this group yet.
-					</p>
-				) : (
-					<div className="space-y-2.5">
-						{groupSplits.map((split) => (
-							<GroupExpenseItem
-								key={split.id}
-								split={split}
-								onDelete={setSplitToDelete}
-							/>
-						))}
+					<div className="p-8 bg-surface rounded-[24px] text-center">
+						<p className="text-[13px] text-text-muted">No split expenses recorded in this group yet.</p>
 					</div>
+				) : (
+					groupByDay(groupSplits).map((day) => (
+						<div key={day.date} className="mb-4 last:mb-0">
+							<TransactionsHeader dayNum={day.dayNum} dayName={day.dayName} income={0} expense={0} />
+							<Card variant="white" nested className="p-2 shadow-sm divide-y divide-surface">
+								{day.splits.map((split) => (
+									<GroupExpenseItem key={split.id} split={split} onDelete={setSplitToDelete} />
+								))}
+							</Card>
+						</div>
+					))
 				)}
-			</Card>
+			</div>
 
 			{/* Same add-expense form as the home screen, pinned to this group */}
 			<AddTransactionForm ref={addExpenseRef} fixedGroupId={groupId} />

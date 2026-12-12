@@ -12,6 +12,7 @@ Spec: `docs/ANALYSIS.md` (summary, conflicts, offline-sync design in §11) and `
 - **Settings**: theme preference (system / light / dark) stored in Drift, applied app-wide.
 - **Profile tab**: account card, email/phone, shortcuts (Split, Friends, Analytics), appearance, log-out with inline confirmation.
 - `dart format .` clean; `flutter analyze`: no issues; `flutter build web` succeeds (compile check only).
+- **Web parity pass (2026-12-12)**: Split, Analytics, Friends, Profile, Budget settings and both details pages ported from `web/src` (see the last change log entry).
 
 ## In progress
 - Nothing half-done. Home, Split, Friends and Analytics tabs show a temporary "not built yet" page (`core/routing/unbuilt_tab_page.dart`, to be deleted when the last tab is built).
@@ -157,3 +158,99 @@ Note: `CLAUDE.md` §1 says version control is not used; the user asked in chat t
 Modified:
 - .gitignore: added local env files, signing keys/keystores, Firebase config files and `.claude/settings.local.json` so secrets stay out of the repo.
 - README.md: title changed from `flutter_app` to `budget-tracker-app`.
+
+
+## Change log: 2026-12-12 (web parity pass: home cards, bottom bar, add form)
+
+Scope note: the user asked for these web features that ANALYSIS.md lists as out of scope (custom categories, payment accounts); they are now built, device-only like the web. Voice entry is still not built.
+
+Created:
+- core/data/entry_preferences_store.dart: device-only payment methods, added/removed categories and each record's payment method / phone-made category (AppSettings `user.*` keys, cleared on log out). No schema change.
+- features/split/presentation/widgets/split_form_body.dart: the split part of the add form (moved out of split_form_sheet.dart, behaviour unchanged).
+Modified:
+- features/transactions: add form is now the one form for Expense / Income / Split (amount card with calculator keys, auto icon, inline calendar, payment method and category pills with add and hold-to-delete, budget checkbox, split section); OpenTransactionForm has `asSplit`; opens above the bottom bar (CommonBottomSheet uses the root navigator).
+- features/split: split_form_sheet.dart now just opens the shared form in split-only mode; SplitFormBloc takes category / payment method (ChangeSplitEntry) and saves the entry meta.
+- features/home: rows show the payment method chip, no time, tap shows inline Delete / Info (and View group for splits), 200 ms swap animation; HomeData / HomeOverview carry the entry meta; HomeBloc can delete (DeleteHomeExpense); spend chart x-axis no longer clipped, tooltip shows exact amount plus "07, Sun".
+- core/routing/main_shell.dart, common_components/common_bottom_nav.dart: bar shows Home / Split / Analytics plus a menu button that opens a tile panel with all tabs and a blurred backdrop.
+- Details pages (transaction + split): extra bottom padding so Delete is not hidden by the bar.
+- app_size.dart, app_colors.dart, app_durations.dart, app_en.arb: new constants and strings for the above.
+- common_text_field.dart: optional `prefix` widget.
+Deleted: the body of split_form_sheet.dart (moved, not lost).
+
+Status: `flutter analyze` run, zero issues. Not run on a device after these changes; not compared with the website pixel by pixel.
+Known gaps: voice entry (hold the add button); payment method is not shown on the details pages; custom categories are sent to the server as "no category".
+
+## Change log: 2026-12-12 (split section of the add form)
+
+Modified:
+- features/split/presentation/widgets/split_form_body.dart: rebuilt to match `SplitSummary.tsx` / `SplitExpenseFields.tsx` (summary line with Change / Done, "A group / Friends" pill switch, group dropdown, "Shared by / Split with" chips with check mark, "Select everyone", search from 10 people, "Paid by" dropdown, method pills with hint, per-person rows with unit, amber status text).
+- split_form_bloc.dart: new `SelectEveryone` event.
+- app_en.arb, app_size.dart (width_36): new strings / constant.
+Status: `flutter analyze` zero issues; not run on a device. Not done: the web's "last value filled in for you" placeholder in Amounts / Percent mode.
+
+## Change log: 2026-12-12 (details pages: edit, settle row, home chart bar)
+
+Modified:
+- split_expense_detail_page.dart: shares list follows `SplitExpenseDetail.tsx` (dividers, status colours, struck-through settled amount with check, "Settle my share" / "Mark as received" pill under the row that turns into Cancel / Confirm {amount}); Edit button added (split expenses can now be edited in the app).
+- split_form_bloc.dart: `OpenSplitForm.editing` fills the form from a saved split; saving replaces the record (settled shares stay settled while the payer is unchanged).
+- transaction_form_sheet.dart: editing a split opens the shared form in split mode without the type switch.
+- home_snapshot_card.dart: category bar segments use Expanded (they had zero width, so the bar looked empty).
+- app_en.arb, app_size.dart: confirmAmount, shareReceived, padding_52.
+Status: `flutter analyze` zero issues; not run on a device. The web still cannot edit a split expense.
+
+## Change log: 2026-12-12 (web parity pass: Split, Analytics, Friends, Profile, Budget, details)
+
+Each page was read in `web/src` and ported; Home was already done by the user.
+
+Created:
+- common_components/common_animated_logo.dart: `AnimatedLogo.tsx` (idle / loading / success / error keyframes).
+- common_components/common_status_sheet.dart: `StatusActionSheet` + `statusSheet.execute` / `showError` (processing at least 900 ms, then success or error, one dark button). Used by group create, add members, settle up, delete group expense, simplify-debts error, friend invite / accept, budget save / delete, settle share.
+- features/split/presentation/widgets/split_summary_header.dart: title row and You lent / You owe / Net tiles, shared by the Split tab and group page (the web shows them on both).
+- features/split/presentation/widgets/group_action_status.dart: runs a group action with the status sheet.
+- features/analytics/presentation/widgets/analytics_charts.dart: chart card, change badge, legend, donut, horizontal bars, combo bar/line chart, budget burn-down (`StatsCharts.tsx`, `HubCharts.tsx`).
+- core/domain/category_list.dart: the merged category list (server minus hidden plus phone-made), moved out of TransactionFormBloc so Budget settings can use it.
+Modified:
+- Split: split_page.dart, group_detail_page.dart (summary header, status sheets, simplify error sheet), create_group_sheet.dart (colour theme picker, description hint, Create disabled while empty, status sheet), settle_up_sheet.dart (handshake title icon, status sheet), group_detail_bloc/event/state (actionCount, actionFailureCount, toggleFailureCount instead of a page-level failure), app_router.dart (group page also gets SplitBloc), pill_select.dart (optional background colour).
+- Analytics: analytics_page.dart rewritten (source switch device / my account, month switcher, Overview / Trends / Budget tabs as on web), history_tab.dart rewritten as the "My account" view; analytics_overview.dart (accounts, previous month totals), history_entity/model (category colour, month comparison), analytics bloc/event/state (`SelectAnalyticsSource`).
+- Friends: friends_page.dart (inline error, hairline dividers, two-letter initials, status sheets instead of snackbars), friends_bloc.dart (clears old failure on accept / reject).
+- Profile: profile_shortcuts.dart (web order: Budget settings in lavender first, then Split, Friends, Analytics; sliders icon; "Configure allowance"), profile_contact_card.dart (email fallback "None").
+- Budget: budget_settings_page.dart rewritten to `Budget.tsx` / `BudgetForm.tsx` / `BudgetListItem.tsx` (back button header with cycle chip, form header icon, presets, ₹ field with quick amounts that turn ink, alert threshold select, live summary, inline error box, "Saved!" for 2 s, saved list with active ring / upcoming / past icon colours, inline "Delete?" confirm, Categories and Payment methods cards with ×). budget_settings_bloc/event/state (threshold, categories, methods, removed counters, `formReason`).
+- Budget alert threshold stored end to end: budgets_table.dart (new column, **schema v2** with an `addColumn` migration, no data dropped), budget_entity.dart, budget_model.dart (sent as `alertThreshold`), local data source, sync handler, repository, save use case. Drift code regenerated.
+- Transaction details: web header (arrow back, "Expense details" 18), 56 icon, 15 / 28 text, nested facts card with Account and Sync rows, "Counts in budget" for income too, Edit / Delete side by side (Delete in danger-soft). transaction_details_bloc/state (account from the entry meta; settle counters). common_button.dart: `dangerSoft` variant.
+- Split expense detail: settling a share shows the status sheet ("Settling…" → "Settled!").
+- common_text_field.dart (`isLabelVisible`, `textSize`), common_bottom_sheet.dart (title icon), app_size.dart, app_colors.dart, app_durations.dart, injection_container.dart, app_en.arb: constants, strings and DI for the above.
+Deleted: 63 ARB strings no longer used anywhere (old split, analytics and budget wording).
+
+Deviations (recorded):
+- The backend accepts `alertThreshold` but does not store or return it, so after a refresh from the server a budget shows 80 %, exactly as the web does.
+- Budget delete and transaction delete keep a confirmation step (web budget list has an inline confirm; web transaction delete has none — the app keeps its dialog).
+- Friends keeps the sent / received split of pending requests (web shows accept / reject on all of them).
+- Analytics category totals are grouped by server category; categories made on the phone count as "Other" (the server does not know them).
+- Group colour theme in Create group is visual only, as on the web (not sent to the server).
+- Profile: Notifications (web push), Excel backup and PWA install guides are web-only and not ported.
+- Small pills (presets, quick amounts, category chips) use the web's sizes, below the 48 dp touch-target rule, for fidelity.
+
+Status: `flutter gen-l10n`, `dart run build_runner build`, `dart format lib` and `flutter analyze` run: zero issues. Not run on a device or emulator; no screen was compared with the website visually, so spacing and chart rendering are unverified. The schema v2 migration has not been exercised on an existing install.
+
+## Change log: 2026-12-12 (shared transaction card for group expenses)
+
+- Created `lib/common_components/common_transaction_card.dart`: `CommonTransactionCard` (icon, title, chip row, amount + note, tap-to-swap actions), `CommonTransactionAction`, `CommonTransactionChip`. Mirrors web `TransactionCardView.tsx`.
+- Modified `lib/features/home/presentation/widgets/transaction_row.dart`: now a stateless wrapper that maps a `FeedItem` onto `CommonTransactionCard`; same chips, notes and actions as before.
+- Modified `lib/features/split/presentation/pages/group_detail_page.dart`: group expenses render as `CommonTransactionCard` rows (Split/Settlement chip, "<payer> paid ₹X" chip, date chip; lent/owe/settled summary on the right) inside one nested white card with dividers, same as the home day list. Removed `_MiniAction` and the old grey per-item card.
+
+Status: `dart format .` and `flutter analyze` run: zero issues. Not run on a device; the group page was not checked visually.
+
+## Change log: 2026-12-12 (group expenses grouped by day)
+
+- Created `lib/common_components/common_transaction_day_header.dart`: `CommonTransactionDayHeader`, moved out of the home day group (was private `_DayHeader`/`_Total`) so the group page can reuse it; optional `showMonth` adds "· Dec 2026" for lists that span months.
+- Modified `lib/features/home/presentation/widgets/transaction_day_group.dart`: uses `CommonTransactionDayHeader`; no visual change.
+- Modified `lib/common_components/common_transaction_card.dart`: optional `subtitle` line (12 px, muted) under the title.
+- Modified `lib/features/split/presentation/pages/group_detail_page.dart`: removed the date chip; "<payer> paid ₹X" is now the grey subtitle instead of a chip; expenses are grouped by day (newest first) under the home day header, one nested white card per day. Group days show no totals pills.
+
+Status: `dart format lib` and `flutter analyze` run: zero issues. Not run on a device; not checked visually.
+
+## Change log: 2026-12-12 (split expense details buttons)
+
+- Modified `lib/features/split/presentation/pages/split_expense_detail_page.dart`: Edit and Delete now sit side by side in one row with pencil and trash icons, 44 px high, Delete as `dangerSoft`, same as the transaction details page. Settlements still show Delete only (full width).
+
+Status: `dart format lib` and `flutter analyze` run: zero issues. Not checked on a device.

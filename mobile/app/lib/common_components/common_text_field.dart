@@ -30,6 +30,8 @@ class CommonTextField extends StatelessWidget {
     this.enabled = true,
     this.inputFormatters,
     this.autofocus = false,
+    this.isLabelVisible = true,
+    this.textSize,
   });
 
   final String label;
@@ -59,6 +61,12 @@ class CommonTextField extends StatelessWidget {
   final List<TextInputFormatter>? inputFormatters;
   final bool autofocus;
 
+  /// False hides the label row; the label is still read by screen readers.
+  final bool isLabelVisible;
+
+  /// Overrides the 16 px input text (the web's Friends field is 14 px).
+  final double? textSize;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -76,92 +84,100 @@ class CommonTextField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(
-            left: AppSize.padding_4,
-            right: AppSize.padding_4,
-            bottom: AppSize.padding_4,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: labelStyle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (trailingLabel case final trailing?)
-                Text(
-                  trailing,
-                  style: AppFontStyles.appFont(
-                    fontSize: AppSize.fontSize_10,
-                    color: colors.textMuted.withValues(
-                      alpha: AppSize.opacity_70,
-                    ),
+        if (isLabelVisible)
+          Padding(
+            padding: const EdgeInsets.only(
+              left: AppSize.padding_4,
+              right: AppSize.padding_4,
+              bottom: AppSize.padding_4,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: labelStyle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-            ],
+                if (trailingLabel case final trailing?)
+                  Text(
+                    trailing,
+                    style: AppFontStyles.appFont(
+                      fontSize: AppSize.fontSize_10,
+                      color: colors.textMuted.withValues(
+                        alpha: AppSize.opacity_70,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
-        ),
-        TextField(
-          controller: controller,
-          focusNode: focusNode,
-          onChanged: onChanged,
-          onSubmitted: onSubmitted,
-          keyboardType: keyboardType,
-          inputFormatters: inputFormatters,
-          autofocus: autofocus,
-          textInputAction: textInputAction,
-          textCapitalization: textCapitalization,
-          autofillHints: autofillHints,
-          obscureText: obscureText,
-          enableSuggestions: !obscureText,
-          autocorrect: false,
-          enabled: enabled,
-          style: AppFontStyles.appFont(
-            fontSize: isMonospace ? AppSize.fontSize_13 : AppSize.fontSize_16,
-            color: colors.text,
-            monospace: isMonospace,
-          ),
-          decoration: InputDecoration(
-            isDense: true,
-            filled: true,
-            fillColor: colors.surface,
-            hintText: hintText,
-            hintStyle: AppFontStyles.appFont(
-              fontSize: isMonospace ? AppSize.fontSize_13 : AppSize.fontSize_16,
-              color: colors.textMuted.withValues(alpha: AppSize.opacity_60),
+        Semantics(
+          label: isLabelVisible ? null : label,
+          child: TextField(
+            controller: controller,
+            focusNode: focusNode,
+            onChanged: onChanged,
+            onSubmitted: onSubmitted,
+            keyboardType: keyboardType,
+            inputFormatters: inputFormatters,
+            autofocus: autofocus,
+            textInputAction: textInputAction,
+            textCapitalization: textCapitalization,
+            autofillHints: autofillHints,
+            obscureText: obscureText,
+            enableSuggestions: !obscureText,
+            autocorrect: false,
+            enabled: enabled,
+            style: AppFontStyles.appFont(
+              fontSize: isMonospace
+                  ? AppSize.fontSize_13
+                  : textSize ?? AppSize.fontSize_16,
+              color: colors.text,
               monospace: isMonospace,
             ),
-            constraints: const BoxConstraints(minHeight: AppSize.height_48),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: AppSize.padding_16,
-              vertical: AppSize.padding_14,
-            ),
-            prefixIcon:
-                prefix ??
-                (prefixIcon == null
-                    ? null
-                    : Icon(
-                        prefixIcon,
-                        size: AppSize.icon_16,
-                        color: colors.textMuted,
-                      )),
-            prefixIconConstraints: const BoxConstraints(
-              minWidth: AppSize.width_44,
-              minHeight: AppSize.height_48,
-            ),
-            suffixIcon: suffix,
-            border: pill,
-            enabledBorder: pill,
-            disabledBorder: pill,
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSize.radius_full),
-              borderSide: BorderSide(
-                color: colors.mint,
-                width: AppSize.border_2,
+            decoration: InputDecoration(
+              isDense: true,
+              filled: true,
+              fillColor: colors.surface,
+              hintText: hintText,
+              hintStyle: AppFontStyles.appFont(
+                fontSize: isMonospace
+                    ? AppSize.fontSize_13
+                    : textSize ?? AppSize.fontSize_16,
+                color: colors.textMuted.withValues(alpha: AppSize.opacity_60),
+                monospace: isMonospace,
+              ),
+              constraints: const BoxConstraints(minHeight: AppSize.height_48),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSize.padding_16,
+                vertical: AppSize.padding_14,
+              ),
+              prefixIcon:
+                  prefix ??
+                  (prefixIcon == null
+                      ? null
+                      : Icon(
+                          prefixIcon,
+                          size: AppSize.icon_16,
+                          color: colors.textMuted,
+                        )),
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: AppSize.width_44,
+                minHeight: AppSize.height_48,
+              ),
+              suffixIcon: suffix,
+              border: pill,
+              enabledBorder: pill,
+              disabledBorder: pill,
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppSize.radius_full),
+                borderSide: BorderSide(
+                  color: colors.mint,
+                  width: AppSize.border_2,
+                ),
               ),
             ),
           ),

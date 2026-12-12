@@ -38,12 +38,31 @@ final class NamedCategoryComparison extends Equatable {
   List<Object?> get props => [name, currentMinor, previousMinor];
 }
 
+/// Money in and out of one payment method (`accountTotals` in `analytics.ts`).
+final class AccountTotal extends Equatable {
+  const AccountTotal({
+    required this.name,
+    required this.incomeMinor,
+    required this.expenseMinor,
+  });
+
+  final String name;
+  final int incomeMinor;
+  final int expenseMinor;
+
+  @override
+  List<Object?> get props => [name, incomeMinor, expenseMinor];
+}
+
 /// Everything the Analytics tabs show for one month.
 final class AnalyticsOverview extends Equatable {
   const AnalyticsOverview({
     required this.spentMinor,
     required this.incomeMinor,
     required this.savedMinor,
+    required this.previousSpentMinor,
+    required this.previousIncomeMinor,
+    required this.accounts,
     required this.savingsRate,
     required this.insights,
     required this.categories,
@@ -70,6 +89,15 @@ final class AnalyticsOverview extends Equatable {
     final previous = Feed.inMonth(items, month.addMonths(-1));
     final spent = Feed.spent(current);
     final income = Feed.income(current);
+    final accounts = <String, (int, int)>{};
+    for (final item in current) {
+      // Records without a payment method count as cash, as on the web.
+      final name = data.meta[item.expense.id]?.account ?? accountFallback;
+      final (inMinor, outMinor) = accounts[name] ?? (0, 0);
+      accounts[name] = item.isIncome
+          ? (inMinor + item.amountMinor, outMinor)
+          : (inMinor, outMinor + item.amountMinor);
+    }
     final active = BudgetMath.active(data.budgets, today);
     final budget = active == null
         ? null
@@ -78,6 +106,21 @@ final class AnalyticsOverview extends Equatable {
       spentMinor: spent,
       incomeMinor: income,
       savedMinor: income - spent,
+      previousSpentMinor: Feed.spent(previous),
+      previousIncomeMinor: Feed.income(previous),
+      accounts:
+          [
+            for (final entry in accounts.entries)
+              AccountTotal(
+                name: entry.key,
+                incomeMinor: entry.value.$1,
+                expenseMinor: entry.value.$2,
+              ),
+          ]..sort(
+            (a, b) => (b.incomeMinor + b.expenseMinor).compareTo(
+              a.incomeMinor + a.expenseMinor,
+            ),
+          ),
       savingsRate: MonthAnalytics.savingsRate(income, spent),
       insights: MonthAnalytics.insights(
         current: current,
@@ -108,9 +151,20 @@ final class AnalyticsOverview extends Equatable {
     );
   }
 
+  /// Payment method shown for records saved without one.
+  static const String accountFallback = 'Cash';
+
   final int spentMinor;
   final int incomeMinor;
   final int savedMinor;
+  final int previousSpentMinor;
+  final int previousIncomeMinor;
+  final List<AccountTotal> accounts;
+
+  double? get spentChange =>
+      MonthAnalytics.changePercent(spentMinor, previousSpentMinor);
+  double? get incomeChange =>
+      MonthAnalytics.changePercent(incomeMinor, previousIncomeMinor);
   final double? savingsRate;
   final List<Insight> insights;
   final List<NamedCategoryTotal> categories;
@@ -128,6 +182,9 @@ final class AnalyticsOverview extends Equatable {
     spentMinor,
     incomeMinor,
     savedMinor,
+    previousSpentMinor,
+    previousIncomeMinor,
+    accounts,
     savingsRate,
     insights,
     categories,

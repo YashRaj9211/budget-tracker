@@ -36,13 +36,20 @@ final class HistoryMonth extends Equatable {
 }
 
 final class HistoryCategory extends Equatable {
-  const HistoryCategory({required this.name, required this.amountMinor});
+  const HistoryCategory({
+    required this.name,
+    required this.amountMinor,
+    this.colorValue,
+  });
 
   final String name;
   final int amountMinor;
 
+  /// The category's colour from the server as ARGB, when it has one.
+  final int? colorValue;
+
   @override
-  List<Object?> get props => [name, amountMinor];
+  List<Object?> get props => [name, amountMinor, colorValue];
 }
 
 final class HistoryGroup extends Equatable {
@@ -67,9 +74,15 @@ final class HistoryEntity extends Equatable {
     required this.trend,
     required this.categories,
     required this.groups,
+    this.lastMonthMinor = 0,
+    this.changePercent = 0,
   });
 
   final int months;
+
+  /// `comparison.lastMonth` / `comparison.changePercent` from the server.
+  final int lastMonthMinor;
+  final double changePercent;
   final List<HistoryMonth> trend;
   final List<HistoryCategory> categories;
   final List<HistoryGroup> groups;
@@ -78,5 +91,12 @@ final class HistoryEntity extends Equatable {
       trend.fold(0, (sum, month) => sum + month.spentMinor);
 
   @override
-  List<Object?> get props => [months, trend, categories, groups];
+  List<Object?> get props => [
+    months,
+    trend,
+    categories,
+    groups,
+    lastMonthMinor,
+    changePercent,
+  ];
 }

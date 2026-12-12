@@ -2,13 +2,16 @@ import 'package:bloc/bloc.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:equatable/equatable.dart';
 
+import 'package:flutter_app/core/data/entry_preferences_store.dart';
 import 'package:flutter_app/core/domain/calendar_date.dart';
 import 'package:flutter_app/core/domain/entities/expense_entity.dart';
 import 'package:flutter_app/core/domain/entities/group_entity.dart';
 import 'package:flutter_app/core/domain/entities/person_ref.dart';
 import 'package:flutter_app/core/domain/money.dart';
+import 'package:flutter_app/core/utils/money_format.dart';
 import 'package:flutter_app/core/domain/split_math.dart';
 import 'package:flutter_app/core/error/failures.dart';
+import 'package:flutter_app/core/error/result.dart';
 import 'package:flutter_app/core/utils/stream_combine.dart';
 import 'package:flutter_app/features/friends/domain/usecases/watch_friends_use_case.dart';
 import 'package:flutter_app/features/ledger/domain/entities/expense_draft.dart';
@@ -28,13 +31,16 @@ sealed class SplitFormEvent extends Equatable {
 
 /// [fixedGroupId] fixes the group (opened from a group).
 final class OpenSplitForm extends SplitFormEvent {
-  const OpenSplitForm({required this.me, this.fixedGroupId});
+  const OpenSplitForm({required this.me, this.fixedGroupId, this.editing});
 
   final PersonRef me;
   final String? fixedGroupId;
 
+  /// A split expense being edited.
+  final ExpenseEntity? editing;
+
   @override
-  List<Object?> get props => [me, fixedGroupId];
+  List<Object?> get props => [me, fixedGroupId, editing];
 }
 
 final class ChangeSplitAmount extends SplitFormEvent {
@@ -91,6 +97,10 @@ final class TogglePerson extends SplitFormEvent {
   List<Object?> get props => [personId];
 }
 
+final class SelectEveryone extends SplitFormEvent {
+  const SelectEveryone();
+}
+
 final class ChangePayer extends SplitFormEvent {
   const ChangePayer(this.personId);
 
@@ -120,6 +130,30 @@ final class ChangeShareInput extends SplitFormEvent {
   List<Object?> get props => [personId, text];
 }
 
+/// Category and payment method picked in the shared part of the form.
+/// A [customCategory] exists only on this phone, so the server gets none.
+final class ChangeSplitEntry extends SplitFormEvent {
+  const ChangeSplitEntry({
+    this.categoryId,
+    this.categoryName,
+    this.customCategory,
+    this.account,
+  });
+
+  final String? categoryId;
+  final String? categoryName;
+  final String? customCategory;
+  final String? account;
+
+  @override
+  List<Object?> get props => [
+    categoryId,
+    categoryName,
+    customCategory,
+    account,
+  ];
+}
+
 final class SubmitSplit extends SplitFormEvent {
   const SubmitSplit();
 }
@@ -140,6 +174,11 @@ final class SplitFormState extends Equatable {
     this.amountText = '',
     this.description = '',
     this.date,
+    this.categoryId,
+    this.categoryName,
+    this.customCategory,
+    this.account,
+    this.editing,
     this.showProblems = false,
     this.failure,
   });
@@ -158,6 +197,13 @@ final class SplitFormState extends Equatable {
   final String amountText;
   final String description;
   final CalendarDate? date;
+  final String? categoryId;
+  final String? categoryName;
+  final String? customCategory;
+  final String? account;
+
+  /// The split expense being edited, if any.
+  final ExpenseEntity? editing;
 
   /// Set after the first submit, so "Enter an amount first" is not shown
   /// before the user tries.
@@ -219,6 +265,12 @@ final class SplitFormState extends Equatable {
     String? amountText,
     String? description,
     CalendarDate? date,
+    String? categoryId,
+    String? categoryName,
+    String? customCategory,
+    String? account,
+    bool clearEntry = false,
+    ExpenseEntity? editing,
     bool? showProblems,
     Failure? failure,
     bool clearFailure = false,
@@ -237,6 +289,11 @@ final class SplitFormState extends Equatable {
     amountText: amountText ?? this.amountText,
     description: description ?? this.description,
     date: date ?? this.date,
+    categoryId: clearEntry ? null : categoryId ?? this.categoryId,
+    categoryName: clearEntry ? null : categoryName ?? this.categoryName,
+    customCategory: clearEntry ? null : customCategory ?? this.customCategory,
+    account: account ?? this.account,
+    editing: editing ?? this.editing,
     showProblems: showProblems ?? this.showProblems,
     failure: clearFailure ? null : failure ?? this.failure,
   );
@@ -257,6 +314,11 @@ final class SplitFormState extends Equatable {
     amountText,
     description,
     date,
+    categoryId,
+    categoryName,
+    customCategory,
+    account,
+    editing,
     showProblems,
     failure,
   ];
@@ -267,6 +329,7 @@ class SplitFormBloc extends Bloc<SplitFormEvent, SplitFormState> {
     required this._watchGroupsUseCase,
     required this._watchFriendsUseCase,
     required this._saveExpenseUseCase,
+    required this._entryPreferences,
   }) : super(const SplitFormState()) {
     on<OpenSplitForm>(_onOpen, transformer: restartable());
     on<ChangeSplitAmount>(
@@ -282,6 +345,14 @@ class SplitFormBloc extends Bloc<SplitFormEvent, SplitFormState> {
     on<ChangeSplitWith>(_onChangeMode);
     on<SelectSplitGroup>(_onSelectGroup);
     on<TogglePerson>(_onToggle);
+    on<SelectEveryone>(
+      (event, emit) => emit(
+        state.copyWith(
+          selected: {for (final person in state.candidates) person.id},
+          inputs: const {},
+        ),
+      ),
+    );
     on<ChangePayer>(
       (event, emit) => emit(state.copyWith(payerId: event.personId)),
     );
@@ -289,26 +360,41 @@ class SplitFormBloc extends Bloc<SplitFormEvent, SplitFormState> {
       (event, emit) => emit(state.copyWith(type: event.type, inputs: const {})),
     );
     on<ChangeShareInput>(_onShareInput);
+    on<ChangeSplitEntry>(
+      (event, emit) => emit(
+        state.copyWith(
+          clearEntry: true,
+          categoryId: event.categoryId,
+          categoryName: event.categoryName,
+          customCategory: event.customCategory,
+          account: event.account,
+        ),
+      ),
+    );
     on<SubmitSplit>(_onSubmit, transformer: droppable());
   }
 
   final WatchGroupsUseCase _watchGroupsUseCase;
   final WatchFriendsUseCase _watchFriendsUseCase;
   final SaveExpenseUseCase _saveExpenseUseCase;
+  final EntryPreferencesStore _entryPreferences;
 
   Future<void> _onOpen(
     OpenSplitForm event,
     Emitter<SplitFormState> emit,
   ) async {
     final fixed = event.fixedGroupId;
+    final editing = event.editing;
     emit(
-      SplitFormState(
-        me: event.me,
-        date: CalendarDate.today(),
-        payerId: event.me.id,
-        groupId: fixed,
-        isGroupFixed: fixed != null,
-      ),
+      editing == null
+          ? SplitFormState(
+              me: event.me,
+              date: CalendarDate.today(),
+              payerId: event.me.id,
+              groupId: fixed,
+              isGroupFixed: fixed != null,
+            )
+          : _fromExpense(event.me, editing),
     );
     await emit.forEach(
       _combine(),
@@ -324,6 +410,41 @@ class SplitFormBloc extends Bloc<SplitFormEvent, SplitFormState> {
         }
         return next;
       },
+    );
+  }
+
+  /// The form filled with a saved split. Typed values are rebuilt from the
+  /// saved shares; "shares" weights are the amounts relative to the smallest.
+  SplitFormState _fromExpense(PersonRef me, ExpenseEntity expense) {
+    final type = expense.splits.firstOrNull?.splitType ?? SplitType.equal;
+    final amounts = [for (final split in expense.splits) split.amountMinor];
+    final smallest = amounts
+        .where((a) => a > 0)
+        .fold<int>(0, (min, a) => min == 0 || a < min ? a : min);
+    final inputs = <String, String>{
+      for (final split in expense.splits)
+        if (type == SplitType.exact)
+          split.userId: MoneyFormat.editable(split.amountMinor)
+        else if (type == SplitType.percentage)
+          split.userId: ((split.percentageBasisPoints ?? 0) / 100)
+              .toString()
+              .replaceAll(RegExp(r'\.0$'), '')
+        else if (type == SplitType.shares && smallest > 0)
+          split.userId: (split.amountMinor / smallest).round().toString(),
+    };
+    return SplitFormState(
+      me: me,
+      date: expense.expenseDate,
+      mode: expense.groupId == null ? SplitWith.friends : SplitWith.group,
+      groupId: expense.groupId,
+      selected: {for (final split in expense.splits) split.userId},
+      payerId: expense.payer.id,
+      type: type,
+      inputs: inputs,
+      amountText: MoneyFormat.editable(expense.amountMinor),
+      description: expense.description,
+      categoryId: expense.categoryId,
+      editing: expense,
     );
   }
 
@@ -393,6 +514,15 @@ class SplitFormBloc extends Bloc<SplitFormEvent, SplitFormState> {
         state.copyWith(inputs: {...state.inputs, event.personId: event.text}),
       );
 
+  /// A share already settled stays settled when the payer is unchanged.
+  bool _stillPaid(String userId, String payerId) {
+    final before = state.editing;
+    if (before == null || before.payer.id != payerId) {
+      return false;
+    }
+    return before.splitOf(userId)?.isPaid ?? false;
+  }
+
   Future<void> _onSubmit(
     SubmitSplit event,
     Emitter<SplitFormState> emit,
@@ -423,6 +553,7 @@ class SplitFormBloc extends Bloc<SplitFormEvent, SplitFormState> {
         expenseDate: date,
         payer: payer,
         groupId: friendsMode ? null : state.groupId,
+        categoryId: state.categoryId,
         includeInBudget: true,
         splits: [
           for (final id in ids)
@@ -431,7 +562,7 @@ class SplitFormBloc extends Bloc<SplitFormEvent, SplitFormState> {
                 person: person,
                 amountMinor: calculation.shares[id] ?? 0,
                 splitType: state.type,
-                isPaid: id == payer.id,
+                isPaid: id == payer.id || _stillPaid(id, payer.id),
                 percentageBasisPoints: state.type == SplitType.percentage
                     ? SplitMath.parseScaled(state.inputs[id] ?? '')
                     : null,
@@ -439,6 +570,13 @@ class SplitFormBloc extends Bloc<SplitFormEvent, SplitFormState> {
         ],
       ),
     );
+    if (result case Success<String>(:final value)) {
+      await _entryPreferences.saveEntry(
+        value,
+        account: state.account,
+        category: state.customCategory,
+      );
+    }
     emit(
       result.fold(
         (failure) =>

@@ -51,6 +51,7 @@ class BudgetRepositoryImpl implements BudgetRepository, DataRefresher {
     required int amountMinor,
     required CalendarDate startDate,
     required CalendarDate endDate,
+    required int alertThreshold,
     String? id,
   }) => _write(() async {
     final budget = BudgetModel(
@@ -59,6 +60,7 @@ class BudgetRepositoryImpl implements BudgetRepository, DataRefresher {
       period: BudgetModel.monthly,
       startDate: startDate,
       endDate: endDate,
+      alertThreshold: alertThreshold,
     );
     await _local.transaction(() async {
       final existing = await _local.findBudget(budget.id);

@@ -84,6 +84,7 @@ class FriendsBloc extends Bloc<FriendsEvent, FriendsState> {
     AcceptFriendRequest event,
     Emitter<FriendsState> emit,
   ) async {
+    emit(state.copyWith(clearFailure: true));
     final result = await _acceptFriendRequestUseCase(event.request);
     emit(
       result.fold(
@@ -100,6 +101,7 @@ class FriendsBloc extends Bloc<FriendsEvent, FriendsState> {
     RejectFriendRequest event,
     Emitter<FriendsState> emit,
   ) async {
+    emit(state.copyWith(clearFailure: true));
     final result = await _rejectFriendRequestUseCase(event.request);
     emit(
       result.fold(

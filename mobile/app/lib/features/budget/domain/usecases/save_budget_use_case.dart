@@ -16,6 +16,7 @@ class SaveBudgetUseCase {
     required int amountMinor,
     required CalendarDate startDate,
     required CalendarDate endDate,
+    required int alertThreshold,
   }) {
     if (amountMinor <= 0 || amountMinor > Money.maxPaise) {
       return Future.value(
@@ -36,6 +37,7 @@ class SaveBudgetUseCase {
       amountMinor: amountMinor,
       startDate: startDate,
       endDate: endDate,
+      alertThreshold: alertThreshold,
     );
   }
 }

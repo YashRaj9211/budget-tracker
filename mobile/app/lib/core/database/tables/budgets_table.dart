@@ -17,6 +17,12 @@ class Budgets extends Table with SyncColumns {
 
   DateTimeColumn get endDate => dateTime()();
 
+  /// Percent of the limit that triggers the alert. The server accepts it but
+  /// does not return it, so a refresh resets it to the default (as on web).
+  /// Drift copies this default into generated code without imports, so it
+  /// must be a literal; keep it equal to BudgetEntity.defaultAlertThreshold.
+  IntColumn get alertThreshold => integer().withDefault(const Constant(80))();
+
   DateTimeColumn get updatedAt => dateTime()();
 
   @override

@@ -93,7 +93,6 @@
   "tabFriends": "Friends",
   "tabAnalytics": "Analytics",
   "tabProfile": "Profile",
-  "screenNotBuiltYet": "This screen is not built yet.",
   "profileTitle": "Profile & account",
   "profileSubtitle": "Manage your session and settings",
   "activeSession": "Active session",
@@ -290,10 +289,6 @@
   "feedSettled": "Settled",
   "feedNotSplit": "Not split",
   "addTransaction": "Add transaction",
-  "viewGroup": "View group in split",
-  "editTransaction": "Edit transaction",
-  "deleteTransaction": "Delete transaction",
-  "viewDetails": "View details",
   "deleteTransactionTitle": "Delete transaction?",
   "deleteTransactionBody": "This removes it for everyone involved.",
   "delete": "Delete",
@@ -303,7 +298,6 @@
   "formEditTransaction": "Edit transaction",
   "typeExpense": "Expense",
   "typeIncome": "Income",
-  "typeSplit": "Split",
   "amountLabel": "Amount",
   "amountHint": "0 (or 120+80)",
   "descriptionLabel": "What was it for?",
@@ -323,15 +317,14 @@
   "operatorTimes": "Multiply",
   "operatorDivide": "Divide",
   "back": "Back",
-  "detailsTitle": "Transaction details",
+  "detailsTitle": "Expense details",
   "detailType": "Type",
   "detailCategory": "Category",
   "detailDate": "Date",
-  "detailTimeAdded": "Time added",
+  "detailTimeAdded": "Added at",
   "detailCountsInBudget": "Counts in budget",
   "yes": "Yes",
   "no": "No",
-  "typePersonalLabel": "Expense",
   "transactionNotFound": "This transaction no longer exists",
   "edit": "Edit",
   "viewSplitDetails": "Open split details",
@@ -353,7 +346,7 @@
   "presetNext7": "Next 7 days",
   "startDate": "Start date",
   "endDate": "End date",
-  "totalLimit": "Total limit",
+  "totalLimit": "Total budget limit (₹)",
   "budgetSummaryDays": "{count, plural, =1{1 day} other{{count} days}}",
   "@budgetSummaryDays": {
     "placeholders": {
@@ -362,33 +355,14 @@
       }
     }
   },
-  "budgetSummaryDaily": "{amount} per day",
-  "@budgetSummaryDaily": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "budgetOverlapWarning": "This overlaps another budget. Home shows only one at a time.",
-  "saveBudget": "Save budget",
-  "budgetSaved": "Budget saved",
+  "saveBudget": "Save budget target",
   "savedBudgets": "Saved budgets",
   "noBudgetsYet": "No budgets saved yet",
-  "noBudgetsBody": "Create your first spending limit above to track daily allowances.",
+  "noBudgetsBody": "Create your first spending ceiling above to track daily allowances and receive threshold warnings.",
   "phaseActive": "Active",
   "phaseUpcoming": "Upcoming",
   "phasePast": "Past",
-  "budgetSpentOfLimit": "{spent} spent",
-  "@budgetSpentOfLimit": {
-    "placeholders": {
-      "spent": {
-        "type": "String"
-      }
-    }
-  },
-  "deleteBudgetTitle": "Delete budget?",
-  "deleteBudgetBody": "The expenses stay; only this budget period is removed.",
   "deleteBudgetLabel": "Delete budget",
   "friendsHub": "Friends hub",
   "friendsCount": "{count, plural, =1{1 friend} other{{count} friends}}",
@@ -445,7 +419,6 @@
   },
   "friendRequestRejected": "Request rejected",
   "couldNotLoadFriends": "Could not load friends",
-  "splitTitle": "Split",
   "youLent": "You Lent",
   "youOwe": "You Owe",
   "netTotal": "Net total",
@@ -453,38 +426,19 @@
   "addSplit": "Split",
   "noGroupsYet": "No groups yet",
   "createFirstGroup": "Create your first group",
-  "groupOwedToYou": "Owed to you +{amount}",
-  "@groupOwedToYou": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "groupYouOwe": "You owe -{amount}",
-  "@groupYouOwe": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "groupSettledUp": "Settled up",
-  "groupTotalSpent": "{amount} spent",
-  "@groupTotalSpent": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "createGroupTitle": "Create group",
   "groupNameLabel": "Group name",
-  "groupNameHint": "e.g. Goa Trip",
+  "groupNameHint": "e.g. Goa Trip 🏖️, Roommates 🏠",
   "groupDescriptionLabel": "Description",
-  "groupAddFriends": "Add friends",
+  "groupDescriptionHint": "e.g. Shared expenses for our trip",
+  "groupColorTheme": "Color theme",
+  "groupColorMint": "Mint",
+  "groupColorLavender": "Lavender",
+  "groupColorPink": "Pink",
+  "groupColorBlue": "Blue",
+  "groupColorYellow": "Yellow",
   "groupNoFriends": "You have no friends yet. Add some on the Friends tab.",
-  "groupNameRequired": "Please enter a group name",
   "createGroupButton": "Create group",
   "couldNotLoadSplit": "Could not load groups",
   "memberCount": "{count, plural, =1{1 member} other{{count} members}}",
@@ -496,53 +450,12 @@
     }
   },
   "addMember": "Add member",
-  "addMemberNoFriends": "All your friends are already in this group.",
   "leaveGroup": "Leave group",
   "deleteGroup": "Delete group",
-  "leaveGroupBody": "You will no longer see this group. Your balance must be settled first.",
-  "deleteGroupBody": "Its expenses are kept as non-group expenses. This cannot be undone.",
-  "groupMenu": "Group menu",
   "settleUp": "Settle Up",
-  "balancesTitle": "Balances",
   "simplifyDebts": "Simplify debts",
   "simplifyInfoOn": "Balances are netted across the whole group, so everyone makes the fewest possible payments. You may pay someone who didn't share that expense with you.",
   "simplifyInfoOff": "Each person settles only with the people they actually shared expenses with.",
-  "debtYouOwe": "You owe {name} {amount}",
-  "@debtYouOwe": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "debtOwesYou": "{name} owes you {amount}",
-  "@debtOwesYou": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "debtOwes": "{from} owes {to} {amount}",
-  "@debtOwes": {
-    "placeholders": {
-      "from": {
-        "type": "String"
-      },
-      "to": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "payAmount": "Pay {amount}",
   "@payAmount": {
     "placeholders": {
@@ -553,56 +466,9 @@
   },
   "recordPaymentReceived": "Record payment received",
   "allSettledUp": "Everyone is all settled up in this group!",
-  "groupExpensesTitle": "Expenses",
   "noGroupExpenses": "No expenses in this group yet",
-  "paidByName": "{name} paid {amount}",
-  "@paidByName": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "rowYouLent": "you lent {amount}",
-  "@rowYouLent": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "rowAllSettled": "all settled",
-  "rowYouOweAmount": "you owe {amount}",
-  "@rowYouOweAmount": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "rowSettled": "settled",
-  "rowNotInvolved": "not involved",
-  "rowYouPaid": "you paid {amount}",
-  "@rowYouPaid": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "rowYouReceived": "you received",
-  "rowPayment": "payment",
   "groupNotFound": "This group no longer exists",
-  "settleUpTitle": "Settle up",
-  "settleUpNote": "This only records a payment made elsewhere. No money moves.",
-  "settlePaidBy": "Paid by",
-  "settlePaidTo": "Paid to",
-  "settleAmount": "Amount",
   "recordPayment": "Record payment",
-  "paymentRecorded": "Payment recorded",
   "youLabel": "You",
   "groupMissingError": "Could not update the group",
   "splitDetailTitle": "Split expense",
@@ -646,13 +512,10 @@
       }
     }
   },
-  "settleMyShare": "Settle my share",
+  "settleMyShare": "Settle now",
   "markAsReceived": "Mark as received",
-  "settleShareTitle": "Mark this share as paid?",
-  "settleShareBody": "This cannot be undone.",
   "deleteSplitBody": "This action is permanent and will recalculate balances for everyone.",
   "expenseNotFound": "Expense not found",
-  "groupLabel": "Group",
   "analyticsTitle": "Analytics",
   "tabOverview": "Overview",
   "tabTrends": "Trends",
@@ -737,7 +600,7 @@
       }
     }
   },
-  "insightBudgetOver": "You are {amount} over your budget.",
+  "insightBudgetOver": "You are over budget by {amount}.",
   "@insightBudgetOver": {
     "placeholders": {
       "amount": {
@@ -745,7 +608,7 @@
       }
     }
   },
-  "insightBudgetOffPace": "At this pace you will spend {projected}, which is {over} over budget. Try {safe} a day.",
+  "insightBudgetOffPace": "At this pace you will spend about {projected} — {over} over your budget. Try to stay under {safe} a day.",
   "@insightBudgetOffPace": {
     "placeholders": {
       "projected": {
@@ -759,7 +622,7 @@
       }
     }
   },
-  "insightBudgetOnTrack": "You are on track with your budget. You can spend {safe} a day.",
+  "insightBudgetOnTrack": "You are on track. You can spend about {safe} a day and stay within budget.",
   "@insightBudgetOnTrack": {
     "placeholders": {
       "safe": {
@@ -767,39 +630,24 @@
       }
     }
   },
-  "chartCategories": "Where it went",
-  "chartCategoriesHint": "Share of this month's spending by category",
-  "chartNoData": "Nothing to show for this month yet",
-  "chartVersusLast": "This month vs last month",
-  "chartVersusLastHint": "Spending by category compared with the month before",
+  "chartCategories": "Where the money went",
+  "chartCategoriesHint": "Share of this month's spending",
+  "chartVersusLastHint": "Which categories went up or down",
   "chartSixMonths": "Last 6 months",
-  "chartSixMonthsHint": "Income and spending month by month",
+  "chartSixMonthsHint": "Income, expenses and what you kept",
   "legendIncome": "Income",
-  "legendSpent": "Spent",
   "chartDaily": "Day by day",
-  "chartDailyHint": "Running total of spending through the month",
-  "chartWeekdays": "By weekday",
-  "chartWeekdaysHint": "Average spending on days you spent",
+  "chartDailyHint": "Bars = spent that day, line = running total",
+  "chartWeekdays": "Which days cost most",
+  "chartWeekdaysHint": "Average spending by weekday (highest is highlighted)",
   "budgetNone": "No active budget",
-  "budgetNoneHint": "Create a budget to see progress, pace and projection.",
-  "budgetProgress": "Budget progress",
-  "budgetUsedPercent": "{percent}% used",
-  "@budgetUsedPercent": {
-    "placeholders": {
-      "percent": {
-        "type": "String"
-      }
-    }
-  },
+  "budgetNoneHint": "Create a budget with a date range to see how your spending compares.",
   "budgetLeft": "Left",
-  "budgetSafePerDay": "Safe per day",
+  "budgetSafePerDay": "Safe / day",
   "budgetDaysLeft": "Days left",
-  "budgetProjection": "Projected spend",
-  "budgetBurn": "Burn chart",
-  "budgetBurnHint": "Actual spending against an even pace",
-  "legendActual": "Actual",
-  "legendIdeal": "Even pace",
-  "shortcutBudgetCaption": "Spending limits and allowance",
+  "budgetBurn": "Budget burn-down",
+  "budgetBurnHint": "Stay under the dotted line to be on an even pace",
+  "shortcutBudgetCaption": "Configure allowance",
   "splitFormTitle": "Split an expense",
   "groupExpenseTitle": "Add group expense",
   "splitWithLabel": "Split with",
@@ -807,7 +655,6 @@
   "splitWithFriends": "Friends",
   "splitNoGroups": "You are not in any group yet. Create one on the Split screen.",
   "splitNoFriends": "Add a friend first",
-  "splitPeopleLabel": "People",
   "splitSelectEveryone": "Select everyone",
   "splitPaidBy": "Paid by",
   "splitMethodLabel": "Split method",
@@ -815,22 +662,6 @@
   "methodExact": "Amounts",
   "methodPercent": "Percent",
   "methodShares": "Shares",
-  "splitShareHint": "{amount} each",
-  "@splitShareHint": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "splitSummaryEqual": "Paid by {payer} · split equally",
-  "@splitSummaryEqual": {
-    "placeholders": {
-      "payer": {
-        "type": "String"
-      }
-    }
-  },
   "splitAddButton": "Add split",
   "splitChooseWho": "Choose who to split with",
   "splitNobodySelected": "Select at least one person",
@@ -866,37 +697,14 @@
   "splitInputExact": "Amount",
   "splitInputPercent": "%",
   "splitInputShares": "Shares",
-  "tabHistory": "History",
-  "historyMonths": "{count, plural, =1{1 month} other{{count} months}}",
-  "@historyMonths": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "historyTotalSpent": "Total spent",
-  "historyMonthly": "Month by month",
-  "historyMonthlyHint": "Personal and shared spending, with what you paid for others",
+  "historyMonthly": "Monthly spending",
+  "historyMonthlyHint": "Paid for yourself + your share of split bills",
   "historyByCategory": "By category",
-  "historyByCategoryHint": "Where your spending went in this period",
-  "historyGroups": "Your share vs group total",
-  "historyGroupsHint": "What you spent in each group compared with the whole group",
-  "historyShareOfTotal": "{share} of {total}",
-  "@historyShareOfTotal": {
-    "placeholders": {
-      "share": {
-        "type": "String"
-      },
-      "total": {
-        "type": "String"
-      }
-    }
-  },
+  "historyGroups": "Groups",
+  "historyGroupsHint": "Your share vs what the group spent",
   "legendPersonal": "Personal",
-  "legendShared": "Shared",
+  "legendShared": "My share of splits",
   "legendLent": "Paid for others",
-  "couldNotLoadHistory": "Could not load history",
   "paymentMethodLabel": "Payment method",
   "holdToDelete": "(hold to delete)",
   "addMethod": "Add method",
@@ -939,5 +747,537 @@
       }
     }
   },
-  "gotIt": "Got it"
+  "gotIt": "Got it",
+  "openMenu": "Open menu",
+  "closeMenu": "Close menu",
+  "splitSharedBy": "Shared by",
+  "splitChange": "Change",
+  "splitDone": "Done",
+  "splitFindPerson": "Find a person",
+  "splitGroupLabel": "Group",
+  "splitSelectGroup": "Select a group...",
+  "splitChooseGroup": "Choose a group",
+  "splitNoOneYet": "No one to show yet.",
+  "splitNoMembersNote": "No members selected — will be added as a group expense without splits.",
+  "splitHintEqual": "Everyone pays the same",
+  "splitHintExact": "Type what each person owes. The last one is filled in for you.",
+  "splitHintPercent": "Must add up to 100%. The last one is filled in for you.",
+  "splitHintShares": "e.g. 2 shares vs 1 share",
+  "splitPaidByYou": "Paid by you",
+  "splitPaidByName": "Paid by {name}",
+  "@splitPaidByName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitNotSplit": "not split",
+  "splitByEqual": "split equally",
+  "splitByExact": "split by amounts",
+  "splitByPercent": "split by percent",
+  "splitByShares": "split by shares",
+  "splitOnePerson": "1 person",
+  "splitPeopleCount": "{count} people",
+  "@splitPeopleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitTwoNames": "{first} and {second}",
+  "@splitTwoNames": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "splitManyNames": "{first}, {second} and {count} more",
+  "@splitManyNames": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitEachShare": "{amount} each",
+  "@splitEachShare": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitSelectPerson": "Select person...",
+  "confirmAmount": "Confirm {amount}",
+  "@confirmAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "shareReceived": "Received",
+  "splitExpensesTitle": "Split expenses",
+  "yourGroups": "Your groups",
+  "loadingGroups": "Loading split groups…",
+  "noGroupsBody": "Create a group with friends, roommates, or trip mates to split bills effortlessly.",
+  "totalSpentLabel": "Total spent",
+  "owedToYouLabel": "Owed to you",
+  "youOweLabel": "You owe",
+  "balancesAndSettlement": "Member Balances & Settlement",
+  "groupExpensesCount": "Group Expenses ({count})",
+  "@groupExpensesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addMembersTitle": "Add members to group",
+  "addMembersSelect": "Select friends to add",
+  "addMembersNone": "No more friends available to add.",
+  "addMembersButton": "Add members",
+  "groupMembersCount": "Add members ({count})",
+  "@groupMembersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "creatorYou": "You (Creator)",
+  "alwaysIncluded": "Always included",
+  "deleteExpenseTitle": "Delete expense?",
+  "expenseToDelete": "Expense to delete",
+  "deleteExpenseWarning": "This action is permanent and will recalculate balances for everyone in {group}.",
+  "@deleteExpenseWarning": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteExpenseConfirm": "Yes, Delete Expense",
+  "settlementBadge": "Settlement",
+  "settlePayer": "Payer",
+  "settleRecipient": "Recipient",
+  "settleEnterAmount": "Enter amount",
+  "settlePresets": "Quick presets",
+  "recordSettlementTitle": "Record settlement",
+  "captionYouPaid": "you paid",
+  "captionNotSplit": "not split",
+  "captionYouReceived": "you received",
+  "captionPayment": "payment",
+  "captionYouLent": "you lent",
+  "captionAllSettled": "all settled",
+  "captionSettled": "settled",
+  "captionYouOwe": "you owe",
+  "captionNotInvolved": "not involved",
+  "simplifyHowTitle": "How simplify debts works",
+  "simplifyCurrently": "Currently {state}.",
+  "@simplifyCurrently": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "stateOn": "on",
+  "stateOff": "off",
+  "confirmLabel": "Confirm",
+  "deleteExpenseAction": "Delete split expense",
+  "viewDetailsAction": "View details",
+  "debtsOwesYouLine": "{name} owes you",
+  "@debtsOwesYouLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "debtsYouOweLine": "You owe {name}",
+  "@debtsYouOweLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "debtsOwesLine": "{from} owes {to}",
+  "@debtsOwesLine": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "simplifyOnLabel": "On:",
+  "simplifyOffLabel": "Off:",
+  "groupMembersTotal": "{count} Members",
+  "@groupMembersTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paidAmountSuffix": "paid {amount}",
+  "@paidAmountSuffix": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceDevice": "This device",
+  "sourceAccount": "My account",
+  "chartNothingYet": "Nothing to show yet",
+  "chartOthers": "Others",
+  "chartNoExpenses": "No expenses this month",
+  "chartMonthVsMonth": "{current} vs {previous}",
+  "@chartMonthVsMonth": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "previous": {
+        "type": "String"
+      }
+    }
+  },
+  "chartCompareEmpty": "Add expenses to compare months",
+  "chartAccounts": "Accounts",
+  "chartAccountsHint": "Money in and out of each account",
+  "chartNoTransactions": "No transactions this month",
+  "legendIn": "In",
+  "legendOut": "Out",
+  "legendExpenses": "Expenses",
+  "legendSavings": "Savings",
+  "chartNotEnoughHistory": "Not enough history yet",
+  "chartSavingsRateCaption": "Share of income saved each month",
+  "legendSpentThatDay": "Spent that day",
+  "legendRunningTotal": "Running total",
+  "chartDayTitle": "Day {day}",
+  "@chartDayTitle": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "legendAveragePerDay": "Average per day",
+  "chartEvenPace": "Even pace",
+  "chartYouSpent": "You spent",
+  "chartLimit": "Limit",
+  "versusLastMonth": "vs last month",
+  "changeNewLastMonth": "New · no data for last month",
+  "changeNewFor": "New · no data for {month}",
+  "@changeNewFor": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "changeNone": "No change",
+  "changeHigher": "{percent}% higher",
+  "@changeHigher": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "changeLower": "{percent}% lower",
+  "@changeLower": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "percentOfIncome": "{percent}% of income",
+  "@percentOfIncome": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "noIncomeYet": "No income yet",
+  "yourBudget": "Your budget",
+  "budgetOnTrack": "On track",
+  "budgetOverBudget": "Over budget",
+  "budgetWatchOut": "Watch out",
+  "budgetOfLimit": "of {limit}",
+  "@budgetOfLimit": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetUsedRange": "{percent}% used · {start} to {end}",
+  "@budgetUsedRange": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetOverBy": "Over by",
+  "budgetPaceBefore": "At your current pace you will spend about ",
+  "budgetPaceAfter": " by {date}.",
+  "@budgetPaceAfter": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "accountAnalyticsError": "Could not load your account analytics. Check your connection and try again.",
+  "loadingEllipsis": "Loading…",
+  "spentInMonths": "Spent in {months} months",
+  "@spentInMonths": {
+    "placeholders": {
+      "months": {
+        "type": "String"
+      }
+    }
+  },
+  "accountNoSpending": "No spending in this period",
+  "accountNoCategories": "No categorised spending yet",
+  "accountNoGroups": "No group spending yet",
+  "legendGroupTotal": "Group total",
+  "legendMyShare": "My share",
+  "rangeMonths": "{months} months",
+  "@rangeMonths": {
+    "placeholders": {
+      "months": {
+        "type": "String"
+      }
+    }
+  },
+  "statusProcessing": "Processing...",
+  "statusSuccess": "Success!",
+  "statusNiceOne": "Nice one!",
+  "statusFailed": "Failed",
+  "statusGotIt": "Got it",
+  "friendsSendingTitle": "Sending invite...",
+  "friendsSendingMessage": "Sending friend request to {name}",
+  "@friendsSendingMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsInviteSent": "Invite sent!",
+  "friendsConnectingTitle": "Connecting...",
+  "friendsConnectingMessage": "Connecting with {name}",
+  "@friendsConnectingMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsConnectedTitle": "Connected!",
+  "friendFallbackName": "friend",
+  "groupCreatingMessage": "Setting up split group \"{name}\"",
+  "@groupCreatingMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupCreatedMessage": "Group \"{name}\" created successfully",
+  "@groupCreatedMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "statusDone": "Done",
+  "settleProcessingMessage": "Your settlement transfer is processing",
+  "settleSuccessMessage": "{amount} settlement to {name} was successful",
+  "@settleSuccessMessage": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "membersAddingTitle": "Adding Members...",
+  "membersAddingMessage": "Adding selected friends to \"{name}\"",
+  "@membersAddingMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "membersAddedMessage": "Members added to \"{name}\" successfully",
+  "@membersAddedMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseDeletingTitle": "Deleting expense...",
+  "expenseDeletingMessage": "Removing expense from group",
+  "expenseDeletedTitle": "Expense deleted",
+  "expenseDeletedMessage": "The group expense has been deleted",
+  "simplifyErrorTitle": "Could not update",
+  "simplifyErrorMessage": "Check your connection and try again",
+  "emailNone": "None",
+  "budgetSavedBang": "Saved!",
+  "alertThresholdLabel": "Alert threshold (%)",
+  "threshold50": "50% used (Early warning)",
+  "threshold75": "75% used",
+  "threshold80": "80% used (Recommended)",
+  "threshold90": "90% used (Late alert)",
+  "threshold100": "100% used (Hard limit)",
+  "budgetPeriodLabel": "Budget period",
+  "dailyAllowanceLabel": "Daily allowance",
+  "budgetPerDay": "{amount} / day",
+  "@budgetPerDay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "alertTriggersAt": "Alert triggers at",
+  "alertTriggerValue": "{amount} ({percent}%)",
+  "@alertTriggerValue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetSavingTitle": "Saving budget target...",
+  "budgetSavingMessage": "Allocating {amount} for {days} days",
+  "@budgetSavingMessage": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetSavedTitle": "Budget saved!",
+  "budgetSavedMessage": "Budget set for {start} → {end}",
+  "@budgetSavedMessage": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "savedBudgetsHint": "Active, upcoming, and archived periods",
+  "budgetRange": "{start} – {end}",
+  "@budgetRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "alertAtPercent": "Alert at {percent}%",
+  "@alertAtPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetPerDayShort": "{amount}/day",
+  "@budgetPerDayShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetDeletePrompt": "Delete?",
+  "confirmDeleteLabel": "Confirm delete",
+  "budgetDeletingTitle": "Deleting budget...",
+  "budgetDeletingMessage": "Removing budget cycle",
+  "budgetRemovedTitle": "Budget removed",
+  "budgetRemovedMessage": "The budget period has been deleted",
+  "categoriesTitle": "Categories",
+  "categoriesHint": "For classifying your expenses",
+  "paymentMethodsTitle": "Payment methods",
+  "paymentMethodsHint": "Accounts or cards used",
+  "deleteNamed": "Delete {name}",
+  "@deleteNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "detailAccount": "Account",
+  "detailSync": "Sync",
+  "syncPending": "Not synced yet",
+  "syncDone": "Synced",
+  "settlingTitle": "Settling...",
+  "settlingMine": "Marking your share as settled",
+  "settlingOther": "Marking {name}'s share as settled",
+  "@settlingOther": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settledTitle": "Settled!",
+  "settledMessage": "{amount} marked as settled for this expense",
+  "@settledMessage": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

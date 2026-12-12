@@ -4365,6 +4365,18 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _alertThresholdMeta = const VerificationMeta(
+    'alertThreshold',
+  );
+  @override
+  late final GeneratedColumn<int> alertThreshold = GeneratedColumn<int>(
+    'alert_threshold',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(80),
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -4387,6 +4399,7 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
     period,
     startDate,
     endDate,
+    alertThreshold,
     updatedAt,
   ];
   @override
@@ -4468,6 +4481,15 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
     } else if (isInserting) {
       context.missing(_endDateMeta);
     }
+    if (data.containsKey('alert_threshold')) {
+      context.handle(
+        _alertThresholdMeta,
+        alertThreshold.isAcceptableOrUnknown(
+          data['alert_threshold']!,
+          _alertThresholdMeta,
+        ),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -4521,6 +4543,10 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}end_date'],
       )!,
+      alertThreshold: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}alert_threshold'],
+      )!,
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
@@ -4546,6 +4572,12 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
   final String period;
   final DateTime startDate;
   final DateTime endDate;
+
+  /// Percent of the limit that triggers the alert. The server accepts it but
+  /// does not return it, so a refresh resets it to the default (as on web).
+  /// Drift copies this default into generated code without imports, so it
+  /// must be a literal; keep it equal to BudgetEntity.defaultAlertThreshold.
+  final int alertThreshold;
   final DateTime updatedAt;
   const BudgetRow({
     required this.syncStatus,
@@ -4557,6 +4589,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     required this.period,
     required this.startDate,
     required this.endDate,
+    required this.alertThreshold,
     required this.updatedAt,
   });
   @override
@@ -4573,6 +4606,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     map['period'] = Variable<String>(period);
     map['start_date'] = Variable<DateTime>(startDate);
     map['end_date'] = Variable<DateTime>(endDate);
+    map['alert_threshold'] = Variable<int>(alertThreshold);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
@@ -4590,6 +4624,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       period: Value(period),
       startDate: Value(startDate),
       endDate: Value(endDate),
+      alertThreshold: Value(alertThreshold),
       updatedAt: Value(updatedAt),
     );
   }
@@ -4609,6 +4644,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       period: serializer.fromJson<String>(json['period']),
       startDate: serializer.fromJson<DateTime>(json['startDate']),
       endDate: serializer.fromJson<DateTime>(json['endDate']),
+      alertThreshold: serializer.fromJson<int>(json['alertThreshold']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -4625,6 +4661,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       'period': serializer.toJson<String>(period),
       'startDate': serializer.toJson<DateTime>(startDate),
       'endDate': serializer.toJson<DateTime>(endDate),
+      'alertThreshold': serializer.toJson<int>(alertThreshold),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
@@ -4639,6 +4676,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     String? period,
     DateTime? startDate,
     DateTime? endDate,
+    int? alertThreshold,
     DateTime? updatedAt,
   }) => BudgetRow(
     syncStatus: syncStatus ?? this.syncStatus,
@@ -4650,6 +4688,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     period: period ?? this.period,
     startDate: startDate ?? this.startDate,
     endDate: endDate ?? this.endDate,
+    alertThreshold: alertThreshold ?? this.alertThreshold,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   BudgetRow copyWithCompanion(BudgetsCompanion data) {
@@ -4669,6 +4708,9 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       period: data.period.present ? data.period.value : this.period,
       startDate: data.startDate.present ? data.startDate.value : this.startDate,
       endDate: data.endDate.present ? data.endDate.value : this.endDate,
+      alertThreshold: data.alertThreshold.present
+          ? data.alertThreshold.value
+          : this.alertThreshold,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -4685,6 +4727,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
           ..write('period: $period, ')
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
+          ..write('alertThreshold: $alertThreshold, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -4701,6 +4744,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     period,
     startDate,
     endDate,
+    alertThreshold,
     updatedAt,
   );
   @override
@@ -4716,6 +4760,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
           other.period == this.period &&
           other.startDate == this.startDate &&
           other.endDate == this.endDate &&
+          other.alertThreshold == this.alertThreshold &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -4729,6 +4774,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
   final Value<String> period;
   final Value<DateTime> startDate;
   final Value<DateTime> endDate;
+  final Value<int> alertThreshold;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const BudgetsCompanion({
@@ -4741,6 +4787,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     this.period = const Value.absent(),
     this.startDate = const Value.absent(),
     this.endDate = const Value.absent(),
+    this.alertThreshold = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -4754,6 +4801,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     this.period = const Value.absent(),
     required DateTime startDate,
     required DateTime endDate,
+    this.alertThreshold = const Value.absent(),
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -4772,6 +4820,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     Expression<String>? period,
     Expression<DateTime>? startDate,
     Expression<DateTime>? endDate,
+    Expression<int>? alertThreshold,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -4785,6 +4834,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
       if (period != null) 'period': period,
       if (startDate != null) 'start_date': startDate,
       if (endDate != null) 'end_date': endDate,
+      if (alertThreshold != null) 'alert_threshold': alertThreshold,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -4800,6 +4850,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     Value<String>? period,
     Value<DateTime>? startDate,
     Value<DateTime>? endDate,
+    Value<int>? alertThreshold,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -4813,6 +4864,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
       period: period ?? this.period,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
+      alertThreshold: alertThreshold ?? this.alertThreshold,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -4848,6 +4900,9 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     if (endDate.present) {
       map['end_date'] = Variable<DateTime>(endDate.value);
     }
+    if (alertThreshold.present) {
+      map['alert_threshold'] = Variable<int>(alertThreshold.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
@@ -4869,6 +4924,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
           ..write('period: $period, ')
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
+          ..write('alertThreshold: $alertThreshold, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -8196,6 +8252,7 @@ typedef $$BudgetsTableCreateCompanionBuilder = BudgetsCompanion Function({
   Value<String> period,
   required DateTime startDate,
   required DateTime endDate,
+  Value<int> alertThreshold,
   required DateTime updatedAt,
   Value<int> rowid,
 });
@@ -8209,6 +8266,7 @@ typedef $$BudgetsTableUpdateCompanionBuilder = BudgetsCompanion Function({
   Value<String> period,
   Value<DateTime> startDate,
   Value<DateTime> endDate,
+  Value<int> alertThreshold,
   Value<DateTime> updatedAt,
   Value<int> rowid,
 });
@@ -8264,6 +8322,11 @@ class $$BudgetsTableFilterComposer
 
   ColumnFilters<DateTime> get endDate => $composableBuilder(
     column: $table.endDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get alertThreshold => $composableBuilder(
+    column: $table.alertThreshold,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8327,6 +8390,11 @@ class $$BudgetsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get alertThreshold => $composableBuilder(
+    column: $table.alertThreshold,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -8375,6 +8443,11 @@ class $$BudgetsTableAnnotationComposer
   GeneratedColumn<DateTime> get endDate =>
       $composableBuilder(column: $table.endDate, builder: (column) => column);
 
+  GeneratedColumn<int> get alertThreshold => $composableBuilder(
+    column: $table.alertThreshold,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
@@ -8416,6 +8489,7 @@ class $$BudgetsTableTableManager
                 Value<String> period = const Value.absent(),
                 Value<DateTime> startDate = const Value.absent(),
                 Value<DateTime> endDate = const Value.absent(),
+                Value<int> alertThreshold = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BudgetsCompanion(
@@ -8428,6 +8502,7 @@ class $$BudgetsTableTableManager
                 period: period,
                 startDate: startDate,
                 endDate: endDate,
+                alertThreshold: alertThreshold,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -8442,6 +8517,7 @@ class $$BudgetsTableTableManager
                 Value<String> period = const Value.absent(),
                 required DateTime startDate,
                 required DateTime endDate,
+                Value<int> alertThreshold = const Value.absent(),
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => BudgetsCompanion.insert(
@@ -8454,6 +8530,7 @@ class $$BudgetsTableTableManager
                 period: period,
                 startDate: startDate,
                 endDate: endDate,
+                alertThreshold: alertThreshold,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),

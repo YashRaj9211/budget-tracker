@@ -3,7 +3,9 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 
 import 'package:flutter_app/core/domain/calendar_date.dart';
 import 'package:flutter_app/core/domain/group_balances.dart';
+import 'package:flutter_app/core/error/failures.dart';
 import 'package:flutter_app/features/ledger/domain/usecases/add_group_member_use_case.dart';
+import 'package:flutter_app/features/ledger/domain/usecases/delete_expense_use_case.dart';
 import 'package:flutter_app/features/ledger/domain/usecases/delete_group_use_case.dart';
 import 'package:flutter_app/features/ledger/domain/usecases/leave_group_use_case.dart';
 import 'package:flutter_app/features/ledger/domain/usecases/record_settlement_use_case.dart';
@@ -20,10 +22,12 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     required this._recordSettlementUseCase,
     required this._leaveGroupUseCase,
     required this._deleteGroupUseCase,
+    required this._deleteExpenseUseCase,
   }) : super(const GroupDetailState()) {
     on<WatchGroup>(_onWatch, transformer: restartable());
     on<ToggleSimplify>(_onToggle, transformer: droppable());
-    on<AddMember>(_onAddMember, transformer: droppable());
+    on<AddMembers>(_onAddMembers, transformer: sequential());
+    on<DeleteGroupExpense>(_onDeleteExpense, transformer: sequential());
     on<RecordPayment>(_onPayment, transformer: droppable());
     on<LeaveGroup>(_onLeave, transformer: droppable());
     on<DeleteGroup>(_onDelete, transformer: droppable());
@@ -35,6 +39,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
   final RecordSettlementUseCase _recordSettlementUseCase;
   final LeaveGroupUseCase _leaveGroupUseCase;
   final DeleteGroupUseCase _deleteGroupUseCase;
+  final DeleteExpenseUseCase _deleteExpenseUseCase;
 
   Future<void> _onWatch(
     WatchGroup event,
@@ -93,29 +98,49 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     );
     result.fold(
       (failure) => emit(
-        state.copyWith(status: GroupDetailStatus.failure, failure: failure),
+        state.copyWith(toggleFailureCount: state.toggleFailureCount + 1),
       ),
       (_) => emit(state.copyWith(clearFailure: true)),
     );
   }
 
-  Future<void> _onAddMember(
-    AddMember event,
+  Future<void> _onAddMembers(
+    AddMembers event,
     Emitter<GroupDetailState> emit,
   ) async {
     final group = state.group;
     if (group == null) {
       return;
     }
-    final result = await _addGroupMemberUseCase(
-      groupId: group.id,
-      person: event.person,
-    );
-    result.fold(
-      (failure) => emit(
-        state.copyWith(status: GroupDetailStatus.failure, failure: failure),
+    for (final person in event.people) {
+      final result = await _addGroupMemberUseCase(
+        groupId: group.id,
+        person: person,
+      );
+      final failure = result.fold((failure) => failure, (_) => null);
+      if (failure != null) {
+        emit(_actionFailed(failure));
+        return;
+      }
+    }
+    emit(state.copyWith(actionCount: state.actionCount + 1));
+  }
+
+  GroupDetailState _actionFailed(Failure failure) => state.copyWith(
+    failure: failure,
+    actionFailureCount: state.actionFailureCount + 1,
+  );
+
+  Future<void> _onDeleteExpense(
+    DeleteGroupExpense event,
+    Emitter<GroupDetailState> emit,
+  ) async {
+    final result = await _deleteExpenseUseCase(event.expenseId);
+    emit(
+      result.fold(
+        _actionFailed,
+        (_) => state.copyWith(actionCount: state.actionCount + 1),
       ),
-      (_) {},
     );
   }
 
@@ -136,9 +161,8 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     );
     emit(
       result.fold(
-        (failure) =>
-            state.copyWith(status: GroupDetailStatus.failure, failure: failure),
-        (_) => state.copyWith(paymentCount: state.paymentCount + 1),
+        _actionFailed,
+        (_) => state.copyWith(actionCount: state.actionCount + 1),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_app/core/constants/app_colors.dart';
+import 'package:flutter_app/core/constants/app_durations.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
 import 'package:flutter_app/core/extensions/context_extensions.dart';
@@ -41,7 +42,7 @@ class CommonBottomNav extends StatelessWidget {
   static const double _tileHeight = 76;
   static const double _tileGap = 8;
   static const int _columns = 4;
-  static const Duration _openDuration = Duration(milliseconds: 400);
+  static const Duration _openDuration = AppDurations.slow;
   static const Curve _curve = Cubic(0.32, 0.72, 0, 1);
 
   @override
@@ -67,7 +68,7 @@ class CommonBottomNav extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.bottomCenter,
                   child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 300),
+                    duration: AppDurations.normal,
                     opacity: isOpen ? 1 : 0,
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: _panelGap),
@@ -205,7 +206,7 @@ class _BarItem extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
+          duration: AppDurations.normal,
           curve: Curves.easeOut,
           height: AppSize.height_44,
           constraints: const BoxConstraints(minWidth: AppSize.width_44),
@@ -264,14 +265,14 @@ class _PlusButton extends StatelessWidget {
     return Semantics(
       button: true,
       expanded: isOpen,
-      label: isOpen ? 'Close menu' : 'Open menu',
+      label: isOpen ? context.l10n.closeMenu : context.l10n.openMenu,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Center(
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
+            duration: AppDurations.normal,
             width: AppSize.width_44,
             height: AppSize.height_44,
             decoration: BoxDecoration(
@@ -279,7 +280,7 @@ class _PlusButton extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
+              duration: AppDurations.normal,
               transitionBuilder: (child, animation) => RotationTransition(
                 turns: Tween<double>(begin: 0.75, end: 1).animate(animation),
                 child: FadeTransition(opacity: animation, child: child),
@@ -328,7 +329,7 @@ class _Tile extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(item.icon, size: AppSize.icon_20, color: foreground),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSize.space_6),
               Text(
                 item.label,
                 maxLines: 1,

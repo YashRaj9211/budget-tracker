@@ -50,6 +50,7 @@ class BudgetLocalDataSourceImpl implements BudgetLocalDataSource {
           currency: row.currencyCode,
           startDate: CalendarDate.fromUtc(row.startDate),
           endDate: CalendarDate.fromUtc(row.endDate),
+          alertThreshold: row.alertThreshold,
           syncState: SyncState.fromString(row.syncStatus),
           syncError: row.syncError,
         ),

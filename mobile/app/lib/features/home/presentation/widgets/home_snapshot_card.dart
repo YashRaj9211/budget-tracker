@@ -107,10 +107,11 @@ class HomeSnapshotCard extends StatelessWidget {
                     children: [
                       for (final (index, category)
                           in snapshot.categories.indexed)
-                        Flexible(
-                          flex: (category.sharePercent * _flexScale).round(),
-                          child: ColoredBox(color: colorAt(index)),
-                        ),
+                        if ((category.sharePercent * _flexScale).round() > 0)
+                          Expanded(
+                            flex: (category.sharePercent * _flexScale).round(),
+                            child: ColoredBox(color: colorAt(index)),
+                          ),
                     ],
                   ),
                 ),

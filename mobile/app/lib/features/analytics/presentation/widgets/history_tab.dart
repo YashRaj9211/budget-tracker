@@ -1,23 +1,20 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_app/common_components/common_card.dart';
-import 'package:flutter_app/common_components/common_error_view.dart';
-import 'package:flutter_app/common_components/common_progress_bar.dart';
-import 'package:flutter_app/common_components/common_segmented_tabs.dart';
-import 'package:flutter_app/common_components/common_skeleton.dart';
 import 'package:flutter_app/core/constants/app_colors.dart';
+import 'package:flutter_app/core/constants/app_durations.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
-import 'package:flutter_app/core/domain/money.dart';
 import 'package:flutter_app/core/extensions/context_extensions.dart';
-import 'package:flutter_app/core/extensions/failure_message_extension.dart';
 import 'package:flutter_app/core/utils/money_format.dart';
 import 'package:flutter_app/features/analytics/domain/entities/history_entity.dart';
 import 'package:flutter_app/features/analytics/presentation/bloc/history_bloc.dart';
+import 'package:flutter_app/features/analytics/presentation/widgets/analytics_charts.dart';
 
-/// History tab: server-side totals over 3, 6 or 12 months.
+/// "My account" analytics (`AccountAnalytics.tsx`): server totals over 3, 6
+/// or 12 months.
 class HistoryTab extends StatefulWidget {
   const HistoryTab({super.key});
 
@@ -27,11 +24,13 @@ class HistoryTab extends StatefulWidget {
 
 class _HistoryTabState extends State<HistoryTab> {
   static const List<int> _ranges = [3, 6, 12];
+  static const int _groupRows = 6;
 
   @override
   void initState() {
     super.initState();
-    context.read<HistoryBloc>().add(const LoadHistory());
+    final bloc = context.read<HistoryBloc>();
+    bloc.add(LoadHistory(months: bloc.state.months));
   }
 
   @override
@@ -41,75 +40,49 @@ class _HistoryTabState extends State<HistoryTab> {
     return BlocBuilder<HistoryBloc, HistoryState>(
       builder: (context, state) {
         final history = state.history;
+        final Widget body;
+        if (state.status == HistoryStatus.failure) {
+          body = Container(
+            padding: const EdgeInsets.all(AppSize.padding_12),
+            decoration: BoxDecoration(
+              color: colors.dangerSoft,
+              borderRadius: BorderRadius.circular(AppSize.radius_16),
+            ),
+            child: Text(
+              l10n.accountAnalyticsError,
+              style: AppFontStyles.appFont(
+                fontSize: AppSize.fontSize_12,
+                fontWeight: FontWeight.w500,
+                color: colors.danger,
+              ),
+            ),
+          );
+        } else if (history == null) {
+          body = Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSize.padding_40),
+            child: Text(
+              l10n.loadingEllipsis,
+              textAlign: TextAlign.center,
+              style: AppFontStyles.appFont(
+                fontSize: AppSize.fontSize_14,
+                color: colors.textMuted,
+              ),
+            ),
+          );
+        } else {
+          body = _AccountBody(history: history, groupRows: _groupRows);
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            CommonSegmentedTabs<int>(
+            _RangeSwitch(
+              ranges: _ranges,
               selected: state.months,
-              tabs: [
-                for (final range in _ranges) (range, l10n.historyMonths(range)),
-              ],
-              onChanged: (months) =>
+              onSelect: (months) =>
                   context.read<HistoryBloc>().add(LoadHistory(months: months)),
             ),
-            const SizedBox(height: AppSize.space_12),
-            if (state.status == HistoryStatus.failure && history == null)
-              CommonErrorView(
-                title: l10n.couldNotLoadHistory,
-                message: state.failure?.message(l10n) ?? l10n.errorUnexpected,
-                onRetry: () =>
-                    context.read<HistoryBloc>().add(const LoadHistory()),
-              )
-            else if (history == null)
-              const CommonSkeleton(
-                height: AppSize.height_200,
-                radius: AppSize.radius_28,
-              )
-            else ...[
-              CommonCard(
-                variant: CommonCardVariant.light,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.historyTotalSpent,
-                      style: AppFontStyles.appFont(
-                        fontSize: AppSize.fontSize_12,
-                        color: colors.textMuted,
-                      ),
-                    ),
-                    Text(
-                      MoneyFormat.rounded(history.totalSpentMinor),
-                      style: AppFontStyles.appFont(
-                        fontSize: AppSize.fontSize_26,
-                        fontWeight: FontWeight.w500,
-                        color: colors.text,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSize.space_12),
-              _Section(
-                title: l10n.historyMonthly,
-                hint: l10n.historyMonthlyHint,
-                child: _Monthly(history: history),
-              ),
-              _Section(
-                title: l10n.historyByCategory,
-                hint: l10n.historyByCategoryHint,
-                child: history.categories.isEmpty
-                    ? Text(l10n.chartNoData)
-                    : _Categories(categories: history.categories),
-              ),
-              _Section(
-                title: l10n.historyGroups,
-                hint: l10n.historyGroupsHint,
-                child: history.groups.isEmpty
-                    ? Text(l10n.chartNoData)
-                    : _Groups(groups: history.groups),
-              ),
-            ],
+            const SizedBox(height: AppSize.space_16),
+            body,
           ],
         );
       },
@@ -117,280 +90,211 @@ class _HistoryTabState extends State<HistoryTab> {
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section({
-    required this.title,
-    required this.hint,
-    required this.child,
+/// Small surface pill with "3 months / 6 months / 12 months".
+class _RangeSwitch extends StatelessWidget {
+  const _RangeSwitch({
+    required this.ranges,
+    required this.selected,
+    required this.onSelect,
   });
 
-  final String title;
-  final String hint;
-  final Widget child;
+  final List<int> ranges;
+  final int selected;
+  final ValueChanged<int> onSelect;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSize.padding_12),
-      child: CommonCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              title,
-              style: AppFontStyles.appFont(
-                fontSize: AppSize.fontSize_15,
-                fontWeight: FontWeight.w500,
-                color: colors.text,
+    final l10n = context.l10n;
+    final radius = BorderRadius.circular(AppSize.radius_full);
+    return Container(
+      padding: const EdgeInsets.all(AppSize.padding_4),
+      decoration: BoxDecoration(color: colors.surface, borderRadius: radius),
+      child: Row(
+        children: [
+          for (final (index, range) in ranges.indexed) ...[
+            if (index > 0) const SizedBox(width: AppSize.space_4),
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: range == selected,
+                child: Material(
+                  color: range == selected ? colors.ink : AppColors.transparent,
+                  borderRadius: radius,
+                  child: InkWell(
+                    borderRadius: radius,
+                    onTap: () => onSelect(range),
+                    child: AnimatedContainer(
+                      duration: AppDurations.fast,
+                      constraints: const BoxConstraints(
+                        minHeight: AppSize.height_32,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        l10n.rangeMonths('$range'),
+                        style: AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_12,
+                          fontWeight: FontWeight.w500,
+                          color: range == selected
+                              ? colors.textOnInk
+                              : colors.textMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
-            Text(
-              hint,
-              style: AppFontStyles.appFont(
-                fontSize: AppSize.fontSize_12,
-                color: colors.textMuted,
-              ),
-            ),
-            const SizedBox(height: AppSize.space_12),
-            child,
           ],
-        ),
+        ],
       ),
     );
   }
 }
 
-class _Monthly extends StatelessWidget {
-  const _Monthly({required this.history});
+class _AccountBody extends StatelessWidget {
+  const _AccountBody({required this.history, required this.groupRows});
 
   final HistoryEntity history;
+  final int groupRows;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final l10n = context.l10n;
-    final axis = AppFontStyles.appFont(
-      fontSize: AppSize.fontSize_10,
-      color: colors.textMuted,
-    );
-    const noAxis = AxisTitles();
-    double rupees(int minor) => minor / Money.paisePerRupee;
+    final trend = history.trend;
+    final isEmpty = trend.every((m) => m.spentMinor == 0 && m.lentMinor == 0);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          height: AppSize.height_200,
-          child: BarChart(
-            BarChartData(
-              gridData: const FlGridData(show: false),
-              borderData: FlBorderData(show: false),
-              titlesData: FlTitlesData(
-                leftTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: true,
-                    reservedSize: AppSize.height_44,
-                    getTitlesWidget: (value, meta) => Text(
-                      MoneyFormat.short((value * Money.paisePerRupee).round()),
-                      style: axis,
-                    ),
-                  ),
-                ),
-                rightTitles: noAxis,
-                topTitles: noAxis,
-                bottomTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: true,
-                    getTitlesWidget: (value, meta) => Padding(
-                      padding: const EdgeInsets.only(top: AppSize.padding_4),
-                      child: Text(
-                        history.trend[value.toInt()].label,
-                        style: axis,
-                      ),
-                    ),
-                  ),
+        CommonCard(
+          variant: CommonCardVariant.mint,
+          padding: const EdgeInsets.all(AppSize.padding_20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.spentInMonths('${history.months}'),
+                style: AppFontStyles.appFont(
+                  fontSize: AppSize.fontSize_12,
+                  color: AppColors.textOnAccentMuted,
                 ),
               ),
-              barGroups: [
-                for (final (index, month) in history.trend.indexed)
-                  BarChartGroupData(
-                    x: index,
-                    barRods: [
-                      BarChartRodData(
-                        toY: rupees(month.spentMinor),
-                        width: AppSize.width_10,
-                        rodStackItems: [
-                          BarChartRodStackItem(
-                            0,
-                            rupees(month.personalMinor),
-                            AppColors.chartSky,
-                          ),
-                          BarChartRodStackItem(
-                            rupees(month.personalMinor),
-                            rupees(month.spentMinor),
-                            AppColors.chartLavender,
-                          ),
-                        ],
+              const SizedBox(height: AppSize.space_4),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: FittedBox(
+                      alignment: Alignment.centerLeft,
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        MoneyFormat.rounded(history.totalSpentMinor),
+                        style: AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_26,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textOnAccent,
+                        ),
                       ),
-                      BarChartRodData(
-                        toY: rupees(month.lentMinor),
-                        color: AppColors.chartMint,
-                        width: AppSize.width_10,
-                      ),
-                    ],
+                    ),
                   ),
-              ],
+                  const SizedBox(width: AppSize.space_8),
+                  Flexible(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: AppSize.padding_6),
+                      child: ChangeBadge(
+                        change: history.lastMonthMinor > 0
+                            ? history.changePercent
+                            : null,
+                        previousLabel: null,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSize.space_20),
+        AnalyticsChartCard(
+          title: l10n.historyMonthly,
+          subtitle: l10n.historyMonthlyHint,
+          icon: LucideIcons.trendingUp,
+          isEmpty: isEmpty,
+          emptyText: l10n.accountNoSpending,
+          child: ComboChart(
+            height: AppSize.height_200,
+            maxBarWidth: AppSize.width_28,
+            labels: [for (final m in trend) m.label],
+            bars: [
+              (
+                name: l10n.legendPersonal,
+                color: AppColors.chartSky,
+                valuesMinor: [for (final m in trend) m.personalMinor],
+                stack: true,
+                colors: null,
+              ),
+              (
+                name: l10n.legendShared,
+                color: AppColors.chartLavender,
+                valuesMinor: [for (final m in trend) m.sharedMinor],
+                stack: true,
+                colors: null,
+              ),
+            ],
+            line: (
+              name: l10n.legendLent,
+              color: AppColors.chartMint,
+              valuesMinor: [for (final m in trend) m.lentMinor],
+              showDots: true,
+              rightAxis: false,
             ),
           ),
         ),
-        const SizedBox(height: AppSize.space_8),
-        Wrap(
-          spacing: AppSize.space_16,
-          children: [
-            _Legend(color: AppColors.chartSky, label: l10n.legendPersonal),
-            _Legend(color: AppColors.chartLavender, label: l10n.legendShared),
-            _Legend(color: AppColors.chartMint, label: l10n.legendLent),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _Legend extends StatelessWidget {
-  const _Legend({required this.color, required this.label});
-
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(
-        width: AppSize.width_10,
-        height: AppSize.width_10,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      ),
-      const SizedBox(width: AppSize.space_6),
-      Text(
-        label,
-        style: AppFontStyles.appFont(
-          fontSize: AppSize.fontSize_12,
-          color: context.colors.textMuted,
-        ),
-      ),
-    ],
-  );
-}
-
-class _Categories extends StatelessWidget {
-  const _Categories({required this.categories});
-
-  final List<HistoryCategory> categories;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final maxMinor = categories.fold(
-      1,
-      (max, category) =>
-          category.amountMinor > max ? category.amountMinor : max,
-    );
-    return Column(
-      children: [
-        for (final category in categories)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSize.padding_12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        category.name,
-                        style: AppFontStyles.appFont(
-                          fontSize: AppSize.fontSize_13,
-                          fontWeight: FontWeight.w500,
-                          color: colors.text,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      MoneyFormat.rounded(category.amountMinor),
-                      style: AppFontStyles.appFont(
-                        fontSize: AppSize.fontSize_12,
-                        color: colors.textMuted,
-                      ),
-                    ),
-                  ],
+        AnalyticsChartCard(
+          title: l10n.historyByCategory,
+          icon: LucideIcons.chartPie,
+          isEmpty: history.categories.isEmpty,
+          emptyText: l10n.accountNoCategories,
+          child: CategoryDonut(
+            centerLabel: l10n.statSpent,
+            slices: [
+              for (final category in history.categories)
+                (
+                  name: category.name,
+                  amountMinor: category.amountMinor,
+                  color: switch (category.colorValue) {
+                    final value? => Color(value),
+                    null => null,
+                  },
                 ),
-                const SizedBox(height: AppSize.space_4),
-                CommonProgressBar(
-                  percent: category.amountMinor * 100 / maxMinor,
-                  fillColor: AppColors.chartSky,
-                  height: AppSize.height_12,
-                ),
-              ],
-            ),
+            ],
           ),
-      ],
-    );
-  }
-}
-
-class _Groups extends StatelessWidget {
-  const _Groups({required this.groups});
-
-  final List<HistoryGroup> groups;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final l10n = context.l10n;
-    return Column(
-      children: [
-        for (final group in groups)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSize.padding_12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        group.name,
-                        style: AppFontStyles.appFont(
-                          fontSize: AppSize.fontSize_13,
-                          fontWeight: FontWeight.w500,
-                          color: colors.text,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      l10n.historyShareOfTotal(
-                        MoneyFormat.rounded(group.shareMinor),
-                        MoneyFormat.rounded(group.totalMinor),
-                      ),
-                      style: AppFontStyles.appFont(
-                        fontSize: AppSize.fontSize_12,
-                        color: colors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSize.space_4),
-                CommonProgressBar(
-                  percent: group.totalMinor == 0
-                      ? 0
-                      : group.shareMinor * 100 / group.totalMinor,
-                  fillColor: AppColors.chartLavender,
-                  height: AppSize.height_12,
-                ),
-              ],
+        ),
+        AnalyticsChartCard(
+          title: l10n.historyGroups,
+          subtitle: l10n.historyGroupsHint,
+          icon: LucideIcons.users,
+          isEmpty: history.groups.isEmpty,
+          emptyText: l10n.accountNoGroups,
+          child: HorizontalBarChart(
+            labelWidth: AppSize.width_92,
+            minHeight: AppSize.height_150,
+            rowHeight: AppSize.height_56,
+            first: (
+              name: l10n.legendGroupTotal,
+              color: ChartPalette.previous(context),
             ),
+            second: (name: l10n.legendMyShare, color: AppColors.chartLavender),
+            rows: [
+              for (final group in history.groups.take(groupRows))
+                (
+                  name: group.name,
+                  firstMinor: group.totalMinor,
+                  secondMinor: group.shareMinor,
+                ),
+            ],
           ),
+        ),
       ],
     );
   }

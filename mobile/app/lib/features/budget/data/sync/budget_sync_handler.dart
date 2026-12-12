@@ -44,6 +44,7 @@ class BudgetSyncHandler implements SyncHandler {
         period: row.period,
         startDate: CalendarDate.fromUtc(row.startDate),
         endDate: CalendarDate.fromUtc(row.endDate),
+        alertThreshold: row.alertThreshold,
       ),
     );
     await _local.putBudget(saved, SyncState.synced);

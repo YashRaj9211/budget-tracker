@@ -11,6 +11,7 @@ final class BudgetEntity extends Equatable {
     required this.amountMinor,
     required this.startDate,
     required this.endDate,
+    this.alertThreshold = defaultAlertThreshold,
     this.currency = 'INR',
     this.syncState = SyncState.synced,
     this.syncError,
@@ -21,6 +22,11 @@ final class BudgetEntity extends Equatable {
   final String currency;
   final CalendarDate startDate;
   final CalendarDate endDate;
+
+  /// Percent of the limit at which the user wants a warning.
+  final int alertThreshold;
+
+  static const int defaultAlertThreshold = 80;
   final SyncState syncState;
   final String? syncError;
 
@@ -35,6 +41,7 @@ final class BudgetEntity extends Equatable {
     currency,
     startDate,
     endDate,
+    alertThreshold,
     syncState,
     syncError,
   ];

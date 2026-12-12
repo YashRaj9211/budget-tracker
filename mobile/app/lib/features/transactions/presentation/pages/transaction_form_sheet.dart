@@ -8,7 +8,9 @@ import 'package:flutter_app/common_components/common_button.dart';
 import 'package:flutter_app/common_components/common_confirmation_dialog.dart';
 import 'package:flutter_app/common_components/common_category_icon.dart';
 import 'package:flutter_app/common_components/common_segmented_tabs.dart';
+import 'package:flutter_app/common_components/common_snackbar.dart';
 import 'package:flutter_app/common_components/common_text_field.dart';
+import 'package:flutter_app/core/constants/app_durations.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
 import 'package:flutter_app/core/domain/amount_expression.dart';
@@ -21,6 +23,8 @@ import 'package:flutter_app/core/extensions/failure_message_extension.dart';
 import 'package:flutter_app/core/utils/date_format.dart';
 import 'package:flutter_app/core/utils/money_format.dart';
 import 'package:flutter_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:flutter_app/features/split/presentation/bloc/split_form_bloc.dart';
+import 'package:flutter_app/features/split/presentation/widgets/split_form_body.dart';
 import 'package:flutter_app/features/transactions/presentation/bloc/transaction_form_bloc.dart';
 import 'package:flutter_app/features/transactions/presentation/bloc/transaction_form_event.dart';
 import 'package:flutter_app/features/transactions/presentation/bloc/transaction_form_state.dart';
@@ -28,31 +32,63 @@ import 'package:flutter_app/injection_container.dart';
 
 /// Bottom sheet to add, or edit, an expense or income record.
 abstract final class TransactionFormSheet {
-  static Future<void> show(BuildContext context, {ExpenseEntity? editing}) {
+  /// With [splitOnly] the form is a split from the start and the type
+  /// switch is hidden; [fixedGroupId] also fixes the group.
+  static Future<void> show(
+    BuildContext context, {
+    ExpenseEntity? editing,
+    bool splitOnly = false,
+    String? fixedGroupId,
+  }) {
     final user = context.read<AuthBloc>().state.user;
     if (user == null) {
       return Future.value();
     }
     final me = PersonRef(id: user.id, name: user.name, username: user.username);
+    final asSplit = splitOnly || fixedGroupId != null;
     return CommonBottomSheet.show<void>(
       context,
-      builder: (_) => BlocProvider(
-        create: (_) => sl<TransactionFormBloc>()
-          ..add(
-            OpenTransactionForm(
-              me: me,
-              today: CalendarDate.today(),
-              editing: editing,
-            ),
+      builder: (_) => MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            create: (_) => sl<TransactionFormBloc>()
+              ..add(
+                OpenTransactionForm(
+                  me: me,
+                  today: CalendarDate.today(),
+                  editing: editing,
+                  asSplit: asSplit,
+                ),
+              ),
           ),
-        child: const _TransactionFormView(),
+          BlocProvider(
+            create: (_) => sl<SplitFormBloc>()
+              ..add(
+                OpenSplitForm(
+                  me: me,
+                  fixedGroupId: fixedGroupId,
+                  editing: editing?.isSplit ?? false ? editing : null,
+                ),
+              ),
+          ),
+        ],
+        child: _TransactionFormView(
+          isSplitOnly: asSplit,
+          isGroupFixed: fixedGroupId != null,
+        ),
       ),
     );
   }
 }
 
 class _TransactionFormView extends StatefulWidget {
-  const _TransactionFormView();
+  const _TransactionFormView({
+    required this.isSplitOnly,
+    required this.isGroupFixed,
+  });
+
+  final bool isSplitOnly;
+  final bool isGroupFixed;
 
   @override
   State<_TransactionFormView> createState() => _TransactionFormViewState();
@@ -79,8 +115,75 @@ class _TransactionFormViewState extends State<_TransactionFormView> {
     _description.text = state.description;
   }
 
+  /// Mirrors the shared fields into the split part of the form.
+  void _syncSplit(BuildContext context, TransactionFormState state) {
+    final split = context.read<SplitFormBloc>();
+    final result = AmountExpression.isExpression(state.amountText)
+        ? AmountExpression.evaluate(state.amountText)
+        : null;
+    split
+      ..add(
+        ChangeSplitAmount(
+          result == null ? state.amountText : MoneyFormat.editable(result),
+        ),
+      )
+      ..add(ChangeSplitDescription(state.description));
+    final date = state.date;
+    if (date != null) {
+      split.add(ChangeSplitDate(date));
+    }
+    String? name;
+    for (final category in state.categories) {
+      if (category.id == state.categoryId) {
+        name = category.name;
+      }
+    }
+    final isCustom = TransactionFormBloc.isCustomId(state.categoryId);
+    split.add(
+      ChangeSplitEntry(
+        categoryId: isCustom ? null : state.categoryId,
+        categoryName: name,
+        customCategory: isCustom ? name : null,
+        account: state.account,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<TransactionFormBloc, TransactionFormState>(
+          listenWhen: (previous, current) =>
+              previous.amountText != current.amountText ||
+              previous.description != current.description ||
+              previous.date != current.date ||
+              previous.categoryId != current.categoryId ||
+              previous.account != current.account ||
+              previous.categories != current.categories,
+          listener: _syncSplit,
+        ),
+        BlocListener<SplitFormBloc, SplitFormState>(
+          listenWhen: (previous, current) => previous.status != current.status,
+          listener: (context, state) {
+            if (state.status == SplitFormStatus.saved) {
+              Navigator.of(context).pop();
+            } else if (state.status == SplitFormStatus.failure) {
+              CommonSnackbar.show(
+                context,
+                message: state.failure?.message(l10n) ?? l10n.errorUnexpected,
+                isError: true,
+              );
+            }
+          },
+        ),
+      ],
+      child: _buildForm(context),
+    );
+  }
+
+  Widget _buildForm(BuildContext context) {
     final l10n = context.l10n;
     return BlocConsumer<TransactionFormBloc, TransactionFormState>(
       listenWhen: (previous, current) =>
@@ -100,45 +203,62 @@ class _TransactionFormViewState extends State<_TransactionFormView> {
       },
       builder: (context, state) {
         final bloc = context.read<TransactionFormBloc>();
-        final isSaving = state.status == TransactionFormStatus.saving;
+        final split = context.watch<SplitFormBloc>().state;
+        final isSplit = state.type == ExpenseType.split;
+        final isSaving = isSplit
+            ? split.status == SplitFormStatus.saving
+            : state.status == TransactionFormStatus.saving;
+        final splitProblem = isSplit ? splitProblemText(l10n, split) : null;
+        final failureText = isSplit
+            ? splitProblem
+            : state.failure?.message(l10n);
         return CommonSheetLayout(
           title: state.isEditing
               ? l10n.formEditTransaction
+              : widget.isGroupFixed
+              ? l10n.groupExpenseTitle
+              : isSplit
+              ? l10n.splitFormTitle
               : l10n.formAddTransaction,
           footer: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (state.failure case final failure?)
+              if (failureText != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSize.padding_12),
-                  child: _ErrorText(message: failure.message(l10n)),
+                  child: _ErrorText(message: failureText),
                 ),
               CommonButton(
                 label: state.isEditing
                     ? l10n.saveChanges
+                    : isSplit
+                    ? l10n.splitAddButton
                     : state.isIncome
                     ? l10n.addIncomeButton
                     : l10n.addExpenseButton,
                 isLoading: isSaving,
                 isUppercase: false,
-                onPressed: () => bloc.add(const SubmitTransactionForm()),
+                onPressed: () => isSplit
+                    ? context.read<SplitFormBloc>().add(const SubmitSplit())
+                    : bloc.add(const SubmitTransactionForm()),
               ),
             ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CommonSegmentedTabs<ExpenseType>(
-                tabs: [
-                  (ExpenseType.personal, l10n.typeExpense),
-                  (ExpenseType.income, l10n.typeIncome),
-                ],
-                selected: state.type == ExpenseType.income
-                    ? ExpenseType.income
-                    : ExpenseType.personal,
-                onChanged: (type) => bloc.add(ChangeFormType(type)),
-              ),
-              const SizedBox(height: AppSize.space_16),
+              if (!widget.isSplitOnly && !(state.isEditing && isSplit)) ...[
+                CommonSegmentedTabs<ExpenseType>(
+                  tabs: [
+                    (ExpenseType.personal, l10n.typeExpense),
+                    (ExpenseType.income, l10n.typeIncome),
+                    if (!state.isEditing) (ExpenseType.split, l10n.chipSplit),
+                  ],
+                  selected: state.type,
+                  onChanged: (type) => bloc.add(ChangeFormType(type)),
+                ),
+                const SizedBox(height: AppSize.space_16),
+              ],
               _AmountCard(
                 controller: _amount,
                 text: state.amountText,
@@ -155,6 +275,10 @@ class _TransactionFormViewState extends State<_TransactionFormView> {
                 textCapitalization: TextCapitalization.sentences,
                 onChanged: (text) => bloc.add(ChangeFormDescription(text)),
               ),
+              if (isSplit) ...[
+                const SizedBox(height: AppSize.space_16),
+                const SplitFormBody(),
+              ],
               const SizedBox(height: AppSize.space_16),
               _DateRow(date: state.date),
               const SizedBox(height: AppSize.space_16),
@@ -270,7 +394,7 @@ class _DateRowState extends State<_DateRow> {
           ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 200),
+          duration: AppDurations.medium,
           alignment: Alignment.topCenter,
           child: _showCalendar
               ? Padding(
@@ -553,8 +677,8 @@ class _PillSectionState extends State<_PillSection> {
                         ),
                       ),
                       contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
+                        horizontal: AppSize.padding_14,
+                        vertical: AppSize.padding_10,
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(
@@ -575,7 +699,7 @@ class _PillSectionState extends State<_PillSection> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSize.padding_12,
-                        vertical: 10,
+                        vertical: AppSize.padding_10,
                       ),
                       child: Text(
                         l10n.saveShort,
@@ -633,14 +757,14 @@ class _BudgetCheckbox extends StatelessWidget {
           child: Row(
             children: [
               SizedBox.square(
-                dimension: 20,
+                dimension: AppSize.icon_20,
                 child: Checkbox(
                   value: isOn,
                   activeColor: colors.ink,
                   checkColor: colors.textOnInk,
                   side: BorderSide(color: colors.textMuted),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(AppSize.radius_6),
                   ),
                   onChanged: (_) => bloc.add(const ToggleFormBudget()),
                 ),
@@ -693,8 +817,8 @@ class _DescriptionIcon extends StatelessWidget {
             : Opacity(
                 opacity: AppSize.opacity_60,
                 child: Container(
-                  width: 32,
-                  height: 32,
+                  width: AppSize.width_32,
+                  height: AppSize.height_32,
                   decoration: BoxDecoration(
                     color: colors.card,
                     shape: BoxShape.circle,
@@ -806,7 +930,7 @@ class _AmountCardState extends State<_AmountCard> {
                 fontSize: AppSize.fontSize_11,
                 fontWeight: FontWeight.w500,
                 color: colors.textMuted,
-              ).copyWith(letterSpacing: 1),
+              ).copyWith(letterSpacing: AppSize.letterSpacing_1),
             ),
             const SizedBox(height: AppSize.space_4),
             Row(
@@ -818,7 +942,7 @@ class _AmountCardState extends State<_AmountCard> {
                   child: Text(
                     MoneyFormat.symbol,
                     style: AppFontStyles.appFont(
-                      fontSize: 30,
+                      fontSize: AppSize.fontSize_30,
                       fontWeight: FontWeight.w700,
                       color: accent,
                     ),
@@ -828,7 +952,9 @@ class _AmountCardState extends State<_AmountCard> {
                 Flexible(
                   child: IntrinsicWidth(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: 24),
+                      constraints: const BoxConstraints(
+                        minWidth: AppSize.width_24,
+                      ),
                       child: TextField(
                         controller: widget.controller,
                         focusNode: _focus,
@@ -845,7 +971,7 @@ class _AmountCardState extends State<_AmountCard> {
                         onChanged: (text) => bloc.add(ChangeFormAmount(text)),
                         cursorColor: accent,
                         style: AppFontStyles.appFont(
-                          fontSize: 36,
+                          fontSize: AppSize.fontSize_36,
                           fontWeight: FontWeight.w700,
                           color: accent,
                         ),
@@ -857,7 +983,7 @@ class _AmountCardState extends State<_AmountCard> {
                           contentPadding: EdgeInsets.zero,
                           hintText: l10n.amountHint,
                           hintStyle: AppFontStyles.appFont(
-                            fontSize: 36,
+                            fontSize: AppSize.fontSize_36,
                             fontWeight: FontWeight.w700,
                             color: colors.textMuted.withValues(
                               alpha: AppSize.opacity_30,
@@ -875,11 +1001,11 @@ class _AmountCardState extends State<_AmountCard> {
                 padding: const EdgeInsets.only(top: AppSize.padding_4),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
+                    horizontal: AppSize.padding_10,
                     vertical: AppSize.padding_2,
                   ),
                   decoration: BoxDecoration(
-                    color: colors.mint.withValues(alpha: 0.2),
+                    color: colors.mint.withValues(alpha: AppSize.opacity_20),
                     borderRadius: BorderRadius.circular(AppSize.radius_full),
                   ),
                   child: Text(
@@ -918,8 +1044,8 @@ class _AmountCardState extends State<_AmountCard> {
                               ? () => bloc.add(AppendFormOperator(operator))
                               : null,
                           child: SizedBox(
-                            width: 44,
-                            height: 36,
+                            width: AppSize.width_44,
+                            height: AppSize.height_36,
                             child: Center(
                               child: Text(
                                 glyph,
@@ -980,7 +1106,7 @@ class _ChoiceChip extends StatelessWidget {
                   onLongPress!();
                 },
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 36),
+            constraints: const BoxConstraints(minHeight: AppSize.height_36),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSize.padding_14,

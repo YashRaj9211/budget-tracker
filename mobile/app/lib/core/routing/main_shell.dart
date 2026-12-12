@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_app/common_components/common_bottom_nav.dart';
+import 'package:flutter_app/core/constants/app_colors.dart';
+import 'package:flutter_app/core/constants/app_durations.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
 import 'package:flutter_app/core/extensions/context_extensions.dart';
 import 'package:flutter_app/core/routing/app_tab.dart';
@@ -58,18 +60,19 @@ class _MainShellState extends State<MainShell> {
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _setOpen(false),
                   child: TweenAnimationBuilder<double>(
-                    duration: const Duration(milliseconds: 300),
+                    duration: AppDurations.normal,
                     tween: Tween(end: _open ? 1 : 0),
                     builder: (context, t, _) => t == 0
                         ? const SizedBox.shrink()
                         : BackdropFilter(
                             filter: ImageFilter.blur(
-                              sigmaX: 12 * t,
-                              sigmaY: 12 * t,
+                              sigmaX: AppSize.blur_12 * t,
+                              sigmaY: AppSize.blur_12 * t,
                             ),
                             child: ColoredBox(
-                              color: const Color(0xFF000000)
-                                  .withValues(alpha: 0.3 * t),
+                              color: AppColors.scrim.withValues(
+                                alpha: AppSize.opacity_30 * t,
+                              ),
                             ),
                           ),
                   ),

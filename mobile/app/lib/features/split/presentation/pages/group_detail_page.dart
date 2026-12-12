@@ -3,15 +3,18 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:flutter_app/common_components/common_app_bar.dart';
 import 'package:flutter_app/common_components/common_button.dart';
 import 'package:flutter_app/common_components/common_card.dart';
-import 'package:flutter_app/common_components/common_category_icon.dart';
-import 'package:flutter_app/common_components/common_chip.dart';
+import 'package:flutter_app/common_components/common_bottom_sheet.dart';
 import 'package:flutter_app/common_components/common_circular_progress_indicator.dart';
-import 'package:flutter_app/common_components/common_confirmation_dialog.dart';
 import 'package:flutter_app/common_components/common_empty_view.dart';
 import 'package:flutter_app/common_components/common_snackbar.dart';
+import 'package:flutter_app/common_components/common_status_sheet.dart';
+import 'package:flutter_app/common_components/common_transaction_card.dart';
+import 'package:flutter_app/common_components/common_transaction_day_header.dart';
+import 'package:flutter_app/core/domain/calendar_date.dart';
+import 'package:flutter_app/core/constants/app_colors.dart';
+import 'package:flutter_app/core/constants/app_durations.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
 import 'package:flutter_app/core/domain/category_suggestion.dart';
@@ -28,8 +31,13 @@ import 'package:flutter_app/features/friends/domain/usecases/watch_friends_use_c
 import 'package:flutter_app/features/split/presentation/bloc/group_detail_bloc.dart';
 import 'package:flutter_app/features/split/presentation/bloc/group_detail_event.dart';
 import 'package:flutter_app/features/split/presentation/bloc/group_detail_state.dart';
+import 'package:flutter_app/features/split/presentation/bloc/split_bloc.dart';
+import 'package:flutter_app/features/split/presentation/bloc/split_event.dart';
 import 'package:flutter_app/features/split/presentation/pages/settle_up_sheet.dart';
 import 'package:flutter_app/features/split/presentation/pages/split_form_sheet.dart';
+import 'package:flutter_app/features/split/presentation/widgets/friend_pick_row.dart';
+import 'package:flutter_app/features/split/presentation/widgets/group_action_status.dart';
+import 'package:flutter_app/features/split/presentation/widgets/split_summary_header.dart';
 import 'package:flutter_app/injection_container.dart';
 
 /// `/split/group/:id`.
@@ -50,6 +58,7 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
     context.read<GroupDetailBloc>().add(
       WatchGroup(groupId: widget.groupId, me: widget.me),
     );
+    context.read<SplitBloc>().add(WatchSplit(widget.me.id));
   }
 
   @override
@@ -62,55 +71,46 @@ class _GroupDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return BlocListener<GroupDetailBloc, GroupDetailState>(
-      listenWhen: (previous, current) =>
-          previous.status != current.status ||
-          previous.paymentCount != current.paymentCount,
-      listener: (context, state) {
-        if (state.status == GroupDetailStatus.left) {
-          context.pop();
-        } else if (state.status == GroupDetailStatus.failure) {
-          CommonSnackbar.show(
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<GroupDetailBloc, GroupDetailState>(
+          listenWhen: (previous, current) => previous.status != current.status,
+          listener: (context, state) {
+            if (state.status == GroupDetailStatus.left) {
+              context.pop();
+            } else if (state.status == GroupDetailStatus.failure) {
+              CommonSnackbar.show(
+                context,
+                message: state.failure?.message(l10n) ?? l10n.groupMissingError,
+                isError: true,
+              );
+            }
+          },
+        ),
+        BlocListener<GroupDetailBloc, GroupDetailState>(
+          listenWhen: (previous, current) =>
+              previous.toggleFailureCount != current.toggleFailureCount,
+          listener: (context, state) => CommonStatusSheet.showError(
             context,
-            message: state.failure?.message(l10n) ?? l10n.groupMissingError,
-            isError: true,
-          );
-        } else if (state.paymentCount > 0) {
-          CommonSnackbar.show(context, message: l10n.paymentRecorded);
-        }
-      },
+            title: l10n.simplifyErrorTitle,
+            message: l10n.simplifyErrorMessage,
+          ),
+        ),
+      ],
       child: Scaffold(
         backgroundColor: context.colors.canvas,
         body: SafeArea(
           child: BlocBuilder<GroupDetailBloc, GroupDetailState>(
             builder: (context, state) {
-              final group = state.group;
-              if (group == null) {
-                return Column(
-                  children: [
-                    CommonAppBar(title: l10n.splitTitle),
-                    Expanded(
-                      child: state.status == GroupDetailStatus.notFound
-                          ? CommonEmptyView(
-                              icon: LucideIcons.users,
-                              title: l10n.groupNotFound,
-                            )
-                          : const Center(
-                              child: CommonCircularProgressIndicator(),
-                            ),
-                    ),
-                  ],
-                );
+              if (state.group == null) {
+                return state.status == GroupDetailStatus.notFound
+                    ? CommonEmptyView(
+                        icon: LucideIcons.users,
+                        title: l10n.groupNotFound,
+                      )
+                    : const Center(child: CommonCircularProgressIndicator());
               }
-              return Column(
-                children: [
-                  CommonAppBar(
-                    title: group.name,
-                    trailing: _Menu(isAdmin: state.isAdmin),
-                  ),
-                  Expanded(child: _Content(state: state)),
-                ],
-              );
+              return _Content(state: state);
             },
           ),
         ),
@@ -119,39 +119,7 @@ class _GroupDetailView extends StatelessWidget {
   }
 }
 
-class _Menu extends StatelessWidget {
-  const _Menu({required this.isAdmin});
-
-  final bool isAdmin;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final bloc = context.read<GroupDetailBloc>();
-    return PopupMenuButton<String>(
-      tooltip: l10n.groupMenu,
-      icon: const Icon(LucideIcons.ellipsisVertical),
-      onSelected: (value) async {
-        final isLeave = value == 'leave';
-        final confirmed = await CommonConfirmationDialog.show(
-          context,
-          title: isLeave ? l10n.leaveGroup : l10n.deleteGroup,
-          message: isLeave ? l10n.leaveGroupBody : l10n.deleteGroupBody,
-          confirmLabel: isLeave ? l10n.leaveGroup : l10n.deleteGroup,
-        );
-        if (confirmed) {
-          bloc.add(isLeave ? const LeaveGroup() : const DeleteGroup());
-        }
-      },
-      itemBuilder: (_) => [
-        PopupMenuItem(value: 'leave', child: Text(l10n.leaveGroup)),
-        if (isAdmin)
-          PopupMenuItem(value: 'delete', child: Text(l10n.deleteGroup)),
-      ],
-    );
-  }
-}
-
+/// `GroupDetailView.tsx`, top to bottom.
 class _Content extends StatelessWidget {
   const _Content({required this.state});
 
@@ -160,6 +128,7 @@ class _Content extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = context.colors;
     final group = state.group;
     final me = state.me;
     if (group == null || me == null) {
@@ -167,47 +136,44 @@ class _Content extends StatelessWidget {
     }
     final members = [for (final member in group.members) member.person];
     return ListView(
-      padding: const EdgeInsets.all(AppSize.padding_16),
+      padding: const EdgeInsets.fromLTRB(
+        AppSize.padding_16,
+        AppSize.padding_16,
+        AppSize.padding_16,
+        AppSize.padding_128,
+      ),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.memberCount(group.members.length),
-                style: AppFontStyles.appFont(
-                  fontSize: AppSize.fontSize_13,
-                  color: context.colors.textMuted,
-                ),
-              ),
-            ),
-            TextButton.icon(
-              onPressed: () => _addMember(
-                context,
-                group.members.map((m) => m.userId).toSet(),
-              ),
-              icon: const Icon(LucideIcons.userPlus, size: AppSize.icon_16),
-              label: Text(l10n.addMember),
-            ),
-          ],
+        const SplitTitleRow(showSplitButton: false),
+        const SizedBox(height: AppSize.space_16),
+        const SplitSummaryTiles(),
+        const SizedBox(height: AppSize.space_12),
+        _HeaderCard(
+          name: group.name,
+          memberCount: group.members.length,
+          canDelete: state.isAdmin,
+          existingIds: {for (final member in group.members) member.userId},
         ),
+        const SizedBox(height: AppSize.space_16),
         Row(
           children: [
             Expanded(
               child: CommonButton(
                 label: l10n.addExpenseButton,
+                leadingIcon: LucideIcons.plus,
                 isUppercase: false,
-                height: AppSize.height_44,
+                labelFontSize: AppSize.fontSize_14,
                 onPressed: () =>
                     SplitFormSheet.show(context, fixedGroupId: group.id),
               ),
             ),
-            const SizedBox(width: AppSize.space_8),
+            const SizedBox(width: AppSize.space_12),
             Expanded(
               child: CommonButton(
                 label: l10n.settleUp,
-                variant: CommonButtonVariant.surface,
+                leadingIcon: LucideIcons.handshake,
+                variant: CommonButtonVariant.accent,
                 isUppercase: false,
-                height: AppSize.height_44,
+                labelFontSize: AppSize.fontSize_14,
                 onPressed: () =>
                     SettleUpSheet.show(context, members: members, from: me),
               ),
@@ -217,79 +183,285 @@ class _Content extends StatelessWidget {
         const SizedBox(height: AppSize.space_16),
         _BalancesCard(state: state, me: me, members: members),
         const SizedBox(height: AppSize.space_16),
-        Text(
-          l10n.groupExpensesTitle,
-          style: AppFontStyles.appFont(
-            fontSize: AppSize.fontSize_15,
-            fontWeight: FontWeight.w500,
-            color: context.colors.text,
+        // Same layout as the home list: title on the page, rows in one
+        // nested white card split by thin dividers.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSize.padding_4),
+          child: _CardTitle(
+            icon: LucideIcons.receipt,
+            text: l10n.groupExpensesCount(state.expenses.length),
           ),
         ),
-        const SizedBox(height: AppSize.space_8),
         if (state.expenses.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(AppSize.padding_16),
+          Container(
+            padding: const EdgeInsets.all(AppSize.padding_24),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(AppSize.radius_24),
+            ),
             child: Text(
               l10n.noGroupExpenses,
               textAlign: TextAlign.center,
               style: AppFontStyles.appFont(
                 fontSize: AppSize.fontSize_13,
-                color: context.colors.textMuted,
+                color: colors.textMuted,
               ),
             ),
           )
         else
-          CommonCard(
-            isNested: true,
-            padding: const EdgeInsets.all(AppSize.padding_8),
-            child: Column(
-              children: [
-                for (final expense in state.expenses)
-                  _ExpenseRow(
-                    key: ValueKey(expense.id),
-                    expense: expense,
-                    me: me,
-                  ),
-              ],
+          for (final day in _byDay(state.expenses)) ...[
+            CommonTransactionDayHeader(
+              date: day.first.expenseDate,
+              showMonth: day.first.expenseDate.yearMonth != YearMonth.current(),
             ),
-          ),
-        const SizedBox(height: AppSize.padding_32),
+            const SizedBox(height: AppSize.space_8),
+            CommonCard(
+              isNested: true,
+              padding: const EdgeInsets.all(AppSize.padding_8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, expense) in day.indexed) ...[
+                    if (index > 0)
+                      Divider(
+                        height: AppSize.height_1,
+                        thickness: AppSize.border_1,
+                        color: colors.surface,
+                      ),
+                    _ExpenseItem(
+                      key: ValueKey(expense.id),
+                      expense: expense,
+                      me: me,
+                      groupName: group.name,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSize.space_16),
+          ],
       ],
     );
   }
+}
 
-  Future<void> _addMember(BuildContext context, Set<String> existing) async {
-    final bloc = context.read<GroupDetailBloc>();
-    final l10n = context.l10n;
-    final friends = await sl<WatchFriendsUseCase>()().first;
-    final candidates = friends.where((f) => !existing.contains(f.id)).toList();
-    if (!context.mounted) {
-      return;
+/// Group expenses split into days, newest day first, like the home list.
+List<List<ExpenseEntity>> _byDay(List<ExpenseEntity> expenses) {
+  final sorted = [...expenses]
+    ..sort((a, b) => b.expenseDate.compareTo(a.expenseDate));
+  final days = <List<ExpenseEntity>>[];
+  for (final expense in sorted) {
+    if (days.isNotEmpty && days.last.first.expenseDate == expense.expenseDate) {
+      days.last.add(expense);
+    } else {
+      days.add([expense]);
     }
-    final picked = await showModalBottomSheet<FriendEntity>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        child: candidates.isEmpty
-            ? Padding(
-                padding: const EdgeInsets.all(AppSize.padding_24),
-                child: Text(l10n.addMemberNoFriends),
-              )
-            : ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final friend in candidates)
-                    ListTile(
-                      title: Text(friend.person.displayName),
-                      subtitle: Text('@${friend.person.username}'),
-                      onTap: () => Navigator.of(sheetContext).pop(friend),
-                    ),
-                ],
+  }
+  return days;
+}
+
+class _CardTitle extends StatelessWidget {
+  const _CardTitle({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSize.padding_12),
+      child: Row(
+        children: [
+          Icon(icon, size: AppSize.icon_16, color: colors.textMuted),
+          const SizedBox(width: AppSize.space_8),
+          Expanded(
+            child: Text(
+              text,
+              style: AppFontStyles.appFont(
+                fontSize: AppSize.fontSize_14,
+                fontWeight: FontWeight.w500,
+                color: colors.text,
               ),
+            ),
+          ),
+        ],
       ),
     );
-    if (picked != null) {
-      bloc.add(AddMember(picked.person));
-    }
+  }
+}
+
+/// Back button, name and member count, Add Member, and delete (or leave)
+/// with an inline Confirm / Cancel.
+class _HeaderCard extends StatefulWidget {
+  const _HeaderCard({
+    required this.name,
+    required this.memberCount,
+    required this.canDelete,
+    required this.existingIds,
+  });
+
+  final String name;
+  final int memberCount;
+  final bool canDelete;
+  final Set<String> existingIds;
+
+  @override
+  State<_HeaderCard> createState() => _HeaderCardState();
+}
+
+class _HeaderCardState extends State<_HeaderCard> {
+  bool _confirming = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final l10n = context.l10n;
+    final bloc = context.read<GroupDetailBloc>();
+    return CommonCard(
+      child: Row(
+        children: [
+          _RoundIconButton(
+            icon: LucideIcons.arrowLeft,
+            tooltip: l10n.back,
+            onTap: () => context.pop(),
+          ),
+          const SizedBox(width: AppSize.space_12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFontStyles.appFont(
+                    fontSize: AppSize.fontSize_17,
+                    fontWeight: FontWeight.w500,
+                    color: colors.text,
+                  ),
+                ),
+                Text(
+                  l10n.groupMembersTotal(widget.memberCount),
+                  style: AppFontStyles.appFont(
+                    fontSize: AppSize.fontSize_12,
+                    color: colors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSize.space_8),
+          if (_confirming) ...[
+            _SmallPill(
+              label: l10n.confirmLabel,
+              background: colors.danger,
+              foreground: colors.textOnInk,
+              onTap: () => bloc.add(
+                widget.canDelete ? const DeleteGroup() : const LeaveGroup(),
+              ),
+            ),
+            const SizedBox(width: AppSize.space_6),
+            _SmallPill(
+              label: l10n.cancel,
+              background: colors.surface,
+              foreground: colors.text,
+              onTap: () => setState(() => _confirming = false),
+            ),
+          ] else ...[
+            _SmallPill(
+              label: l10n.addMember,
+              background: colors.surface,
+              foreground: colors.text,
+              onTap: () => _AddMembersSheet.show(context, widget.existingIds),
+            ),
+            const SizedBox(width: AppSize.space_8),
+            _RoundIconButton(
+              icon: widget.canDelete ? LucideIcons.trash2 : LucideIcons.logOut,
+              tooltip: widget.canDelete ? l10n.deleteGroup : l10n.leaveGroup,
+              onTap: () => setState(() => _confirming = true),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RoundIconButton extends StatelessWidget {
+  const _RoundIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: Material(
+        color: colors.surface,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: AppSize.width_36,
+            height: AppSize.height_36,
+            child: Icon(icon, size: AppSize.icon_16, color: colors.text),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SmallPill extends StatelessWidget {
+  const _SmallPill({
+    required this.label,
+    required this.background,
+    required this.foreground,
+    required this.onTap,
+  });
+
+  final String label;
+  final Color background;
+  final Color foreground;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: background,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSize.height_32),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSize.padding_12),
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                label,
+                style: AppFontStyles.appFont(
+                  fontSize: AppSize.fontSize_12,
+                  fontWeight: FontWeight.w500,
+                  color: foreground,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -318,82 +490,251 @@ class _BalancesCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.balancesTitle,
-                  style: AppFontStyles.appFont(
-                    fontSize: AppSize.fontSize_15,
-                    fontWeight: FontWeight.w500,
-                    color: colors.text,
+          _CardTitle(
+            icon: LucideIcons.userCheck,
+            text: l10n.balancesAndSettlement,
+          ),
+          _SimplifyRow(
+            isOn: group.simplifyDebts,
+            isBusy: state.status == GroupDetailStatus.working,
+          ),
+          const SizedBox(height: AppSize.space_12),
+          if (debts.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(AppSize.padding_14),
+              decoration: BoxDecoration(
+                color: colors.mint.withValues(alpha: AppSize.opacity_30),
+                borderRadius: BorderRadius.circular(AppSize.radius_16),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    LucideIcons.circleCheck,
+                    size: AppSize.icon_16,
+                    color: colors.mintDeep,
                   ),
-                ),
-              ),
-              Text(
-                l10n.simplifyDebts,
-                style: AppFontStyles.appFont(
-                  fontSize: AppSize.fontSize_12,
-                  color: colors.textMuted,
-                ),
-              ),
-              IconButton(
-                tooltip: l10n.simplifyDebts,
-                icon: const Icon(LucideIcons.info, size: AppSize.icon_16),
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (dialogContext) => AlertDialog(
-                    content: Text(
-                      group.simplifyDebts
-                          ? l10n.simplifyInfoOn
-                          : l10n.simplifyInfoOff,
+                  const SizedBox(width: AppSize.space_8),
+                  Expanded(
+                    child: Text(
+                      l10n.allSettledUp,
+                      style: AppFontStyles.appFont(
+                        fontSize: AppSize.fontSize_13,
+                        fontWeight: FontWeight.w500,
+                        color: colors.mintDeep,
+                      ),
                     ),
                   ),
-                ),
-              ),
-              Switch(
-                value: group.simplifyDebts,
-                activeThumbColor: colors.mint,
-                activeTrackColor: colors.ink,
-                onChanged: state.status == GroupDetailStatus.working
-                    ? null
-                    : (_) => context.read<GroupDetailBloc>().add(
-                        const ToggleSimplify(),
-                      ),
-              ),
-            ],
-          ),
-          if (debts.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSize.padding_12),
-              child: Text(
-                l10n.allSettledUp,
-                style: AppFontStyles.appFont(
-                  fontSize: AppSize.fontSize_13,
-                  color: colors.textMuted,
-                ),
+                ],
               ),
             )
           else
             for (final debt in debts)
               _DebtRow(debt: debt, me: me, members: members),
-          const SizedBox(height: AppSize.space_8),
+          Padding(
+            padding: const EdgeInsets.only(top: AppSize.padding_16),
+            child: Divider(
+              height: AppSize.height_1,
+              thickness: AppSize.border_1,
+              color: colors.surface,
+            ),
+          ),
+          const SizedBox(height: AppSize.space_12),
           Wrap(
             spacing: AppSize.space_8,
             runSpacing: AppSize.space_8,
             children: [
               for (final member in members)
-                CommonChip(
-                  label:
-                      '${member.id == me.id ? l10n.youLabel : member.firstName} '
-                      '${MoneyFormat.exact(balances.balanceOf(member.id))}',
-                  variant: balances.balanceOf(member.id) > 0
-                      ? CommonChipVariant.positive
-                      : balances.balanceOf(member.id) < 0
-                      ? CommonChipVariant.negative
-                      : CommonChipVariant.neutral,
+                _BalanceBadge(
+                  name: member.id == me.id ? l10n.youLabel : member.displayName,
+                  amountMinor: balances.balanceOf(member.id),
                 ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BalanceBadge extends StatelessWidget {
+  const _BalanceBadge({required this.name, required this.amountMinor});
+
+  final String name;
+  final int amountMinor;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final (background, foreground) = amountMinor > 0
+        ? (colors.mint.withValues(alpha: AppSize.opacity_30), colors.mintDeep)
+        : amountMinor < 0
+        ? (colors.dangerSoft, colors.danger)
+        : (colors.surface, colors.textMuted);
+    final amount = amountMinor > 0
+        ? '+${MoneyFormat.exact(amountMinor)}'
+        : amountMinor < 0
+        ? '-${MoneyFormat.exact(-amountMinor)}'
+        : MoneyFormat.rounded(0);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSize.padding_12,
+        vertical: AppSize.padding_4,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppSize.radius_full),
+      ),
+      child: Text(
+        '$name: $amount',
+        style: AppFontStyles.appFont(
+          fontSize: AppSize.fontSize_12,
+          fontWeight: FontWeight.w500,
+          color: foreground,
+        ),
+      ),
+    );
+  }
+}
+
+/// "Simplify debts" with an info popup and a mint switch.
+class _SimplifyRow extends StatelessWidget {
+  const _SimplifyRow({required this.isOn, required this.isBusy});
+
+  final bool isOn;
+  final bool isBusy;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final l10n = context.l10n;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSize.padding_12,
+        vertical: AppSize.padding_8,
+      ),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppSize.radius_16),
+      ),
+      child: Row(
+        children: [
+          Text(
+            l10n.simplifyDebts,
+            style: AppFontStyles.appFont(
+              fontSize: AppSize.fontSize_13,
+              fontWeight: FontWeight.w500,
+              color: colors.text,
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.simplifyHowTitle,
+            icon: Icon(
+              LucideIcons.info,
+              size: AppSize.icon_16,
+              color: colors.textMuted,
+            ),
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (dialogContext) => _SimplifyInfo(isOn: isOn),
+            ),
+          ),
+          const Spacer(),
+          Semantics(
+            toggled: isOn,
+            label: l10n.simplifyDebts,
+            child: GestureDetector(
+              onTap: isBusy
+                  ? null
+                  : () => context.read<GroupDetailBloc>().add(
+                      const ToggleSimplify(),
+                    ),
+              child: Opacity(
+                opacity: isBusy ? AppSize.opacity_50 : 1,
+                child: AnimatedContainer(
+                  duration: AppDurations.medium,
+                  width: AppSize.width_44,
+                  height: AppSize.height_24,
+                  padding: const EdgeInsets.all(AppSize.padding_2),
+                  alignment: isOn
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
+                  decoration: BoxDecoration(
+                    color: isOn ? colors.mintDeep : colors.textMuted,
+                    borderRadius: BorderRadius.circular(AppSize.radius_full),
+                  ),
+                  child: Container(
+                    width: AppSize.width_20,
+                    height: AppSize.height_20,
+                    decoration: const BoxDecoration(
+                      color: AppColors.white100,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SimplifyInfo extends StatelessWidget {
+  const _SimplifyInfo({required this.isOn});
+
+  final bool isOn;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final l10n = context.l10n;
+    TextSpan line(String label, String text) => TextSpan(
+      children: [
+        TextSpan(
+          text: '$label ',
+          style: AppFontStyles.appFont(
+            fontSize: AppSize.fontSize_12,
+            fontWeight: FontWeight.w500,
+            color: colors.text,
+          ),
+        ),
+        TextSpan(
+          text: text,
+          style: AppFontStyles.appFont(
+            fontSize: AppSize.fontSize_12,
+            color: colors.textMuted,
+          ),
+        ),
+      ],
+    );
+    return AlertDialog(
+      backgroundColor: colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSize.radius_20),
+      ),
+      title: Text(
+        l10n.simplifyHowTitle,
+        style: AppFontStyles.appFont(
+          fontSize: AppSize.fontSize_13,
+          fontWeight: FontWeight.w500,
+          color: colors.text,
+        ),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text.rich(line(l10n.simplifyOnLabel, l10n.simplifyInfoOn)),
+          const SizedBox(height: AppSize.space_8),
+          Text.rich(line(l10n.simplifyOffLabel, l10n.simplifyInfoOff)),
+          const SizedBox(height: AppSize.space_8),
+          Text(
+            l10n.simplifyCurrently(isOn ? l10n.stateOn : l10n.stateOff),
+            style: AppFontStyles.appFont(
+              fontSize: AppSize.fontSize_12,
+              color: colors.text,
+            ),
           ),
         ],
       ),
@@ -415,148 +756,518 @@ class _DebtRow extends StatelessWidget {
     final amount = MoneyFormat.exact(debt.amountMinor);
     final iOwe = debt.from.id == me.id;
     final owedToMe = debt.to.id == me.id;
-    final text = iOwe
-        ? l10n.debtYouOwe(debt.to.firstName, amount)
+    final title = iOwe
+        ? l10n.debtsYouOweLine(debt.to.displayName)
         : owedToMe
-        ? l10n.debtOwesYou(debt.from.firstName, amount)
-        : l10n.debtOwes(debt.from.firstName, debt.to.firstName, amount);
+        ? l10n.debtsOwesYouLine(debt.from.displayName)
+        : l10n.debtsOwesLine(debt.from.displayName, debt.to.displayName);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSize.padding_8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              text,
-              style: AppFontStyles.appFont(
-                fontSize: AppSize.fontSize_13,
-                fontWeight: FontWeight.w500,
-                color: iOwe ? colors.danger : colors.text,
-              ),
+      padding: const EdgeInsets.only(bottom: AppSize.padding_8),
+      child: Container(
+        padding: const EdgeInsets.all(AppSize.padding_14),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(AppSize.radius_16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_13,
+                          fontWeight: FontWeight.w500,
+                          color: colors.text,
+                        ),
+                      ),
+                      const SizedBox(height: AppSize.space_2),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              debt.from.displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppFontStyles.appFont(
+                                fontSize: AppSize.fontSize_11,
+                                color: colors.textMuted,
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSize.padding_4,
+                            ),
+                            child: Icon(
+                              LucideIcons.arrowRight,
+                              size: AppSize.icon_12,
+                              color: colors.textMuted,
+                            ),
+                          ),
+                          Flexible(
+                            child: Text(
+                              debt.to.displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppFontStyles.appFont(
+                                fontSize: AppSize.fontSize_11,
+                                color: colors.textMuted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSize.space_12),
+                Text(
+                  amount,
+                  style: AppFontStyles.appFont(
+                    fontSize: AppSize.fontSize_15,
+                    fontWeight: FontWeight.w600,
+                    color: iOwe
+                        ? colors.danger
+                        : owedToMe
+                        ? colors.mintDeep
+                        : colors.text,
+                  ),
+                ),
+              ],
             ),
-          ),
-          if (iOwe || owedToMe)
-            TextButton(
-              onPressed: () => SettleUpSheet.show(
-                context,
-                members: members,
-                from: debt.from,
-                to: debt.to,
-                amountMinor: debt.amountMinor,
+            if (iOwe || owedToMe) ...[
+              const SizedBox(height: AppSize.space_12),
+              CommonButton(
+                label: iOwe
+                    ? l10n.payAmount(amount)
+                    : l10n.recordPaymentReceived,
+                variant: CommonButtonVariant.accent,
+                isUppercase: false,
+                height: AppSize.height_36,
+                labelFontSize: AppSize.fontSize_13,
+                onPressed: () => SettleUpSheet.show(
+                  context,
+                  members: members,
+                  from: debt.from,
+                  to: debt.to,
+                  amountMinor: debt.amountMinor,
+                ),
               ),
-              child: Text(
-                iOwe ? l10n.payAmount(amount) : l10n.recordPaymentReceived,
-              ),
-            ),
-        ],
+            ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class _ExpenseRow extends StatelessWidget {
-  const _ExpenseRow({super.key, required this.expense, required this.me});
+/// One group expense (`GroupExpenseItem`): tap swaps the right-hand
+/// summary for delete / details buttons.
+class _ExpenseItem extends StatefulWidget {
+  const _ExpenseItem({
+    super.key,
+    required this.expense,
+    required this.me,
+    required this.groupName,
+  });
 
   final ExpenseEntity expense;
   final PersonRef me;
+  final String groupName;
 
-  String _status(BuildContext context) {
+  @override
+  State<_ExpenseItem> createState() => _ExpenseItemState();
+}
+
+class _ExpenseItemState extends State<_ExpenseItem> {
+  /// Caption, amount and tone of the right-hand summary.
+  (String, String?, Color) _summary(BuildContext context) {
+    final colors = context.colors;
     final l10n = context.l10n;
+    final expense = widget.expense;
+    final me = widget.me;
     final mine = expense.splitOf(me.id);
     final iPaid = expense.payer.id == me.id;
-    if (expense.isSettlement) {
-      return iPaid
-          ? l10n.rowYouPaid(MoneyFormat.amount(expense.amountMinor))
-          : mine != null
-          ? l10n.rowYouReceived
-          : l10n.rowPayment;
-    }
+    final total = MoneyFormat.amount(expense.amountMinor);
     if (expense.splits.isEmpty) {
       return iPaid
-          ? l10n.rowYouPaid(MoneyFormat.amount(expense.amountMinor))
-          : l10n.rowNotInvolved;
+          ? (l10n.captionYouPaid, total, colors.text)
+          : (l10n.captionNotSplit, null, colors.textMuted);
+    }
+    if (expense.isSettlement) {
+      return iPaid
+          ? (l10n.captionYouPaid, total, colors.text)
+          : mine != null
+          ? (l10n.captionYouReceived, total, colors.mintDeep)
+          : (l10n.captionPayment, total, colors.textMuted);
     }
     if (iPaid) {
       final lent = expense.splits
           .where((s) => s.userId != me.id && !s.isPaid)
           .fold(0, (sum, s) => sum + s.amountMinor);
       return lent > 0
-          ? l10n.rowYouLent(MoneyFormat.amount(lent))
-          : l10n.rowAllSettled;
+          ? (l10n.captionYouLent, MoneyFormat.amount(lent), colors.mintDeep)
+          : (l10n.captionAllSettled, null, colors.mintDeep);
     }
     if (mine == null) {
-      return l10n.rowNotInvolved;
+      return (l10n.captionNotInvolved, null, colors.textMuted);
     }
     return mine.isPaid
-        ? l10n.rowSettled
-        : l10n.rowYouOweAmount(MoneyFormat.amount(mine.amountMinor));
+        ? (
+            l10n.captionSettled,
+            MoneyFormat.amount(mine.amountMinor),
+            colors.mintDeep,
+          )
+        : (
+            l10n.captionYouOwe,
+            MoneyFormat.amount(mine.amountMinor),
+            colors.danger,
+          );
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final bloc = context.read<GroupDetailBloc>();
+    final payerName = widget.expense.payer.id == widget.me.id
+        ? context.l10n.youLabel
+        : widget.expense.payer.displayName;
+    final confirmed = await CommonBottomSheet.show<bool>(
+      context,
+      builder: (_) => _DeleteExpenseSheet(
+        expense: widget.expense,
+        payerName: payerName,
+        groupName: widget.groupName,
+      ),
+    );
+    if (!(confirmed ?? false) || !context.mounted) {
+      return;
+    }
+    final l10n = context.l10n;
+    await runGroupAction(
+      context,
+      bloc: bloc,
+      event: DeleteGroupExpense(widget.expense.id),
+      processingTitle: l10n.expenseDeletingTitle,
+      processingMessage: l10n.expenseDeletingMessage,
+      successTitle: l10n.expenseDeletedTitle,
+      successMessage: l10n.expenseDeletedMessage,
+      buttonText: l10n.statusDone,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final l10n = context.l10n;
+    final expense = widget.expense;
     final visual = CategorySuggestion.visualFor(
       category: null,
       description: expense.description,
       isIncome: false,
       isSplit: true,
     );
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppSize.radius_16),
-      onTap: () => context.pushNamed(
-        AppRouter.splitExpenseDetailName,
-        pathParameters: {AppRouter.idParam: expense.id},
+    final (caption, amount, tone) = _summary(context);
+    final payerName = expense.payer.id == widget.me.id
+        ? l10n.youLabel
+        : expense.payer.displayName;
+    return CommonTransactionCard(
+      visual: visual,
+      title: expense.description,
+      subtitle:
+          '$payerName ${l10n.paidAmountSuffix(MoneyFormat.amount(expense.amountMinor))}',
+      amount: amount,
+      amountColor: tone,
+      note: caption,
+      noteColor: amount == null ? colors.textMuted : tone,
+      noteBold: amount != null,
+      chips: [
+        if (expense.isSettlement)
+          CommonTransactionChip(
+            label: l10n.settlementBadge,
+            icon: LucideIcons.handshake,
+            foreground: colors.fg,
+            background: colors.mint,
+          )
+        else
+          CommonTransactionChip(
+            label: l10n.chipSplit,
+            icon: LucideIcons.users,
+            foreground: colors.lavenderDeep,
+          ),
+      ],
+      actionsBuilder: (close) => [
+        CommonTransactionAction(
+          icon: LucideIcons.trash2,
+          color: colors.danger,
+          background: colors.card,
+          borderColor: colors.danger.withValues(alpha: AppSize.opacity_30),
+          tooltip: l10n.deleteExpenseAction,
+          onTap: () {
+            close();
+            _confirmDelete(context);
+          },
+        ),
+        CommonTransactionAction(
+          icon: LucideIcons.info,
+          color: colors.textMuted,
+          background: colors.surface,
+          borderColor: colors.surface,
+          tooltip: l10n.viewDetailsAction,
+          onTap: () => context.pushNamed(
+            AppRouter.splitExpenseDetailName,
+            pathParameters: {AppRouter.idParam: expense.id},
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DeleteExpenseSheet extends StatelessWidget {
+  const _DeleteExpenseSheet({
+    required this.expense,
+    required this.payerName,
+    required this.groupName,
+  });
+
+  final ExpenseEntity expense;
+  final String payerName;
+  final String groupName;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final l10n = context.l10n;
+    return CommonSheetLayout(
+      title: l10n.deleteExpenseTitle,
+      footer: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CommonButton(
+            label: l10n.deleteExpenseConfirm,
+            variant: CommonButtonVariant.danger,
+            isUppercase: false,
+            labelFontSize: AppSize.fontSize_14,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+          const SizedBox(height: AppSize.space_8),
+          CommonButton(
+            label: l10n.cancel,
+            variant: CommonButtonVariant.surface,
+            isUppercase: false,
+            labelFontSize: AppSize.fontSize_14,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+        ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSize.padding_10),
-        child: Row(
-          children: [
-            CommonCategoryIcon(visual: visual),
-            const SizedBox(width: AppSize.space_12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    expense.description,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppFontStyles.appFont(
-                      fontSize: AppSize.fontSize_14,
-                      fontWeight: FontWeight.w500,
-                      color: colors.text,
-                    ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppSize.padding_16),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(AppSize.radius_20),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.expenseToDelete.toUpperCase(),
+                        style: AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_11,
+                          fontWeight: FontWeight.w500,
+                          color: colors.textMuted,
+                        ),
+                      ),
+                      Text(
+                        expense.description,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_16,
+                          fontWeight: FontWeight.w500,
+                          color: colors.text,
+                        ),
+                      ),
+                      Text(
+                        '${l10n.paidByTitle} $payerName · ${AppDateFormat.display(expense.expenseDate)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_12,
+                          color: colors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    '${l10n.paidByName(expense.payer.id == me.id ? l10n.youLabel : expense.payer.firstName, MoneyFormat.amount(expense.amountMinor))}'
-                    ' · ${AppDateFormat.dayMonth(expense.expenseDate)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(width: AppSize.space_12),
+                Text(
+                  MoneyFormat.amount(expense.amountMinor),
+                  style: AppFontStyles.appFont(
+                    fontSize: AppSize.fontSize_18,
+                    fontWeight: FontWeight.w600,
+                    color: colors.text,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSize.space_16),
+          Container(
+            padding: const EdgeInsets.all(AppSize.padding_14),
+            decoration: BoxDecoration(
+              color: colors.dangerSoft,
+              borderRadius: BorderRadius.circular(AppSize.radius_16),
+            ),
+            child: Text(
+              l10n.deleteExpenseWarning(groupName),
+              style: AppFontStyles.appFont(
+                fontSize: AppSize.fontSize_13,
+                color: colors.danger,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// `AddMemberToGroupModal.tsx`: pick several friends, add them together.
+abstract final class _AddMembersSheet {
+  static Future<void> show(BuildContext context, Set<String> existing) async {
+    final bloc = context.read<GroupDetailBloc>();
+    final people = await CommonBottomSheet.show<List<PersonRef>>(
+      context,
+      builder: (_) => _AddMembersView(existing: existing),
+    );
+    final groupName = bloc.state.group?.name ?? '';
+    if (people == null || people.isEmpty || !context.mounted) {
+      return;
+    }
+    final l10n = context.l10n;
+    await runGroupAction(
+      context,
+      bloc: bloc,
+      event: AddMembers(people),
+      processingTitle: l10n.membersAddingTitle,
+      processingMessage: l10n.membersAddingMessage(groupName),
+      successMessage: l10n.membersAddedMessage(groupName),
+      buttonText: l10n.statusDone,
+    );
+  }
+}
+
+class _AddMembersView extends StatefulWidget {
+  const _AddMembersView({required this.existing});
+
+  final Set<String> existing;
+
+  @override
+  State<_AddMembersView> createState() => _AddMembersViewState();
+}
+
+class _AddMembersViewState extends State<_AddMembersView> {
+  final Set<String> _selected = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final l10n = context.l10n;
+    return StreamBuilder<List<FriendEntity>>(
+      stream: sl<WatchFriendsUseCase>()(),
+      builder: (context, snapshot) {
+        final candidates = [
+          for (final friend in snapshot.data ?? const <FriendEntity>[])
+            if (!widget.existing.contains(friend.id)) friend,
+        ];
+        return CommonSheetLayout(
+          title: l10n.addMembersTitle,
+          footer: Row(
+            children: [
+              Expanded(
+                child: CommonButton(
+                  label: l10n.cancel,
+                  variant: CommonButtonVariant.surface,
+                  isUppercase: false,
+                  labelFontSize: AppSize.fontSize_14,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ),
+              const SizedBox(width: AppSize.space_12),
+              Expanded(
+                child: CommonButton(
+                  label: l10n.addMembersButton,
+                  isUppercase: false,
+                  labelFontSize: AppSize.fontSize_14,
+                  onPressed: _selected.isEmpty
+                      ? null
+                      : () => Navigator.of(context).pop([
+                          for (final friend in candidates)
+                            if (_selected.contains(friend.id)) friend.person,
+                        ]),
+                ),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSize.padding_6),
+                child: Text(
+                  l10n.addMembersSelect,
+                  style: AppFontStyles.appFont(
+                    fontSize: AppSize.fontSize_12,
+                    fontWeight: FontWeight.w500,
+                    color: colors.textMuted,
+                  ),
+                ),
+              ),
+              if (candidates.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(AppSize.padding_12),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(AppSize.radius_16),
+                  ),
+                  child: Text(
+                    l10n.addMembersNone,
+                    textAlign: TextAlign.center,
                     style: AppFontStyles.appFont(
                       fontSize: AppSize.fontSize_12,
                       color: colors.textMuted,
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSize.space_8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppSize.width_96),
-              child: Text(
-                _status(context),
-                textAlign: TextAlign.end,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppFontStyles.appFont(
-                  fontSize: AppSize.fontSize_12,
-                  color: colors.textMuted,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+                )
+              else
+                for (final friend in candidates)
+                  FriendPickRow(
+                    key: ValueKey(friend.id),
+                    person: friend.person,
+                    isSelected: _selected.contains(friend.id),
+                    onTap: () => setState(() {
+                      if (!_selected.remove(friend.id)) {
+                        _selected.add(friend.id);
+                      }
+                    }),
+                  ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

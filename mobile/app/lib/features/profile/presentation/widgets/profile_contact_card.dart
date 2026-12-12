@@ -26,7 +26,7 @@ class ProfileContactCard extends StatelessWidget {
           _ContactRow(
             icon: LucideIcons.mail,
             label: l10n.emailRowLabel,
-            value: user.email.isEmpty ? l10n.notProvided : user.email,
+            value: user.email.isEmpty ? l10n.emailNone : user.email,
           ),
           Divider(
             height: AppSize.height_1,

@@ -23,13 +23,22 @@ final class ToggleSimplify extends GroupDetailEvent {
   const ToggleSimplify();
 }
 
-final class AddMember extends GroupDetailEvent {
-  const AddMember(this.person);
+final class AddMembers extends GroupDetailEvent {
+  const AddMembers(this.people);
 
-  final PersonRef person;
+  final List<PersonRef> people;
 
   @override
-  List<Object?> get props => [person];
+  List<Object?> get props => [people];
+}
+
+final class DeleteGroupExpense extends GroupDetailEvent {
+  const DeleteGroupExpense(this.expenseId);
+
+  final String expenseId;
+
+  @override
+  List<Object?> get props => [expenseId];
 }
 
 final class RecordPayment extends GroupDetailEvent {

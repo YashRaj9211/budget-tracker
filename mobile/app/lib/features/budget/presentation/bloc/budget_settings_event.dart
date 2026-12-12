@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import 'package:flutter_app/core/domain/calendar_date.dart';
+import 'package:flutter_app/core/domain/entities/category_entity.dart';
 
 enum BudgetPreset { thisMonth, next30, next14, next7 }
 
@@ -56,6 +57,38 @@ final class ChangeBudgetLimit extends BudgetSettingsEvent {
 
   @override
   List<Object?> get props => [text];
+}
+
+final class ChangeBudgetThreshold extends BudgetSettingsEvent {
+  const ChangeBudgetThreshold(this.percent);
+
+  final int percent;
+
+  @override
+  List<Object?> get props => [percent];
+}
+
+/// Save was tapped with an invalid form: show the inline error.
+final class RevealBudgetErrors extends BudgetSettingsEvent {
+  const RevealBudgetErrors();
+}
+
+final class DeleteBudgetCategory extends BudgetSettingsEvent {
+  const DeleteBudgetCategory(this.category);
+
+  final CategoryEntity category;
+
+  @override
+  List<Object?> get props => [category];
+}
+
+final class DeleteBudgetMethod extends BudgetSettingsEvent {
+  const DeleteBudgetMethod(this.name);
+
+  final String name;
+
+  @override
+  List<Object?> get props => [name];
 }
 
 final class SaveBudget extends BudgetSettingsEvent {

@@ -20,6 +20,9 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     on<SelectAnalyticsTab>(
       (event, emit) => emit(state.copyWith(tab: event.tab)),
     );
+    on<SelectAnalyticsSource>(
+      (event, emit) => emit(state.copyWith(source: event.source)),
+    );
   }
 
   final WatchHomeDataUseCase _watchHomeDataUseCase;

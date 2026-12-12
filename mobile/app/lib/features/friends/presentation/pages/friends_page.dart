@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,7 +11,7 @@ import 'package:flutter_app/common_components/common_error_view.dart';
 import 'package:flutter_app/common_components/common_offline_banner.dart';
 import 'package:flutter_app/common_components/common_segmented_tabs.dart';
 import 'package:flutter_app/common_components/common_skeleton.dart';
-import 'package:flutter_app/common_components/common_snackbar.dart';
+import 'package:flutter_app/common_components/common_status_sheet.dart';
 import 'package:flutter_app/common_components/common_text_field.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
@@ -49,61 +51,33 @@ class _FriendsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return BlocListener<FriendsBloc, FriendsState>(
-      listenWhen: (previous, current) =>
-          previous.actionCount != current.actionCount ||
-          (previous.failure != current.failure && current.failure != null),
-      listener: (context, state) {
-        final failure = state.failure;
-        if (failure != null) {
-          CommonSnackbar.show(
-            context,
-            message: failure.message(l10n),
-            isError: true,
-          );
-          return;
-        }
-        final message = switch (state.action) {
-          FriendsAction.requestSent => l10n.friendRequestSentTo(
-            state.actionName,
+    return SafeArea(
+      bottom: false,
+      child: RefreshIndicator(
+        color: context.colors.text,
+        onRefresh: () {
+          final event = RefreshFriendsList();
+          context.read<FriendsBloc>().add(event);
+          return event.completer.future;
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppSize.padding_16,
+            AppSize.padding_16,
+            AppSize.padding_16,
+            AppSize.padding_128,
           ),
-          FriendsAction.accepted => l10n.friendsConnected(state.actionName),
-          FriendsAction.rejected => l10n.friendRequestRejected,
-          FriendsAction.none => null,
-        };
-        if (message != null) {
-          CommonSnackbar.show(context, message: message);
-        }
-      },
-      child: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          color: context.colors.text,
-          onRefresh: () {
-            final event = RefreshFriendsList();
-            context.read<FriendsBloc>().add(event);
-            return event.completer.future;
-          },
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(
-              AppSize.padding_16,
-              AppSize.padding_16,
-              AppSize.padding_16,
-              AppSize.padding_128,
-            ),
-            children: const [
-              _Header(),
-              _OfflineBanner(),
-              SizedBox(height: AppSize.space_12),
-              _AddFriendCard(),
-              SizedBox(height: AppSize.space_12),
-              _Tabs(),
-              SizedBox(height: AppSize.space_12),
-              _TabBody(),
-            ],
-          ),
+          children: const [
+            _Header(),
+            _OfflineBanner(),
+            SizedBox(height: AppSize.space_16),
+            _AddFriendCard(),
+            SizedBox(height: AppSize.space_12),
+            _Tabs(),
+            SizedBox(height: AppSize.space_12),
+            _TabBody(),
+          ],
         ),
       ),
     );
@@ -186,92 +160,151 @@ class _AddFriendCardState extends State<_AddFriendCard> {
     if (text.isEmpty) {
       return;
     }
-    context.read<FriendsBloc>().add(SendFriendRequest(text));
+    final l10n = context.l10n;
+    final bloc = context.read<FriendsBloc>();
+    final count = bloc.state.actionCount;
+    // As on the web, the field clears as soon as the invite is sent.
+    _controller.clear();
+    final result = CommonStatusSheet.outcomeOf(
+      bloc.stream,
+      isSuccess: (state) =>
+          state.actionCount > count &&
+          state.action == FriendsAction.requestSent,
+      errorOf: (state) => state.isSending ? null : state.failure?.message(l10n),
+    );
+    bloc.add(SendFriendRequest(text));
+    unawaited(
+      CommonStatusSheet.show(
+        context,
+        result: result,
+        processingTitle: l10n.friendsSendingTitle,
+        processingMessage: l10n.friendsSendingMessage(text),
+        successTitle: l10n.friendsInviteSent,
+        successMessage: l10n.friendRequestSentTo(text),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final l10n = context.l10n;
-    return BlocListener<FriendsBloc, FriendsState>(
-      listenWhen: (previous, current) =>
-          previous.actionCount != current.actionCount &&
-          current.action == FriendsAction.requestSent,
-      // The field is cleared only after the request was accepted.
-      listener: (context, state) => _controller.clear(),
-      child: CommonCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  LucideIcons.userPlus,
-                  size: AppSize.icon_16,
-                  color: colors.textMuted,
+    return CommonCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                LucideIcons.userPlus,
+                size: AppSize.icon_16,
+                color: colors.textMuted,
+              ),
+              const SizedBox(width: AppSize.space_8),
+              Text(
+                l10n.addFriend,
+                style: AppFontStyles.appFont(
+                  fontSize: AppSize.fontSize_15,
+                  fontWeight: FontWeight.w500,
+                  color: colors.text,
                 ),
-                const SizedBox(width: AppSize.space_8),
-                Text(
-                  l10n.addFriend,
-                  style: AppFontStyles.appFont(
-                    fontSize: AppSize.fontSize_15,
-                    fontWeight: FontWeight.w500,
-                    color: colors.text,
-                  ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSize.space_12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: CommonTextField(
+                  label: l10n.friendIdentifierHint,
+                  isLabelVisible: false,
+                  textSize: AppSize.fontSize_14,
+                  controller: _controller,
+                  hintText: l10n.friendIdentifierHint,
+                  prefixIcon: LucideIcons.mail,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _submit(context),
                 ),
-              ],
-            ),
-            const SizedBox(height: AppSize.space_12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: CommonTextField(
-                    label: l10n.friendIdentifierHint,
-                    controller: _controller,
-                    hintText: l10n.friendIdentifierHint,
-                    prefixIcon: LucideIcons.mail,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _submit(context),
-                  ),
-                ),
-                const SizedBox(width: AppSize.space_8),
-                BlocBuilder<FriendsBloc, FriendsState>(
-                  buildWhen: (previous, current) =>
-                      previous.isSending != current.isSending,
-                  builder: (context, state) => Semantics(
-                    button: true,
-                    label: l10n.sendInvite,
-                    excludeSemantics: true,
-                    child: Material(
-                      color: colors.ink,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: state.isSending ? null : () => _submit(context),
-                        child: SizedBox.square(
-                          dimension: AppSize.height_48,
-                          child: state.isSending
-                              ? const Padding(
-                                  padding: EdgeInsets.all(AppSize.padding_14),
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: AppSize.border_2,
-                                  ),
-                                )
-                              : Icon(
-                                  LucideIcons.send,
-                                  size: AppSize.icon_16,
-                                  color: colors.textOnInk,
+              ),
+              const SizedBox(width: AppSize.space_8),
+              BlocBuilder<FriendsBloc, FriendsState>(
+                buildWhen: (previous, current) =>
+                    previous.isSending != current.isSending,
+                builder: (context, state) => Semantics(
+                  button: true,
+                  label: l10n.sendInvite,
+                  excludeSemantics: true,
+                  child: Material(
+                    color: colors.ink,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: state.isSending ? null : () => _submit(context),
+                      child: SizedBox.square(
+                        dimension: AppSize.height_48,
+                        child: state.isSending
+                            ? const Padding(
+                                padding: EdgeInsets.all(AppSize.padding_14),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: AppSize.border_2,
                                 ),
-                        ),
+                              )
+                            : Icon(
+                                LucideIcons.send,
+                                size: AppSize.icon_16,
+                                color: colors.textOnInk,
+                              ),
                       ),
                     ),
                   ),
                 ),
-              ],
+              ),
+            ],
+          ),
+          const _InlineError(),
+        ],
+      ),
+    );
+  }
+}
+
+/// `bg-danger-soft` box with a shield icon under the field.
+class _InlineError extends StatelessWidget {
+  const _InlineError();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final failure = context.select((FriendsBloc bloc) => bloc.state.failure);
+    if (failure == null) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      margin: const EdgeInsets.only(top: AppSize.padding_12),
+      padding: const EdgeInsets.all(AppSize.padding_12),
+      decoration: BoxDecoration(
+        color: colors.dangerSoft,
+        borderRadius: BorderRadius.circular(AppSize.radius_16),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            LucideIcons.shieldAlert,
+            size: AppSize.icon_16,
+            color: colors.danger,
+          ),
+          const SizedBox(width: AppSize.space_6),
+          Expanded(
+            child: Text(
+              failure.message(context.l10n),
+              style: AppFontStyles.appFont(
+                fontSize: AppSize.fontSize_13,
+                color: colors.danger,
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -287,12 +320,12 @@ class _Tabs extends StatelessWidget {
       buildWhen: (previous, current) =>
           previous.tab != current.tab ||
           previous.friends.length != current.friends.length ||
-          previous.received.length != current.received.length,
+          previous.requests.length != current.requests.length,
       builder: (context, state) => CommonSegmentedTabs<FriendsTab>(
         selected: state.tab,
         tabs: [
           (FriendsTab.friends, l10n.friendsTabLabel(state.friends.length)),
-          (FriendsTab.pending, l10n.pendingTabLabel(state.received.length)),
+          (FriendsTab.pending, l10n.pendingTabLabel(state.requests.length)),
         ],
         onChanged: (tab) =>
             context.read<FriendsBloc>().add(SelectFriendsTab(tab)),
@@ -357,17 +390,18 @@ class _FriendList extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: Column(
         children: [
-          for (final friend in state.friends)
-            Padding(
+          for (final (index, friend) in state.friends.indexed)
+            Container(
               key: ValueKey(friend.id),
+              decoration: BoxDecoration(border: _divider(context, index)),
               padding: const EdgeInsets.symmetric(
-                horizontal: AppSize.padding_16,
+                horizontal: AppSize.padding_20,
                 vertical: AppSize.padding_12,
               ),
               child: Row(
                 children: [
                   CommonAvatar(
-                    initials: friend.person.initials,
+                    initials: _twoLetters(friend.person.displayName),
                     background: colors.lavender,
                     foreground: colors.ink,
                   ),
@@ -454,12 +488,13 @@ class _RequestCard extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: Column(
         children: [
-          for (final request in requests)
-            Padding(
+          for (final (index, request) in requests.indexed)
+            Container(
               key: ValueKey(request.id),
+              decoration: BoxDecoration(border: _divider(context, index)),
               padding: const EdgeInsets.symmetric(
-                horizontal: AppSize.padding_16,
-                vertical: AppSize.padding_8,
+                horizontal: AppSize.padding_20,
+                vertical: AppSize.padding_4,
               ),
               child: Row(
                 children: [
@@ -503,7 +538,7 @@ class _RequestCard extends StatelessWidget {
                       label: l10n.acceptRequest,
                       background: colors.mint,
                       foreground: colors.ink,
-                      onTap: () => bloc.add(AcceptFriendRequest(request)),
+                      onTap: () => _accept(context, request),
                     ),
                     _RoundAction(
                       icon: LucideIcons.x,
@@ -633,4 +668,46 @@ class _Empty extends StatelessWidget {
       ),
     );
   }
+}
+
+/// `divide-y divide-fg/5`: a hairline above every row but the first.
+Border? _divider(BuildContext context, int index) => index == 0
+    ? null
+    : Border(
+        top: BorderSide(
+          color: context.colors.fg.withValues(alpha: AppSize.opacity_3),
+        ),
+      );
+
+/// `name.slice(0, 2).toUpperCase()`.
+String _twoLetters(String name) {
+  final trimmed = name.trim();
+  return (trimmed.length <= 2 ? trimmed : trimmed.substring(0, 2))
+      .toUpperCase();
+}
+
+void _accept(BuildContext context, FriendRequestEntity request) {
+  final l10n = context.l10n;
+  final bloc = context.read<FriendsBloc>();
+  final count = bloc.state.actionCount;
+  final name = request.person.displayName.isEmpty
+      ? l10n.friendFallbackName
+      : request.person.displayName;
+  final result = CommonStatusSheet.outcomeOf(
+    bloc.stream,
+    isSuccess: (state) =>
+        state.actionCount > count && state.action == FriendsAction.accepted,
+    errorOf: (state) => state.failure?.message(l10n),
+  );
+  bloc.add(AcceptFriendRequest(request));
+  unawaited(
+    CommonStatusSheet.show(
+      context,
+      result: result,
+      processingTitle: l10n.friendsConnectingTitle,
+      processingMessage: l10n.friendsConnectingMessage(name),
+      successTitle: l10n.friendsConnectedTitle,
+      successMessage: l10n.friendsConnected(name),
+    ),
+  );
 }

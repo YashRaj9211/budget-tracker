@@ -30,12 +30,18 @@ class CommonSheetLayout extends StatelessWidget {
     required this.child,
     this.footer,
     this.onClose,
+    this.titleIcon,
+    this.titleIconColor,
   });
 
   final String title;
   final Widget child;
   final Widget? footer;
   final VoidCallback? onClose;
+
+  /// Icon before the title (20 px, muted unless [titleIconColor] is set).
+  final IconData? titleIcon;
+  final Color? titleIconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +80,14 @@ class CommonSheetLayout extends StatelessWidget {
               decoration: BoxDecoration(border: Border(bottom: divider)),
               child: Row(
                 children: [
+                  if (titleIcon case final icon?) ...[
+                    Icon(
+                      icon,
+                      size: AppSize.icon_20,
+                      color: titleIconColor ?? colors.textMuted,
+                    ),
+                    const SizedBox(width: AppSize.space_8),
+                  ],
                   Expanded(
                     child: Text(
                       title,

@@ -8,7 +8,15 @@ import 'package:flutter_app/core/extensions/context_extensions.dart';
 
 /// `Button.tsx` variants: primary (ink), surface, danger (filled) and
 /// outline (1 px border).
-enum CommonButtonVariant { primary, surface, danger, outline, dangerOutline }
+enum CommonButtonVariant {
+  primary,
+  surface,
+  accent,
+  danger,
+  outline,
+  dangerOutline,
+  dangerSoft,
+}
 
 /// Full-width pill button.
 class CommonButton extends StatelessWidget {
@@ -53,7 +61,13 @@ class CommonButton extends StatelessWidget {
     final (background, foreground, borderColor) = switch (variant) {
       CommonButtonVariant.primary => (colors.ink, colors.textOnInk, null),
       CommonButtonVariant.surface => (colors.surface, colors.text, null),
+      CommonButtonVariant.accent => (colors.mint, colors.fg, null),
       CommonButtonVariant.danger => (colors.danger, colors.textOnInk, null),
+      CommonButtonVariant.dangerSoft => (
+        colors.dangerSoft,
+        colors.danger,
+        null,
+      ),
       CommonButtonVariant.outline => (
         AppColors.transparent,
         colors.fg,

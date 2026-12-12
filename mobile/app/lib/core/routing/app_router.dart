@@ -151,8 +151,12 @@ abstract final class AppRouter {
                         if (id == null || id.isEmpty || user == null) {
                           return const NotFoundPage();
                         }
-                        return BlocProvider(
-                          create: (_) => sl<GroupDetailBloc>(),
+                        return MultiBlocProvider(
+                          providers: [
+                            BlocProvider(create: (_) => sl<GroupDetailBloc>()),
+                            // The web keeps the Split tiles above an open group.
+                            BlocProvider(create: (_) => sl<SplitBloc>()),
+                          ],
                           child: GroupDetailPage(
                             groupId: id,
                             me: PersonRef(

@@ -13,6 +13,7 @@ final class AnalyticsState extends Equatable {
     required this.today,
     this.status = AnalyticsStatus.initial,
     this.tab = AnalyticsTab.overview,
+    this.source,
     this.userId = '',
     this.data,
     this.overview,
@@ -23,15 +24,26 @@ final class AnalyticsState extends Equatable {
 
   final AnalyticsStatus status;
   final AnalyticsTab tab;
+
+  /// Null until the user picks one: then it follows [activeSource].
+  final AnalyticsSource? source;
   final YearMonth month;
   final CalendarDate today;
   final String userId;
   final HomeData? data;
   final AnalyticsOverview? overview;
 
+  /// The web opens on this device's records when there are any.
+  AnalyticsSource get activeSource =>
+      source ??
+      ((data?.expenses.isNotEmpty ?? false)
+          ? AnalyticsSource.device
+          : AnalyticsSource.account);
+
   AnalyticsState copyWith({
     AnalyticsStatus? status,
     AnalyticsTab? tab,
+    AnalyticsSource? source,
     YearMonth? month,
     CalendarDate? today,
     String? userId,
@@ -40,6 +52,7 @@ final class AnalyticsState extends Equatable {
   }) => AnalyticsState(
     status: status ?? this.status,
     tab: tab ?? this.tab,
+    source: source ?? this.source,
     month: month ?? this.month,
     today: today ?? this.today,
     userId: userId ?? this.userId,
@@ -51,6 +64,7 @@ final class AnalyticsState extends Equatable {
   List<Object?> get props => [
     status,
     tab,
+    source,
     month,
     today,
     userId,

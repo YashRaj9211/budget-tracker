@@ -1,10 +1,10 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:flutter_app/common_components/common_button.dart';
 import 'package:flutter_app/common_components/common_card.dart';
+import 'package:flutter_app/common_components/common_chip.dart';
 import 'package:flutter_app/common_components/common_month_switcher.dart';
 import 'package:flutter_app/common_components/common_offline_banner.dart';
 import 'package:flutter_app/common_components/common_progress_bar.dart';
@@ -15,7 +15,6 @@ import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
 import 'package:flutter_app/core/domain/budget_math.dart';
 import 'package:flutter_app/core/domain/calendar_date.dart';
-import 'package:flutter_app/core/domain/money.dart';
 import 'package:flutter_app/core/domain/month_analytics.dart';
 import 'package:flutter_app/core/extensions/context_extensions.dart';
 import 'package:flutter_app/core/routing/app_router.dart';
@@ -25,13 +24,15 @@ import 'package:flutter_app/features/analytics/domain/entities/analytics_overvie
 import 'package:flutter_app/features/analytics/presentation/bloc/analytics_bloc.dart';
 import 'package:flutter_app/features/analytics/presentation/bloc/analytics_event.dart';
 import 'package:flutter_app/features/analytics/presentation/bloc/analytics_state.dart';
+import 'package:flutter_app/features/analytics/presentation/widgets/analytics_charts.dart';
 import 'package:flutter_app/features/analytics/presentation/widgets/history_tab.dart';
 import 'package:flutter_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:flutter_app/features/data_sync/presentation/bloc/data_sync_bloc.dart';
 import 'package:flutter_app/features/data_sync/presentation/bloc/data_sync_state.dart';
 import 'package:flutter_app/l10n/generated/app_localizations.dart';
 
-/// Analytics tab: Overview, Trends, Budget and History.
+/// Analytics tab (`Stats.tsx`): this device's records month by month, or the
+/// account analytics from the server.
 class AnalyticsPage extends StatefulWidget {
   const AnalyticsPage({super.key});
 
@@ -55,14 +56,13 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   Widget build(BuildContext context) => const _AnalyticsView();
 }
 
-double _rupees(int minor) => minor / Money.paisePerRupee;
-
 class _AnalyticsView extends StatelessWidget {
   const _AnalyticsView();
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = context.colors;
     final bloc = context.read<AnalyticsBloc>();
     return SafeArea(
       bottom: false,
@@ -74,62 +74,89 @@ class _AnalyticsView extends StatelessWidget {
           AppSize.padding_128,
         ),
         children: [
-          Text(
-            l10n.analyticsTitle,
-            style: AppFontStyles.appFont(
-              fontSize: AppSize.fontSize_20,
-              fontWeight: FontWeight.w500,
-              color: context.colors.text,
-            ),
+          Row(
+            children: [
+              Icon(
+                LucideIcons.chartColumn,
+                size: AppSize.icon_20,
+                color: colors.textMuted,
+              ),
+              const SizedBox(width: AppSize.space_8),
+              Text(
+                l10n.analyticsTitle,
+                style: AppFontStyles.appFont(
+                  fontSize: AppSize.fontSize_20,
+                  fontWeight: FontWeight.w500,
+                  color: colors.text,
+                ),
+              ),
+            ],
           ),
           const _OfflineBanner(),
-          const SizedBox(height: AppSize.space_12),
-          BlocBuilder<AnalyticsBloc, AnalyticsState>(
-            buildWhen: (previous, current) => previous.tab != current.tab,
-            builder: (context, state) => CommonSegmentedTabs<AnalyticsTab>(
-              selected: state.tab,
-              tabs: [
-                (AnalyticsTab.overview, l10n.tabOverview),
-                (AnalyticsTab.trends, l10n.tabTrends),
-                (AnalyticsTab.budget, l10n.tabBudget),
-                (AnalyticsTab.history, l10n.tabHistory),
-              ],
-              onChanged: (tab) => bloc.add(SelectAnalyticsTab(tab)),
-            ),
-          ),
-          const SizedBox(height: AppSize.space_12),
+          const SizedBox(height: AppSize.space_16),
           BlocBuilder<AnalyticsBloc, AnalyticsState>(
             buildWhen: (previous, current) =>
-                previous.month != current.month || previous.tab != current.tab,
-            builder: (context, state) =>
-                state.tab == AnalyticsTab.budget ||
-                    state.tab == AnalyticsTab.history
-                ? const SizedBox.shrink()
-                : CommonMonthSwitcher(
+                previous.activeSource != current.activeSource ||
+                previous.tab != current.tab ||
+                previous.month != current.month ||
+                previous.overview != current.overview,
+            builder: (context, state) {
+              final sourceSwitch = CommonSegmentedTabs<AnalyticsSource>(
+                selected: state.activeSource,
+                tabs: [
+                  (AnalyticsSource.device, l10n.sourceDevice),
+                  (AnalyticsSource.account, l10n.sourceAccount),
+                ],
+                onChanged: (source) => bloc.add(SelectAnalyticsSource(source)),
+              );
+              if (state.activeSource == AnalyticsSource.account) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    sourceSwitch,
+                    const SizedBox(height: AppSize.space_16),
+                    const HistoryTab(),
+                  ],
+                );
+              }
+              final overview = state.overview;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  sourceSwitch,
+                  const SizedBox(height: AppSize.space_16),
+                  CommonMonthSwitcher(
                     month: state.month,
                     onPrevious: () => bloc.add(const ChangeAnalyticsMonth(-1)),
                     onNext: () => bloc.add(const ChangeAnalyticsMonth(1)),
                   ),
-          ),
-          const SizedBox(height: AppSize.space_8),
-          BlocBuilder<AnalyticsBloc, AnalyticsState>(
-            builder: (context, state) {
-              if (state.tab == AnalyticsTab.history) {
-                return const HistoryTab();
-              }
-              final overview = state.overview;
-              if (overview == null) {
-                return const CommonSkeleton(
-                  height: AppSize.height_200,
-                  radius: AppSize.radius_28,
-                );
-              }
-              return switch (state.tab) {
-                AnalyticsTab.overview => _Overview(overview: overview),
-                AnalyticsTab.trends => _Trends(overview: overview),
-                AnalyticsTab.budget => _BudgetTab(overview: overview),
-                AnalyticsTab.history => const HistoryTab(),
-              };
+                  const SizedBox(height: AppSize.space_16),
+                  CommonSegmentedTabs<AnalyticsTab>(
+                    selected: state.tab,
+                    tabs: [
+                      (AnalyticsTab.overview, l10n.tabOverview),
+                      (AnalyticsTab.trends, l10n.tabTrends),
+                      (AnalyticsTab.budget, l10n.tabBudget),
+                    ],
+                    onChanged: (tab) => bloc.add(SelectAnalyticsTab(tab)),
+                  ),
+                  const SizedBox(height: AppSize.space_20),
+                  if (overview == null)
+                    const CommonSkeleton(
+                      height: AppSize.height_200,
+                      radius: AppSize.radius_28,
+                    )
+                  else
+                    switch (state.tab) {
+                      AnalyticsTab.overview => _Overview(
+                        overview: overview,
+                        month: state.month,
+                      ),
+                      AnalyticsTab.trends => _Trends(overview: overview),
+                      AnalyticsTab.budget => _BudgetTab(overview: overview),
+                    },
+                ],
+              );
             },
           ),
         ],
@@ -160,197 +187,271 @@ class _OfflineBanner extends StatelessWidget {
   }
 }
 
-class _ChartCard extends StatelessWidget {
-  const _ChartCard({
-    required this.title,
-    required this.hint,
-    required this.child,
-    this.semanticSummary,
-  });
+class _Overview extends StatelessWidget {
+  const _Overview({required this.overview, required this.month});
 
-  final String title;
-  final String hint;
-  final Widget child;
-  final String? semanticSummary;
+  final AnalyticsOverview overview;
+  final YearMonth month;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSize.padding_12),
-      child: CommonCard(
-        child: Semantics(
-          container: true,
-          label: semanticSummary == null ? title : '$title. $semanticSummary',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                title,
-                style: AppFontStyles.appFont(
-                  fontSize: AppSize.fontSize_15,
-                  fontWeight: FontWeight.w500,
-                  color: colors.text,
+    final l10n = context.l10n;
+    final currentLabel = AppDateFormat.monthShort(month);
+    final previousLabel = AppDateFormat.monthShort(month.addMonths(-1));
+    final hasExpenses = overview.spentMinor > 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SummaryCards(overview: overview, previousLabel: previousLabel),
+        const SizedBox(height: AppSize.space_20),
+        AnalyticsChartCard(
+          title: l10n.whatStandsOut,
+          icon: LucideIcons.lightbulb,
+          child: _Insights(overview: overview),
+        ),
+        AnalyticsChartCard(
+          title: l10n.chartCategories,
+          subtitle: l10n.chartCategoriesHint,
+          icon: LucideIcons.chartPie,
+          isEmpty: !hasExpenses,
+          emptyText: l10n.chartNoExpenses,
+          semanticSummary: overview.categories
+              .map((c) => '${c.name} ${c.sharePercent.toStringAsFixed(0)}%')
+              .join(', '),
+          child: CategoryDonut(
+            centerLabel: l10n.statSpent,
+            slices: [
+              for (final category in overview.categories)
+                (
+                  name: category.name,
+                  amountMinor: category.amountMinor,
+                  color: null,
                 ),
-              ),
-              Text(
-                hint,
-                style: AppFontStyles.appFont(
-                  fontSize: AppSize.fontSize_12,
-                  color: colors.textMuted,
-                ),
-              ),
-              const SizedBox(height: AppSize.space_12),
-              child,
             ],
           ),
         ),
-      ),
+        AnalyticsChartCard(
+          title: l10n.chartMonthVsMonth(currentLabel, previousLabel),
+          subtitle: l10n.chartVersusLastHint,
+          icon: LucideIcons.scale,
+          isEmpty: overview.comparison.isEmpty,
+          emptyText: l10n.chartCompareEmpty,
+          child: HorizontalBarChart(
+            labelWidth: AppSize.width_92,
+            minHeight: AppSize.height_180,
+            rowHeight: AppSize.height_52,
+            first: (name: previousLabel, color: ChartPalette.previous(context)),
+            second: (name: currentLabel, color: AppColors.chartSky),
+            rows: [
+              for (final row in overview.comparison.take(_compareRows))
+                (
+                  name: row.name,
+                  firstMinor: row.previousMinor,
+                  secondMinor: row.currentMinor,
+                ),
+            ],
+          ),
+        ),
+        AnalyticsChartCard(
+          title: l10n.chartAccounts,
+          subtitle: l10n.chartAccountsHint,
+          icon: LucideIcons.wallet,
+          isEmpty: overview.accounts.isEmpty,
+          emptyText: l10n.chartNoTransactions,
+          child: HorizontalBarChart(
+            labelWidth: AppSize.width_64,
+            minHeight: AppSize.height_160,
+            rowHeight: AppSize.height_56,
+            first: (name: l10n.legendIn, color: AppColors.chartIncome),
+            second: (name: l10n.legendOut, color: AppColors.chartExpense),
+            rows: [
+              for (final account in overview.accounts)
+                (
+                  name: account.name,
+                  firstMinor: account.incomeMinor,
+                  secondMinor: account.expenseMinor,
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
+
+  static const int _compareRows = 6;
 }
 
-class _NoData extends StatelessWidget {
-  const _NoData();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(AppSize.padding_16),
-    child: Center(
-      child: Text(
-        context.l10n.chartNoData,
-        style: AppFontStyles.appFont(
-          fontSize: AppSize.fontSize_13,
-          color: context.colors.textMuted,
-        ),
-      ),
-    ),
-  );
-}
-
-const List<Color> _palette = [
-  AppColors.chartSky,
-  AppColors.chartLavender,
-  AppColors.chartBlush,
-  AppColors.chartMint,
-  AppColors.chartButter,
-  AppColors.chartPeach,
-  AppColors.chartTeal,
-  AppColors.chartLilac,
-  AppColors.chartLime,
-  AppColors.chartHoney,
-];
-
-Color _paletteAt(int index) => _palette[index % _palette.length];
-
-class _Overview extends StatelessWidget {
-  const _Overview({required this.overview});
+/// Mint "Spent" card, then Income and Saved side by side.
+class _SummaryCards extends StatelessWidget {
+  const _SummaryCards({required this.overview, required this.previousLabel});
 
   final AnalyticsOverview overview;
+  final String previousLabel;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.colors;
+    final label = AppFontStyles.appFont(
+      fontSize: AppSize.fontSize_12,
+      color: colors.textMuted,
+    );
+    final rate = overview.savingsRate;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: _Stat(
-                label: l10n.statSpent,
-                amount: overview.spentMinor,
-                color: colors.danger,
+        CommonCard(
+          variant: CommonCardVariant.mint,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l10n.statSpent, style: label),
+              const SizedBox(height: AppSize.space_4),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: FittedBox(
+                      alignment: Alignment.centerLeft,
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        MoneyFormat.rounded(overview.spentMinor),
+                        style: AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_28,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textOnAccent,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSize.space_8),
+                  Flexible(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: AppSize.padding_6),
+                      child: ChangeBadge(
+                        change: overview.spentChange,
+                        previousLabel: previousLabel,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(width: AppSize.space_8),
-            Expanded(
-              child: _Stat(
-                label: l10n.statIncome,
-                amount: overview.incomeMinor,
-                color: colors.mintDeep,
-              ),
-            ),
-            const SizedBox(width: AppSize.space_8),
-            Expanded(
-              child: _Stat(
-                label: l10n.statSaved,
-                amount: overview.savedMinor,
-                color: colors.text,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: AppSize.space_12),
-        _Insights(overview: overview),
-        const SizedBox(height: AppSize.space_12),
-        _ChartCard(
-          title: l10n.chartCategories,
-          hint: l10n.chartCategoriesHint,
-          semanticSummary: overview.categories
-              .map((c) => '${c.name} ${c.sharePercent.toStringAsFixed(0)}%')
-              .join(', '),
-          child: overview.categories.isEmpty
-              ? const _NoData()
-              : _Donut(categories: overview.categories),
-        ),
-        _ChartCard(
-          title: l10n.chartVersusLast,
-          hint: l10n.chartVersusLastHint,
-          child: overview.comparison.isEmpty
-              ? const _NoData()
-              : _Comparison(rows: overview.comparison),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: CommonCard(
+                  isNested: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l10n.statIncome, style: label),
+                      const SizedBox(height: AppSize.space_4),
+                      _BigAmount(
+                        text: MoneyFormat.rounded(overview.incomeMinor),
+                        color: colors.text,
+                      ),
+                      ChangeBadge(
+                        change: overview.incomeChange,
+                        previousLabel: previousLabel,
+                        higherIsBetter: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSize.space_12),
+              Expanded(
+                child: CommonCard(
+                  isNested: true,
+                  variant: CommonCardVariant.lavender,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.statSaved,
+                        style: label.copyWith(
+                          color: AppColors.textOnAccentMuted,
+                        ),
+                      ),
+                      const SizedBox(height: AppSize.space_4),
+                      _BigAmount(
+                        text:
+                            '${overview.savedMinor < 0 ? '-' : ''}'
+                            '${MoneyFormat.rounded(overview.savedMinor.abs())}',
+                        color: AppColors.textOnAccent,
+                      ),
+                      Text(
+                        rate == null
+                            ? l10n.noIncomeYet
+                            : l10n.percentOfIncome(rate.toStringAsFixed(0)),
+                        style: label.copyWith(
+                          color: AppColors.textOnAccentMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.amount, required this.color});
+class _BigAmount extends StatelessWidget {
+  const _BigAmount({required this.text, required this.color});
 
-  final String label;
-  final int amount;
+  final String text;
   final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return CommonCard(
-      isNested: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: AppFontStyles.appFont(
-              fontSize: AppSize.fontSize_12,
-              color: colors.textMuted,
-            ),
-          ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              MoneyFormat.rounded(amount),
-              maxLines: 1,
-              style: AppFontStyles.appFont(
-                fontSize: AppSize.fontSize_18,
-                fontWeight: FontWeight.w500,
-                color: color,
-              ),
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) => FittedBox(
+    alignment: Alignment.centerLeft,
+    fit: BoxFit.scaleDown,
+    child: Text(
+      text,
+      maxLines: 1,
+      style: AppFontStyles.appFont(
+        fontSize: AppSize.fontSize_22,
+        fontWeight: FontWeight.w500,
+        color: color,
       ),
-    );
-  }
+    ),
+  );
 }
+
+enum _Tone { good, warn, info }
 
 class _Insights extends StatelessWidget {
   const _Insights({required this.overview});
 
   final AnalyticsOverview overview;
+
+  /// Tones from `buildInsights` in `analytics.ts`.
+  _Tone _tone(Insight insight) => switch (insight) {
+    ChangeInsight(:final percent) =>
+      percent > MonthAnalytics.sameBand
+          ? _Tone.warn
+          : percent < -MonthAnalytics.sameBand
+          ? _Tone.good
+          : _Tone.info,
+    CategoryJumpInsight() ||
+    OverspentIncomeInsight() ||
+    BudgetOverInsight() ||
+    BudgetOffPaceInsight() => _Tone.warn,
+    SavedInsight() || BudgetOnTrackInsight() => _Tone.good,
+    NoSpendingInsight() ||
+    TopCategoryInsight() ||
+    BusiestWeekdayInsight() => _Tone.info,
+  };
 
   String _text(AppLocalizations l10n, Insight insight) => switch (insight) {
     NoSpendingInsight() => l10n.insightNoSpending,
@@ -413,156 +514,35 @@ class _Insights extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final l10n = context.l10n;
-    return CommonCard(
-      variant: CommonCardVariant.light,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l10n.whatStandsOut,
-            style: AppFontStyles.appFont(
-              fontSize: AppSize.fontSize_15,
-              fontWeight: FontWeight.w500,
-              color: colors.text,
-            ),
-          ),
-          const SizedBox(height: AppSize.space_8),
-          for (final insight in overview.insights)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSize.padding_8),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, insight) in overview.insights.indexed)
+          Padding(
+            padding: EdgeInsets.only(top: index == 0 ? 0 : AppSize.padding_8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSize.padding_12,
+                vertical: AppSize.padding_8,
+              ),
+              decoration: BoxDecoration(
+                color: switch (_tone(insight)) {
+                  _Tone.good => colors.mint.withValues(
+                    alpha: AppSize.opacity_20,
+                  ),
+                  _Tone.warn => colors.warningSoft,
+                  _Tone.info => colors.surface,
+                },
+                borderRadius: BorderRadius.circular(AppSize.radius_16),
+              ),
               child: Text(
                 _text(l10n, insight),
                 style: AppFontStyles.appFont(
                   fontSize: AppSize.fontSize_13,
+                  fontWeight: FontWeight.w500,
                   color: colors.text,
-                  height: AppSize.lineHeight_relaxed,
                 ),
               ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Donut extends StatelessWidget {
-  const _Donut({required this.categories});
-
-  final List<NamedCategoryTotal> categories;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Column(
-      children: [
-        SizedBox(
-          height: AppSize.height_180,
-          child: PieChart(
-            PieChartData(
-              centerSpaceRadius: AppSize.height_50,
-              sectionsSpace: AppSize.border_2,
-              sections: [
-                for (final (index, category) in categories.indexed)
-                  PieChartSectionData(
-                    value: _rupees(category.amountMinor),
-                    color: _paletteAt(index),
-                    radius: AppSize.height_24,
-                    showTitle: false,
-                  ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSize.space_12),
-        Wrap(
-          spacing: AppSize.space_16,
-          runSpacing: AppSize.space_8,
-          children: [
-            for (final (index, category) in categories.indexed)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: AppSize.width_10,
-                    height: AppSize.width_10,
-                    decoration: BoxDecoration(
-                      color: _paletteAt(index),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: AppSize.space_6),
-                  Text(
-                    '${category.name} '
-                    '${MoneyFormat.rounded(category.amountMinor)}',
-                    style: AppFontStyles.appFont(
-                      fontSize: AppSize.fontSize_12,
-                      color: colors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _Comparison extends StatelessWidget {
-  const _Comparison({required this.rows});
-
-  final List<NamedCategoryComparison> rows;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    var maxMinor = 1;
-    for (final row in rows) {
-      for (final value in [row.currentMinor, row.previousMinor]) {
-        if (value > maxMinor) {
-          maxMinor = value;
-        }
-      }
-    }
-    return Column(
-      children: [
-        for (final row in rows)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSize.padding_12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        row.name,
-                        style: AppFontStyles.appFont(
-                          fontSize: AppSize.fontSize_13,
-                          fontWeight: FontWeight.w500,
-                          color: colors.text,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '${MoneyFormat.rounded(row.currentMinor)} · '
-                      '${MoneyFormat.rounded(row.previousMinor)}',
-                      style: AppFontStyles.appFont(
-                        fontSize: AppSize.fontSize_12,
-                        color: colors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSize.space_4),
-                CommonProgressBar(
-                  percent: row.currentMinor * 100 / maxMinor,
-                  fillColor: row.currentMinor > row.previousMinor
-                      ? AppColors.chartExpense
-                      : AppColors.chartIncome,
-                  height: AppSize.height_12,
-                ),
-              ],
             ),
           ),
       ],
@@ -575,180 +555,182 @@ class _Trends extends StatelessWidget {
 
   final AnalyticsOverview overview;
 
-  static const double _dayTickInterval = 7;
+  static const int _dayLabelEvery = 5;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.colors;
-    final hasTrend = overview.trend.any(
-      (point) => point.spentMinor > 0 || point.incomeMinor > 0,
+    final trend = overview.trend;
+    final hasTrend = trend.any((p) => p.spentMinor > 0 || p.incomeMinor > 0);
+    final hasExpenses = overview.spentMinor > 0;
+    final weekdays = overview.weekdays;
+    final weekdayMax = weekdays.fold<int>(
+      0,
+      (max, p) => p.averageMinor > max ? p.averageMinor : max,
     );
-    final axis = AppFontStyles.appFont(
-      fontSize: AppSize.fontSize_10,
-      color: colors.textMuted,
-    );
-    const noAxis = AxisTitles();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _ChartCard(
+        AnalyticsChartCard(
           title: l10n.chartSixMonths,
-          hint: l10n.chartSixMonthsHint,
-          semanticSummary: overview.trend
-              .map(
-                (p) =>
-                    '${AppDateFormat.monthShort(p.month)} '
-                    '${l10n.legendSpent} ${MoneyFormat.rounded(p.spentMinor)}',
-              )
-              .join(', '),
-          child: !hasTrend
-              ? const _NoData()
-              : SizedBox(
-                  height: AppSize.height_200,
-                  child: BarChart(
-                    BarChartData(
-                      gridData: const FlGridData(show: false),
-                      borderData: FlBorderData(show: false),
-                      titlesData: FlTitlesData(
-                        leftTitles: AxisTitles(
-                          sideTitles: SideTitles(
-                            showTitles: true,
-                            reservedSize: AppSize.height_44,
-                            getTitlesWidget: (value, meta) => Text(
-                              MoneyFormat.short(
-                                (value * Money.paisePerRupee).round(),
-                              ),
-                              style: axis,
-                            ),
-                          ),
-                        ),
-                        rightTitles: noAxis,
-                        topTitles: noAxis,
-                        bottomTitles: AxisTitles(
-                          sideTitles: SideTitles(
-                            showTitles: true,
-                            getTitlesWidget: (value, meta) => Padding(
-                              padding: const EdgeInsets.only(
-                                top: AppSize.padding_4,
-                              ),
-                              child: Text(
-                                AppDateFormat.monthShort(
-                                  overview.trend[value.toInt()].month,
-                                ),
-                                style: axis,
-                              ),
-                            ),
-                          ),
+          subtitle: l10n.chartSixMonthsHint,
+          icon: LucideIcons.trendingUp,
+          isEmpty: !hasTrend,
+          emptyText: l10n.chartNotEnoughHistory,
+          child: Column(
+            children: [
+              ComboChart(
+                height: AppSize.height_200,
+                maxBarWidth: AppSize.width_22,
+                labels: [
+                  for (final p in trend) AppDateFormat.monthShort(p.month),
+                ],
+                bars: [
+                  (
+                    name: l10n.legendIncome,
+                    color: AppColors.chartIncome,
+                    valuesMinor: [for (final p in trend) p.incomeMinor],
+                    stack: false,
+                    colors: null,
+                  ),
+                  (
+                    name: l10n.legendExpenses,
+                    color: AppColors.chartExpense,
+                    valuesMinor: [for (final p in trend) p.spentMinor],
+                    stack: false,
+                    colors: null,
+                  ),
+                ],
+                line: (
+                  name: l10n.legendSavings,
+                  color: AppColors.chartSavings,
+                  valuesMinor: [
+                    for (final p in trend) p.incomeMinor - p.spentMinor,
+                  ],
+                  showDots: true,
+                  rightAxis: false,
+                ),
+              ),
+              const SizedBox(height: AppSize.space_8),
+              Row(
+                children: [
+                  for (final p in trend)
+                    Expanded(
+                      child: _RateCell(
+                        label: AppDateFormat.monthShort(p.month),
+                        rate: MonthAnalytics.savingsRate(
+                          p.incomeMinor,
+                          p.spentMinor,
                         ),
                       ),
-                      barGroups: [
-                        for (final (index, point) in overview.trend.indexed)
-                          BarChartGroupData(
-                            x: index,
-                            barRods: [
-                              BarChartRodData(
-                                toY: _rupees(point.incomeMinor),
-                                color: AppColors.chartIncome,
-                                width: AppSize.width_10,
-                              ),
-                              BarChartRodData(
-                                toY: _rupees(point.spentMinor),
-                                color: AppColors.chartExpense,
-                                width: AppSize.width_10,
-                              ),
-                            ],
-                          ),
-                      ],
                     ),
-                  ),
+                ],
+              ),
+              const SizedBox(height: AppSize.space_4),
+              Text(
+                l10n.chartSavingsRateCaption,
+                textAlign: TextAlign.center,
+                style: AppFontStyles.appFont(
+                  fontSize: AppSize.fontSize_12,
+                  color: colors.textMuted,
                 ),
+              ),
+            ],
+          ),
         ),
-        _ChartCard(
+        AnalyticsChartCard(
           title: l10n.chartDaily,
-          hint: l10n.chartDailyHint,
-          child: overview.spentMinor == 0
-              ? const _NoData()
-              : SizedBox(
-                  height: AppSize.height_160,
-                  child: LineChart(
-                    LineChartData(
-                      gridData: const FlGridData(show: false),
-                      borderData: FlBorderData(show: false),
-                      titlesData: FlTitlesData(
-                        leftTitles: noAxis,
-                        rightTitles: noAxis,
-                        topTitles: noAxis,
-                        bottomTitles: AxisTitles(
-                          sideTitles: SideTitles(
-                            showTitles: true,
-                            interval: _dayTickInterval,
-                            getTitlesWidget: (value, meta) =>
-                                Text(value.toInt().toString(), style: axis),
-                          ),
-                        ),
-                      ),
-                      lineBarsData: [
-                        LineChartBarData(
-                          spots: [
-                            for (final point in overview.daily)
-                              FlSpot(
-                                point.date.day.toDouble(),
-                                _rupees(point.runningMinor),
-                              ),
-                          ],
-                          isCurved: true,
-                          preventCurveOverShooting: true,
-                          color: AppColors.chartSavings,
-                          barWidth: AppSize.border_2,
-                          dotData: const FlDotData(show: false),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+          subtitle: l10n.chartDailyHint,
+          icon: LucideIcons.calendarDays,
+          isEmpty: !hasExpenses,
+          emptyText: l10n.chartNoExpenses,
+          child: ComboChart(
+            height: AppSize.height_190,
+            maxBarWidth: AppSize.width_14,
+            barRadius: AppSize.chartDayBarRadius,
+            labelEvery: _dayLabelEvery,
+            labels: [for (final d in overview.daily) '${d.date.day}'],
+            tooltipTitle: (index) =>
+                l10n.chartDayTitle('${overview.daily[index].date.day}'),
+            bars: [
+              (
+                name: l10n.legendSpentThatDay,
+                color: AppColors.chartExpense,
+                valuesMinor: [for (final d in overview.daily) d.spentMinor],
+                stack: false,
+                colors: null,
+              ),
+            ],
+            line: (
+              name: l10n.legendRunningTotal,
+              color: AppColors.chartSavings,
+              valuesMinor: [for (final d in overview.daily) d.runningMinor],
+              showDots: false,
+              rightAxis: true,
+            ),
+          ),
         ),
-        _ChartCard(
+        AnalyticsChartCard(
           title: l10n.chartWeekdays,
-          hint: l10n.chartWeekdaysHint,
-          child: overview.weekdays.every((point) => point.dateCount == 0)
-              ? const _NoData()
-              : SizedBox(
-                  height: AppSize.height_160,
-                  child: BarChart(
-                    BarChartData(
-                      gridData: const FlGridData(show: false),
-                      borderData: FlBorderData(show: false),
-                      titlesData: FlTitlesData(
-                        leftTitles: noAxis,
-                        rightTitles: noAxis,
-                        topTitles: noAxis,
-                        bottomTitles: AxisTitles(
-                          sideTitles: SideTitles(
-                            showTitles: true,
-                            getTitlesWidget: (value, meta) => Text(
-                              AppDateFormat.weekday(value.toInt() + 1),
-                              style: axis,
-                            ),
-                          ),
-                        ),
-                      ),
-                      barGroups: [
-                        for (final point in overview.weekdays)
-                          BarChartGroupData(
-                            x: point.weekday - 1,
-                            barRods: [
-                              BarChartRodData(
-                                toY: _rupees(point.averageMinor),
-                                color: AppColors.chartSky,
-                                width: AppSize.width_10,
-                              ),
-                            ],
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
+          subtitle: l10n.chartWeekdaysHint,
+          icon: LucideIcons.chartColumn,
+          isEmpty: !hasExpenses,
+          emptyText: l10n.chartNoExpenses,
+          child: ComboChart(
+            height: AppSize.height_190,
+            maxBarWidth: AppSize.width_30,
+            showLegend: false,
+            labels: [
+              for (final p in weekdays) AppDateFormat.weekday(p.weekday),
+            ],
+            bars: [
+              (
+                name: l10n.legendAveragePerDay,
+                color: AppColors.chartSky,
+                valuesMinor: [for (final p in weekdays) p.averageMinor],
+                stack: false,
+                colors: [
+                  for (final p in weekdays)
+                    p.averageMinor == weekdayMax && weekdayMax > 0
+                        ? AppColors.chartExpense
+                        : AppColors.chartSky,
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RateCell extends StatelessWidget {
+  const _RateCell({required this.label, required this.rate});
+
+  final String label;
+  final double? rate;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final rate = this.rate;
+    return Column(
+      children: [
+        Text(
+          label,
+          style: AppFontStyles.appFont(
+            fontSize: AppSize.fontSize_10,
+            color: colors.textMuted,
+          ),
+        ),
+        Text(
+          rate == null ? '–' : '${rate.toStringAsFixed(0)}%',
+          style: AppFontStyles.appFont(
+            fontSize: AppSize.fontSize_10,
+            fontWeight: FontWeight.w500,
+            color: rate == null || rate >= 0 ? colors.mintDeep : colors.danger,
+          ),
         ),
       ],
     );
@@ -763,165 +745,295 @@ class _BudgetTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final colors = context.colors;
     final budget = overview.budget;
     if (budget == null) {
-      return CommonCard(
-        child: Column(
-          children: [
-            Text(
-              l10n.budgetNone,
-              style: AppFontStyles.appFont(
-                fontSize: AppSize.fontSize_15,
-                fontWeight: FontWeight.w500,
-                color: colors.text,
-              ),
-            ),
-            const SizedBox(height: AppSize.space_4),
-            Text(
-              l10n.budgetNoneHint,
-              textAlign: TextAlign.center,
-              style: AppFontStyles.appFont(
-                fontSize: AppSize.fontSize_12,
-                color: colors.textMuted,
-              ),
-            ),
-            const SizedBox(height: AppSize.space_16),
-            CommonButton(
-              label: l10n.createBudget,
-              isUppercase: false,
-              onPressed: () => context.pushNamed(AppRouter.budgetName),
-            ),
-          ],
-        ),
-      );
+      return const _NoBudget();
     }
-    final stats = [
-      (l10n.budgetLeft, MoneyFormat.rounded(budget.remainingMinor)),
-      (l10n.budgetSafePerDay, MoneyFormat.rounded(budget.safePerDayMinor)),
-      (l10n.budgetDaysLeft, '${budget.daysLeft}'),
-      (l10n.budgetProjection, MoneyFormat.rounded(budget.projectedMinor)),
-    ];
-    final tileWidth =
-        (MediaQuery.sizeOf(context).width -
-            AppSize.padding_32 -
-            AppSize.space_8) /
-        2;
-    const noAxis = AxisTitles();
+    final start = budget.budget.startDate;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CommonCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        _BudgetCard(budget: budget),
+        const SizedBox(height: AppSize.space_20),
+        AnalyticsChartCard(
+          title: l10n.budgetBurn,
+          subtitle: l10n.budgetBurnHint,
+          icon: LucideIcons.calendarRange,
+          child: BudgetBurnChart(
+            limitMinor: budget.budget.amountMinor,
+            days: [
+              for (final point in budget.burn)
+                (
+                  label: AppDateFormat.dayMonth(start.addDays(point.day - 1)),
+                  idealMinor: point.idealMinor,
+                  actualMinor: point.actualMinor,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Ink "Your budget" card: status chip, spent of limit, bar, three tiles and
+/// the pace message.
+class _BudgetCard extends StatelessWidget {
+  const _BudgetCard({required this.budget});
+
+  final BudgetAnalytics budget;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = context.colors;
+    final muted = AppFontStyles.appFont(
+      fontSize: AppSize.fontSize_12,
+      color: colors.textOnInkMuted,
+    );
+    final limit = budget.budget.amountMinor;
+    final remaining = budget.remainingMinor;
+    final isOverPace = budget.projectedMinor > limit;
+    final endDate = budget.budget.endDate.toApiDate();
+    final tiles = [
+      (
+        remaining >= 0 ? l10n.budgetLeft : l10n.budgetOverBy,
+        MoneyFormat.rounded(remaining.abs()),
+        remaining >= 0 ? colors.mint : colors.danger,
+      ),
+      (
+        l10n.budgetSafePerDay,
+        budget.daysLeft > 0 ? MoneyFormat.rounded(budget.safePerDayMinor) : '–',
+        colors.textOnInk,
+      ),
+      (l10n.budgetDaysLeft, '${budget.daysLeft}', colors.textOnInk),
+    ];
+    return CommonCard(
+      variant: CommonCardVariant.ink,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Text(
-                l10n.budgetProgress,
-                style: AppFontStyles.appFont(
-                  fontSize: AppSize.fontSize_15,
-                  fontWeight: FontWeight.w500,
-                  color: colors.text,
+              Expanded(
+                child: Text(
+                  l10n.yourBudget,
+                  style: AppFontStyles.appFont(
+                    fontSize: AppSize.fontSize_15,
+                    fontWeight: FontWeight.w500,
+                    color: colors.textOnInk,
+                  ),
                 ),
               ),
-              const SizedBox(height: AppSize.space_12),
-              CommonProgressBar(percent: budget.percentUsed.toDouble()),
-              const SizedBox(height: AppSize.space_8),
-              Text(
-                '${l10n.amountOfLimit(MoneyFormat.rounded(budget.spentMinor), MoneyFormat.rounded(budget.budget.amountMinor))}'
-                ' · ${l10n.budgetUsedPercent(budget.percentUsed.toString())}',
-                style: AppFontStyles.appFont(
-                  fontSize: AppSize.fontSize_12,
-                  color: colors.textMuted,
+              switch (budget.status) {
+                BudgetStatus.safe => CommonChip(
+                  label: l10n.budgetOnTrack,
+                  variant: CommonChipVariant.positive,
+                ),
+                BudgetStatus.over => CommonChip(
+                  label: l10n.budgetOverBudget,
+                  variant: CommonChipVariant.negative,
+                ),
+                BudgetStatus.watch => CommonChip(label: l10n.budgetWatchOut),
+              },
+            ],
+          ),
+          const SizedBox(height: AppSize.space_16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: FittedBox(
+                  alignment: Alignment.centerLeft,
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    MoneyFormat.rounded(budget.spentMinor),
+                    style: AppFontStyles.appFont(
+                      fontSize: AppSize.fontSize_32,
+                      fontWeight: FontWeight.w500,
+                      color: colors.textOnInk,
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSize.padding_6),
+                child: Text(
+                  l10n.budgetOfLimit(MoneyFormat.rounded(limit)),
+                  style: muted,
                 ),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: AppSize.space_12),
-        Wrap(
-          spacing: AppSize.space_8,
-          runSpacing: AppSize.space_8,
-          children: [
-            for (final (label, value) in stats)
-              SizedBox(
-                width: tileWidth,
-                child: CommonCard(
-                  isNested: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: AppFontStyles.appFont(
-                          fontSize: AppSize.fontSize_12,
-                          color: colors.textMuted,
-                        ),
-                      ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          value,
+          const SizedBox(height: AppSize.space_12),
+          CommonProgressBar(
+            percent: budget.percentUsed.toDouble(),
+            isOnInk: true,
+          ),
+          const SizedBox(height: AppSize.space_12),
+          Text(
+            l10n.budgetUsedRange(
+              '${budget.percentUsed}',
+              budget.budget.startDate.toApiDate(),
+              endDate,
+            ),
+            style: muted,
+          ),
+          const SizedBox(height: AppSize.space_16),
+          Row(
+            children: [
+              for (final (index, (label, value, color)) in tiles.indexed) ...[
+                if (index > 0) const SizedBox(width: AppSize.space_8),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(AppSize.padding_12),
+                    decoration: BoxDecoration(
+                      color: colors.inkSoft,
+                      borderRadius: BorderRadius.circular(AppSize.radius_16),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          label,
                           maxLines: 1,
-                          style: AppFontStyles.appFont(
-                            fontSize: AppSize.fontSize_18,
-                            fontWeight: FontWeight.w500,
-                            color: colors.text,
+                          overflow: TextOverflow.ellipsis,
+                          style: muted,
+                        ),
+                        const SizedBox(height: AppSize.space_4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            value,
+                            maxLines: 1,
+                            style: AppFontStyles.appFont(
+                              fontSize: AppSize.fontSize_15,
+                              fontWeight: FontWeight.w500,
+                              color: color,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                ),
+              ],
+            ],
+          ),
+          if (budget.daysElapsed > 0 && budget.daysLeft > 0) ...[
+            const SizedBox(height: AppSize.space_16),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSize.padding_12,
+                vertical: AppSize.padding_8,
+              ),
+              decoration: BoxDecoration(
+                color: isOverPace ? colors.warningSoft : colors.mint,
+                borderRadius: BorderRadius.circular(AppSize.radius_16),
+              ),
+              child: Text.rich(
+                TextSpan(
+                  style: AppFontStyles.appFont(
+                    fontSize: AppSize.fontSize_13,
+                    fontWeight: FontWeight.w500,
+                    color: isOverPace ? colors.text : AppColors.textOnAccent,
+                  ),
+                  children: [
+                    TextSpan(text: l10n.budgetPaceBefore),
+                    TextSpan(
+                      text: MoneyFormat.rounded(budget.projectedMinor),
+                      style: AppFontStyles.appFont(
+                        fontSize: AppSize.fontSize_13,
+                        fontWeight: FontWeight.w700,
+                        color: isOverPace
+                            ? colors.text
+                            : AppColors.textOnAccent,
+                      ),
+                    ),
+                    TextSpan(text: l10n.budgetPaceAfter(endDate)),
+                  ],
                 ),
               ),
+            ),
           ],
-        ),
-        const SizedBox(height: AppSize.space_12),
-        _ChartCard(
-          title: l10n.budgetBurn,
-          hint: l10n.budgetBurnHint,
-          child: SizedBox(
-            height: AppSize.height_200,
-            child: LineChart(
-              LineChartData(
-                gridData: const FlGridData(show: false),
-                borderData: FlBorderData(show: false),
-                titlesData: const FlTitlesData(
-                  leftTitles: noAxis,
-                  rightTitles: noAxis,
-                  topTitles: noAxis,
-                  bottomTitles: noAxis,
+        ],
+      ),
+    );
+  }
+}
+
+class _NoBudget extends StatelessWidget {
+  const _NoBudget();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = context.colors;
+    return CommonCard(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSize.padding_16,
+        vertical: AppSize.padding_32,
+      ),
+      child: Column(
+        children: [
+          Icon(
+            LucideIcons.calendarRange,
+            size: AppSize.icon_28,
+            color: colors.textMuted,
+          ),
+          const SizedBox(height: AppSize.space_12),
+          Text(
+            l10n.budgetNone,
+            style: AppFontStyles.appFont(
+              fontSize: AppSize.fontSize_15,
+              fontWeight: FontWeight.w500,
+              color: colors.text,
+            ),
+          ),
+          const SizedBox(height: AppSize.space_12),
+          Text(
+            l10n.budgetNoneHint,
+            textAlign: TextAlign.center,
+            style: AppFontStyles.appFont(
+              fontSize: AppSize.fontSize_12,
+              color: colors.textMuted,
+            ),
+          ),
+          const SizedBox(height: AppSize.space_12),
+          Material(
+            color: colors.ink,
+            shape: const StadiumBorder(),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: () => context.pushNamed(AppRouter.budgetName),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSize.padding_20,
+                  vertical: AppSize.padding_10,
                 ),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: [
-                      for (final point in budget.burn)
-                        FlSpot(point.day.toDouble(), _rupees(point.idealMinor)),
-                    ],
-                    color: AppColors.chartIdeal,
-                    barWidth: AppSize.border_2,
-                    dashArray: const [6, 4],
-                    dotData: const FlDotData(show: false),
-                  ),
-                  LineChartBarData(
-                    spots: [
-                      for (final point in budget.burn)
-                        if (point.actualMinor case final actual?)
-                          FlSpot(point.day.toDouble(), _rupees(actual)),
-                    ],
-                    isCurved: true,
-                    preventCurveOverShooting: true,
-                    color: budget.status == BudgetStatus.over
-                        ? AppColors.chartOver
-                        : AppColors.chartSavings,
-                    barWidth: AppSize.border_2,
-                    dotData: const FlDotData(show: false),
-                  ),
-                ],
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      LucideIcons.circlePlus,
+                      size: AppSize.icon_14,
+                      color: colors.textOnInk,
+                    ),
+                    const SizedBox(width: AppSize.space_6),
+                    Text(
+                      l10n.createBudget,
+                      style: AppFontStyles.appFont(
+                        fontSize: AppSize.fontSize_14,
+                        fontWeight: FontWeight.w500,
+                        color: colors.textOnInk,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

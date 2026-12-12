@@ -17,7 +17,9 @@ final class GroupDetailState extends Equatable {
     this.me,
     this.categoryNames = const {},
     this.failure,
-    this.paymentCount = 0,
+    this.actionCount = 0,
+    this.actionFailureCount = 0,
+    this.toggleFailureCount = 0,
   });
 
   final GroupDetailStatus status;
@@ -30,8 +32,15 @@ final class GroupDetailState extends Equatable {
   final Map<String, String> categoryNames;
   final Failure? failure;
 
-  /// Increments after a payment is recorded, to show one message.
-  final int paymentCount;
+  /// Bumped when a payment, member add or expense delete succeeds.
+  final int actionCount;
+
+  /// Bumped when a payment, member add or expense delete fails; those
+  /// failures are shown by the status sheet, not the page.
+  final int actionFailureCount;
+
+  /// Bumped when turning simplify debts on or off fails.
+  final int toggleFailureCount;
 
   List<Debt> get debts =>
       balances?.debts(simplify: group?.simplifyDebts ?? false) ?? const [];
@@ -53,7 +62,9 @@ final class GroupDetailState extends Equatable {
     Map<String, String>? categoryNames,
     Failure? failure,
     bool clearFailure = false,
-    int? paymentCount,
+    int? actionCount,
+    int? actionFailureCount,
+    int? toggleFailureCount,
   }) => GroupDetailState(
     status: status ?? this.status,
     group: group ?? this.group,
@@ -62,7 +73,9 @@ final class GroupDetailState extends Equatable {
     me: me ?? this.me,
     categoryNames: categoryNames ?? this.categoryNames,
     failure: clearFailure ? null : failure ?? this.failure,
-    paymentCount: paymentCount ?? this.paymentCount,
+    actionCount: actionCount ?? this.actionCount,
+    actionFailureCount: actionFailureCount ?? this.actionFailureCount,
+    toggleFailureCount: toggleFailureCount ?? this.toggleFailureCount,
   );
 
   @override
@@ -74,6 +87,8 @@ final class GroupDetailState extends Equatable {
     me,
     categoryNames,
     failure,
-    paymentCount,
+    actionCount,
+    actionFailureCount,
+    toggleFailureCount,
   ];
 }

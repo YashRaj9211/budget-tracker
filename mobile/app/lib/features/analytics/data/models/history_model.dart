@@ -8,11 +8,32 @@ abstract final class HistoryModel {
   static int _minor(Object? value) =>
       value is num ? (value * Money.paisePerRupee).round() : 0;
 
+  static const int _hexDigits = 6;
+  static const int _hexRadix = 16;
+  static const int _opaque = 0xFF000000;
+
+  /// `#rrggbb` → opaque ARGB; anything else → null.
+  static int? _color(Object? value) {
+    if (value is! String) {
+      return null;
+    }
+    final hex = value.startsWith('#') ? value.substring(1) : value;
+    if (hex.length != _hexDigits) {
+      return null;
+    }
+    final rgb = int.tryParse(hex, radix: _hexRadix);
+    return rgb == null ? null : _opaque | rgb;
+  }
+
   static HistoryEntity fromJson(Object? json) {
     final map = JsonReader.map(json);
+    final comparison = JsonReader.map(map['comparison']);
+    final change = comparison['changePercent'];
     final months = map['months'];
     return HistoryEntity(
       months: months is int ? months : 0,
+      lastMonthMinor: _minor(comparison['lastMonth']),
+      changePercent: change is num ? change.toDouble() : 0,
       trend: [
         for (final row in JsonReader.mapList(map['trend']))
           HistoryMonth(
@@ -30,6 +51,7 @@ abstract final class HistoryModel {
           HistoryCategory(
             name: JsonReader.string(row['name']),
             amountMinor: _minor(row['amount']),
+            colorValue: _color(row['color']),
           ),
       ],
       groups: [

@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 /// these constants directly.
 abstract final class AppColors {
   // Surfaces, light theme.
+  /// Dim layer behind the bottom bar menu.
+  static const Color scrim = Color(0xFF000000);
   static const Color canvasLight = Color(0xFFD6DDD3);
   static const Color surfaceLight = Color(0xFFEEF0EC);
   static const Color cardLight = Color(0xFFFFFFFF);
@@ -83,6 +85,13 @@ abstract final class AppColors {
   static const Color rose800 = Color(0xFF9F1239);
   static const Color sky100 = Color(0xFFE0F2FE);
   static const Color sky800 = Color(0xFF075985);
+  // Tailwind 200 / 900 swatches of the group colour themes (`AddGroupModal.tsx`).
+  static const Color rose200 = Color(0xFFFECDD3);
+  static const Color rose900 = Color(0xFF881337);
+  static const Color sky200 = Color(0xFFBAE6FD);
+  static const Color sky900 = Color(0xFF0C4A6E);
+  static const Color amber200 = Color(0xFFFDE68A);
+  static const Color amber900 = Color(0xFF78350F);
   static const Color stone100 = Color(0xFFF5F5F4);
   static const Color stone800 = Color(0xFF292524);
   static const Color teal100 = Color(0xFFCCFBF1);
@@ -109,6 +118,13 @@ abstract final class AppColors {
   static const Color chartSavings = Color(0xFF7C9CD6);
   static const Color chartIdeal = Color(0xFF9AA5B1);
   static const Color chartOver = Color(0xFFF08A8A);
+
+  /// Tailwind greys / emerald / rose used by `ChangeBadge.tsx` and the donut legend.
+  static const Color gray500 = Color(0xFF6B7280);
+  static const Color gray600 = Color(0xFF4B5563);
+  static const Color gray700 = Color(0xFF374151);
+  static const Color emerald700 = Color(0xFF047857);
+  static const Color rose700 = Color(0xFFBE123C);
 
   /// `--hatch-on-ink`: white 35% lines on ink.
   static const Color hatchOnInk = Color(0x59FFFFFF);

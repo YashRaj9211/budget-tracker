@@ -1,6 +1,7 @@
 import 'package:bloc/bloc.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 
+import 'package:flutter_app/core/data/entry_preferences_store.dart';
 import 'package:flutter_app/core/utils/stream_combine.dart';
 import 'package:flutter_app/features/ledger/domain/usecases/delete_expense_use_case.dart';
 import 'package:flutter_app/features/ledger/domain/usecases/settle_share_use_case.dart';
@@ -16,6 +17,7 @@ class TransactionDetailsBloc
     required this._watchCategoriesUseCase,
     required this._deleteExpenseUseCase,
     required this._settleShareUseCase,
+    required this._entryPreferences,
   }) : super(const TransactionDetailsState()) {
     on<WatchTransaction>(_onWatch, transformer: restartable());
     on<DeleteTransaction>(_onDelete, transformer: droppable());
@@ -26,19 +28,24 @@ class TransactionDetailsBloc
   final WatchCategoriesUseCase _watchCategoriesUseCase;
   final DeleteExpenseUseCase _deleteExpenseUseCase;
   final SettleShareUseCase _settleShareUseCase;
+  final EntryPreferencesStore _entryPreferences;
 
   Future<void> _onWatch(
     WatchTransaction event,
     Emitter<TransactionDetailsState> emit,
   ) async {
     await emit.forEach(
-      combineLatest2(_watchExpensesUseCase(), _watchCategoriesUseCase()),
+      combineLatest3(
+        _watchExpensesUseCase(),
+        _watchCategoriesUseCase(),
+        _entryPreferences.watchMeta(),
+      ),
       onData: (values) {
         if (state.status == TransactionDetailsStatus.deleting ||
             state.status == TransactionDetailsStatus.deleted) {
           return state;
         }
-        final (expenses, categories) = values;
+        final (expenses, categories, meta) = values;
         for (final expense in expenses) {
           if (expense.id != event.id) {
             continue;
@@ -53,6 +60,9 @@ class TransactionDetailsBloc
             status: TransactionDetailsStatus.loaded,
             expense: expense,
             categoryName: name,
+            account: meta[expense.id]?.account,
+            settledCount: state.settledCount,
+            settleFailureCount: state.settleFailureCount,
           );
         }
         return const TransactionDetailsState(
@@ -95,14 +105,14 @@ class TransactionDetailsBloc
       expenseId: expense.id,
       userId: event.userId,
     );
-    result.fold(
-      (failure) => emit(
-        state.copyWith(
-          status: TransactionDetailsStatus.failure,
+    emit(
+      result.fold(
+        (failure) => state.copyWith(
           failure: failure,
+          settleFailureCount: state.settleFailureCount + 1,
         ),
+        (_) => state.copyWith(settledCount: state.settledCount + 1),
       ),
-      (_) {},
     );
   }
 }

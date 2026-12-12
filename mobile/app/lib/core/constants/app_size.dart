@@ -39,6 +39,7 @@ abstract final class AppSize {
 
   // Radii.
   static const double radius_12 = 12;
+  static const double radius_14 = 14;
   static const double radius_16 = 16;
   static const double radius_18 = 18;
   static const double radius_20 = 20;
@@ -68,6 +69,15 @@ abstract final class AppSize {
   static const double fontSize_28 = 28;
   static const double fontSize_32 = 32;
   static const double fontSize_36 = 36;
+  static const double radius_6 = 6;
+  static const double letterSpacing_1 = 1;
+  static const double blur_12 = 12;
+  static const double width_32 = 32;
+  static const double width_36 = 36;
+  static const double padding_52 = 52;
+  static const double width_24 = 24;
+  static const double width_20 = 20;
+  static const double fontSize_30 = 30;
 
   // Icon sizes.
   static const double icon_10 = 10;
@@ -174,4 +184,56 @@ abstract final class AppSize {
 
   /// Below this width the bottom bar hides the active tab's label.
   static const double bottomNavLabelMinWidth = 340;
+
+  /// `AnimatedLogo.css` peak scales and the loading face offset.
+  static const double logoIdleScale = 1.008;
+  static const double logoLoadingScale = 1.025;
+  static const double logoLoadingOffset = 2;
+
+  /// `bg-lavender/35` on group avatars.
+  static const double opacity_35 = 0.35;
+
+  /// Selected colour swatch grows to 105 % (`scale-105`).
+  static const double selectedSwatchScale = 1.05;
+
+  // Charts (`StatsCharts.tsx`, `HubCharts.tsx`, `ChartCard.tsx`).
+  static const double height_150 = 150;
+  static const double height_190 = 190;
+  static const double height_230 = 230;
+  static const double width_8 = 8;
+  static const double width_12 = 12;
+  static const double width_14 = 14;
+  static const double width_22 = 22;
+  static const double width_28 = 28;
+  static const double width_30 = 30;
+  static const double width_92 = 92;
+  static const double padding_40 = 40;
+  static const double chartDonutHole = 58;
+  static const double chartDonutRing = 28;
+  static const double chartAxisWidth = 44;
+  static const double chartBarRadius = 4;
+  static const double chartDayBarRadius = 3;
+  static const double chartLineThick = 2.5;
+  static const double chartDotRadius = 3;
+  static const double chartBarGap = 2;
+  static const double chartAxisTicks = 4;
+  static const double opacity_6 = 0.06;
+  static const double opacity_22 = 0.22;
+  static const List<int> chartDash = [5, 4];
+  static const List<int> chartReferenceDash = [4, 4];
+
+  // Status sheet (`StatusActionSheet.tsx`).
+  static const double width_88 = 88;
+  static const double width_200 = 200;
+  static const double width_220 = 220;
+  static const double width_320 = 320;
+  static const double blur_4 = 4;
+  static const double statusGlowSuccessScale = 1.25;
+
+  // Budget settings (`Budget.tsx`, `BudgetForm.tsx`, `BudgetListItem.tsx`).
+  static const double icon_11 = 11;
+  static const double icon_13 = 13;
+  static const double icon_15 = 15;
+  static const double icon_22 = 22;
+  static const double width_48 = 48;
 }

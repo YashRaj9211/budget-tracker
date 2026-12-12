@@ -3,6 +3,7 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 
 import 'package:flutter_app/core/data/entry_preferences_store.dart';
 import 'package:flutter_app/core/domain/amount_expression.dart';
+import 'package:flutter_app/core/domain/category_list.dart';
 import 'package:flutter_app/core/domain/category_suggestion.dart';
 import 'package:flutter_app/core/domain/entities/category_entity.dart';
 import 'package:flutter_app/core/domain/entities/expense_entity.dart';
@@ -48,27 +49,13 @@ class TransactionFormBloc
   final SaveExpenseUseCase _saveExpenseUseCase;
 
   static const String _defaultCategory = 'Food';
-  static const String _customPrefix = 'custom:';
+  static bool isCustomId(String? id) => CategoryList.isCustomId(id);
 
-  static bool isCustomId(String? id) => id?.startsWith(_customPrefix) ?? false;
-
-  /// Server category names and the ones added on this phone, minus the
-  /// ones removed from the form.
   static List<CategoryEntity> _merge(
     List<CategoryEntity> server,
     List<String> custom,
     List<String> hidden,
-  ) {
-    final hiddenLower = {for (final name in hidden) name.toLowerCase()};
-    final serverNames = {for (final c in server) c.name.toLowerCase()};
-    return [
-      for (final category in server)
-        if (!hiddenLower.contains(category.name.toLowerCase())) category,
-      for (final name in custom)
-        if (!serverNames.contains(name.toLowerCase()))
-          CategoryEntity(id: '$_customPrefix$name', name: name, colorHex: ''),
-    ];
-  }
+  ) => CategoryList.merge(server, custom, hidden);
 
   CategoryEntity? _byName(List<CategoryEntity> categories, String? name) {
     if (name == null) {
@@ -96,14 +83,17 @@ class TransactionFormBloc
         status: TransactionFormStatus.editing,
         me: event.me,
         date: editing?.expenseDate ?? event.today,
-        type: editing?.type ?? ExpenseType.personal,
+        type:
+            editing?.type ??
+            (event.asSplit ? ExpenseType.split : ExpenseType.personal),
         amountText: editing == null
             ? ''
             : (editing.amountMinor / Money.paisePerRupee)
                   .toStringAsFixed(2)
                   .replaceAll(RegExp(r'\.?0+$'), ''),
         description: editing?.description ?? '',
-        categoryId: editing?.categoryId ?? _customId(meta?.category),
+        categoryId:
+            editing?.categoryId ?? CategoryList.customId(meta?.category),
         includeInBudget: editing?.includeInBudget ?? true,
         editingId: editing?.id,
         hasPickedCategory: editing != null,
@@ -137,9 +127,6 @@ class TransactionFormBloc
       },
     );
   }
-
-  static String? _customId(String? name) =>
-      name == null ? null : '$_customPrefix$name';
 
   Stream<(List<CategoryEntity>, List<String>, List<String>, List<String>)>
   _watch() => combineLatest3(
@@ -177,7 +164,7 @@ class TransactionFormBloc
     final existing = _byName(state.categories, name);
     emit(
       state.copyWith(
-        categoryId: existing?.id ?? '$_customPrefix$name',
+        categoryId: existing?.id ?? CategoryList.customId(name),
         hasPickedCategory: true,
       ),
     );

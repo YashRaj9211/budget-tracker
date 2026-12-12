@@ -2,7 +2,10 @@ import 'package:equatable/equatable.dart';
 
 import 'package:flutter_app/core/domain/calendar_date.dart';
 
-enum AnalyticsTab { overview, trends, budget, history }
+enum AnalyticsTab { overview, trends, budget }
+
+/// "This device" (local records) or "My account" (server analytics).
+enum AnalyticsSource { device, account }
 
 sealed class AnalyticsEvent extends Equatable {
   const AnalyticsEvent();
@@ -37,4 +40,13 @@ final class SelectAnalyticsTab extends AnalyticsEvent {
 
   @override
   List<Object?> get props => [tab];
+}
+
+final class SelectAnalyticsSource extends AnalyticsEvent {
+  const SelectAnalyticsSource(this.source);
+
+  final AnalyticsSource source;
+
+  @override
+  List<Object?> get props => [source];
 }

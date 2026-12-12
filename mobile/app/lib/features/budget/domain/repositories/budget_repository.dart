@@ -13,6 +13,7 @@ abstract interface class BudgetRepository {
     required int amountMinor,
     required CalendarDate startDate,
     required CalendarDate endDate,
+    required int alertThreshold,
     String? id,
   });
 

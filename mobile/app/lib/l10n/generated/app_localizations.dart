@@ -481,12 +481,6 @@ abstract class AppLocalizations {
   /// **'Profile'**
   String get tabProfile;
 
-  /// No description provided for @screenNotBuiltYet.
-  ///
-  /// In en, this message translates to:
-  /// **'This screen is not built yet.'**
-  String get screenNotBuiltYet;
-
   /// No description provided for @profileTitle.
   ///
   /// In en, this message translates to:
@@ -973,30 +967,6 @@ abstract class AppLocalizations {
   /// **'Add transaction'**
   String get addTransaction;
 
-  /// No description provided for @viewGroup.
-  ///
-  /// In en, this message translates to:
-  /// **'View group in split'**
-  String get viewGroup;
-
-  /// No description provided for @editTransaction.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit transaction'**
-  String get editTransaction;
-
-  /// No description provided for @deleteTransaction.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete transaction'**
-  String get deleteTransaction;
-
-  /// No description provided for @viewDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'View details'**
-  String get viewDetails;
-
   /// No description provided for @deleteTransactionTitle.
   ///
   /// In en, this message translates to:
@@ -1050,12 +1020,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Income'**
   String get typeIncome;
-
-  /// No description provided for @typeSplit.
-  ///
-  /// In en, this message translates to:
-  /// **'Split'**
-  String get typeSplit;
 
   /// No description provided for @amountLabel.
   ///
@@ -1174,7 +1138,7 @@ abstract class AppLocalizations {
   /// No description provided for @detailsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Transaction details'**
+  /// **'Expense details'**
   String get detailsTitle;
 
   /// No description provided for @detailType.
@@ -1198,7 +1162,7 @@ abstract class AppLocalizations {
   /// No description provided for @detailTimeAdded.
   ///
   /// In en, this message translates to:
-  /// **'Time added'**
+  /// **'Added at'**
   String get detailTimeAdded;
 
   /// No description provided for @detailCountsInBudget.
@@ -1218,12 +1182,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No'**
   String get no;
-
-  /// No description provided for @typePersonalLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Expense'**
-  String get typePersonalLabel;
 
   /// No description provided for @transactionNotFound.
   ///
@@ -1312,7 +1270,7 @@ abstract class AppLocalizations {
   /// No description provided for @totalLimit.
   ///
   /// In en, this message translates to:
-  /// **'Total limit'**
+  /// **'Total budget limit (₹)'**
   String get totalLimit;
 
   /// No description provided for @budgetSummaryDays.
@@ -1320,12 +1278,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 day} other{{count} days}}'**
   String budgetSummaryDays(int count);
-
-  /// No description provided for @budgetSummaryDaily.
-  ///
-  /// In en, this message translates to:
-  /// **'{amount} per day'**
-  String budgetSummaryDaily(String amount);
 
   /// No description provided for @budgetOverlapWarning.
   ///
@@ -1336,14 +1288,8 @@ abstract class AppLocalizations {
   /// No description provided for @saveBudget.
   ///
   /// In en, this message translates to:
-  /// **'Save budget'**
+  /// **'Save budget target'**
   String get saveBudget;
-
-  /// No description provided for @budgetSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Budget saved'**
-  String get budgetSaved;
 
   /// No description provided for @savedBudgets.
   ///
@@ -1360,7 +1306,7 @@ abstract class AppLocalizations {
   /// No description provided for @noBudgetsBody.
   ///
   /// In en, this message translates to:
-  /// **'Create your first spending limit above to track daily allowances.'**
+  /// **'Create your first spending ceiling above to track daily allowances and receive threshold warnings.'**
   String get noBudgetsBody;
 
   /// No description provided for @phaseActive.
@@ -1380,24 +1326,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Past'**
   String get phasePast;
-
-  /// No description provided for @budgetSpentOfLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'{spent} spent'**
-  String budgetSpentOfLimit(String spent);
-
-  /// No description provided for @deleteBudgetTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete budget?'**
-  String get deleteBudgetTitle;
-
-  /// No description provided for @deleteBudgetBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The expenses stay; only this budget period is removed.'**
-  String get deleteBudgetBody;
 
   /// No description provided for @deleteBudgetLabel.
   ///
@@ -1525,12 +1453,6 @@ abstract class AppLocalizations {
   /// **'Could not load friends'**
   String get couldNotLoadFriends;
 
-  /// No description provided for @splitTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Split'**
-  String get splitTitle;
-
   /// No description provided for @youLent.
   ///
   /// In en, this message translates to:
@@ -1573,29 +1495,11 @@ abstract class AppLocalizations {
   /// **'Create your first group'**
   String get createFirstGroup;
 
-  /// No description provided for @groupOwedToYou.
-  ///
-  /// In en, this message translates to:
-  /// **'Owed to you +{amount}'**
-  String groupOwedToYou(String amount);
-
-  /// No description provided for @groupYouOwe.
-  ///
-  /// In en, this message translates to:
-  /// **'You owe -{amount}'**
-  String groupYouOwe(String amount);
-
   /// No description provided for @groupSettledUp.
   ///
   /// In en, this message translates to:
   /// **'Settled up'**
   String get groupSettledUp;
-
-  /// No description provided for @groupTotalSpent.
-  ///
-  /// In en, this message translates to:
-  /// **'{amount} spent'**
-  String groupTotalSpent(String amount);
 
   /// No description provided for @createGroupTitle.
   ///
@@ -1612,7 +1516,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupNameHint.
   ///
   /// In en, this message translates to:
-  /// **'e.g. Goa Trip'**
+  /// **'e.g. Goa Trip 🏖️, Roommates 🏠'**
   String get groupNameHint;
 
   /// No description provided for @groupDescriptionLabel.
@@ -1621,23 +1525,53 @@ abstract class AppLocalizations {
   /// **'Description'**
   String get groupDescriptionLabel;
 
-  /// No description provided for @groupAddFriends.
+  /// No description provided for @groupDescriptionHint.
   ///
   /// In en, this message translates to:
-  /// **'Add friends'**
-  String get groupAddFriends;
+  /// **'e.g. Shared expenses for our trip'**
+  String get groupDescriptionHint;
+
+  /// No description provided for @groupColorTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Color theme'**
+  String get groupColorTheme;
+
+  /// No description provided for @groupColorMint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mint'**
+  String get groupColorMint;
+
+  /// No description provided for @groupColorLavender.
+  ///
+  /// In en, this message translates to:
+  /// **'Lavender'**
+  String get groupColorLavender;
+
+  /// No description provided for @groupColorPink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get groupColorPink;
+
+  /// No description provided for @groupColorBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get groupColorBlue;
+
+  /// No description provided for @groupColorYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get groupColorYellow;
 
   /// No description provided for @groupNoFriends.
   ///
   /// In en, this message translates to:
   /// **'You have no friends yet. Add some on the Friends tab.'**
   String get groupNoFriends;
-
-  /// No description provided for @groupNameRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Please enter a group name'**
-  String get groupNameRequired;
 
   /// No description provided for @createGroupButton.
   ///
@@ -1663,12 +1597,6 @@ abstract class AppLocalizations {
   /// **'Add member'**
   String get addMember;
 
-  /// No description provided for @addMemberNoFriends.
-  ///
-  /// In en, this message translates to:
-  /// **'All your friends are already in this group.'**
-  String get addMemberNoFriends;
-
   /// No description provided for @leaveGroup.
   ///
   /// In en, this message translates to:
@@ -1681,35 +1609,11 @@ abstract class AppLocalizations {
   /// **'Delete group'**
   String get deleteGroup;
 
-  /// No description provided for @leaveGroupBody.
-  ///
-  /// In en, this message translates to:
-  /// **'You will no longer see this group. Your balance must be settled first.'**
-  String get leaveGroupBody;
-
-  /// No description provided for @deleteGroupBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Its expenses are kept as non-group expenses. This cannot be undone.'**
-  String get deleteGroupBody;
-
-  /// No description provided for @groupMenu.
-  ///
-  /// In en, this message translates to:
-  /// **'Group menu'**
-  String get groupMenu;
-
   /// No description provided for @settleUp.
   ///
   /// In en, this message translates to:
   /// **'Settle Up'**
   String get settleUp;
-
-  /// No description provided for @balancesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Balances'**
-  String get balancesTitle;
 
   /// No description provided for @simplifyDebts.
   ///
@@ -1729,24 +1633,6 @@ abstract class AppLocalizations {
   /// **'Each person settles only with the people they actually shared expenses with.'**
   String get simplifyInfoOff;
 
-  /// No description provided for @debtYouOwe.
-  ///
-  /// In en, this message translates to:
-  /// **'You owe {name} {amount}'**
-  String debtYouOwe(String name, String amount);
-
-  /// No description provided for @debtOwesYou.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} owes you {amount}'**
-  String debtOwesYou(String name, String amount);
-
-  /// No description provided for @debtOwes.
-  ///
-  /// In en, this message translates to:
-  /// **'{from} owes {to} {amount}'**
-  String debtOwes(String from, String to, String amount);
-
   /// No description provided for @payAmount.
   ///
   /// In en, this message translates to:
@@ -1765,71 +1651,11 @@ abstract class AppLocalizations {
   /// **'Everyone is all settled up in this group!'**
   String get allSettledUp;
 
-  /// No description provided for @groupExpensesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Expenses'**
-  String get groupExpensesTitle;
-
   /// No description provided for @noGroupExpenses.
   ///
   /// In en, this message translates to:
   /// **'No expenses in this group yet'**
   String get noGroupExpenses;
-
-  /// No description provided for @paidByName.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} paid {amount}'**
-  String paidByName(String name, String amount);
-
-  /// No description provided for @rowYouLent.
-  ///
-  /// In en, this message translates to:
-  /// **'you lent {amount}'**
-  String rowYouLent(String amount);
-
-  /// No description provided for @rowAllSettled.
-  ///
-  /// In en, this message translates to:
-  /// **'all settled'**
-  String get rowAllSettled;
-
-  /// No description provided for @rowYouOweAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'you owe {amount}'**
-  String rowYouOweAmount(String amount);
-
-  /// No description provided for @rowSettled.
-  ///
-  /// In en, this message translates to:
-  /// **'settled'**
-  String get rowSettled;
-
-  /// No description provided for @rowNotInvolved.
-  ///
-  /// In en, this message translates to:
-  /// **'not involved'**
-  String get rowNotInvolved;
-
-  /// No description provided for @rowYouPaid.
-  ///
-  /// In en, this message translates to:
-  /// **'you paid {amount}'**
-  String rowYouPaid(String amount);
-
-  /// No description provided for @rowYouReceived.
-  ///
-  /// In en, this message translates to:
-  /// **'you received'**
-  String get rowYouReceived;
-
-  /// No description provided for @rowPayment.
-  ///
-  /// In en, this message translates to:
-  /// **'payment'**
-  String get rowPayment;
 
   /// No description provided for @groupNotFound.
   ///
@@ -1837,47 +1663,11 @@ abstract class AppLocalizations {
   /// **'This group no longer exists'**
   String get groupNotFound;
 
-  /// No description provided for @settleUpTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Settle up'**
-  String get settleUpTitle;
-
-  /// No description provided for @settleUpNote.
-  ///
-  /// In en, this message translates to:
-  /// **'This only records a payment made elsewhere. No money moves.'**
-  String get settleUpNote;
-
-  /// No description provided for @settlePaidBy.
-  ///
-  /// In en, this message translates to:
-  /// **'Paid by'**
-  String get settlePaidBy;
-
-  /// No description provided for @settlePaidTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Paid to'**
-  String get settlePaidTo;
-
-  /// No description provided for @settleAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'Amount'**
-  String get settleAmount;
-
   /// No description provided for @recordPayment.
   ///
   /// In en, this message translates to:
   /// **'Record payment'**
   String get recordPayment;
-
-  /// No description provided for @paymentRecorded.
-  ///
-  /// In en, this message translates to:
-  /// **'Payment recorded'**
-  String get paymentRecorded;
 
   /// No description provided for @youLabel.
   ///
@@ -1972,7 +1762,7 @@ abstract class AppLocalizations {
   /// No description provided for @settleMyShare.
   ///
   /// In en, this message translates to:
-  /// **'Settle my share'**
+  /// **'Settle now'**
   String get settleMyShare;
 
   /// No description provided for @markAsReceived.
@@ -1980,18 +1770,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mark as received'**
   String get markAsReceived;
-
-  /// No description provided for @settleShareTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark this share as paid?'**
-  String get settleShareTitle;
-
-  /// No description provided for @settleShareBody.
-  ///
-  /// In en, this message translates to:
-  /// **'This cannot be undone.'**
-  String get settleShareBody;
 
   /// No description provided for @deleteSplitBody.
   ///
@@ -2004,12 +1782,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Expense not found'**
   String get expenseNotFound;
-
-  /// No description provided for @groupLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Group'**
-  String get groupLabel;
 
   /// No description provided for @analyticsTitle.
   ///
@@ -2116,49 +1888,37 @@ abstract class AppLocalizations {
   /// No description provided for @insightBudgetOver.
   ///
   /// In en, this message translates to:
-  /// **'You are {amount} over your budget.'**
+  /// **'You are over budget by {amount}.'**
   String insightBudgetOver(String amount);
 
   /// No description provided for @insightBudgetOffPace.
   ///
   /// In en, this message translates to:
-  /// **'At this pace you will spend {projected}, which is {over} over budget. Try {safe} a day.'**
+  /// **'At this pace you will spend about {projected} — {over} over your budget. Try to stay under {safe} a day.'**
   String insightBudgetOffPace(String projected, String over, String safe);
 
   /// No description provided for @insightBudgetOnTrack.
   ///
   /// In en, this message translates to:
-  /// **'You are on track with your budget. You can spend {safe} a day.'**
+  /// **'You are on track. You can spend about {safe} a day and stay within budget.'**
   String insightBudgetOnTrack(String safe);
 
   /// No description provided for @chartCategories.
   ///
   /// In en, this message translates to:
-  /// **'Where it went'**
+  /// **'Where the money went'**
   String get chartCategories;
 
   /// No description provided for @chartCategoriesHint.
   ///
   /// In en, this message translates to:
-  /// **'Share of this month\'s spending by category'**
+  /// **'Share of this month\'s spending'**
   String get chartCategoriesHint;
-
-  /// No description provided for @chartNoData.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing to show for this month yet'**
-  String get chartNoData;
-
-  /// No description provided for @chartVersusLast.
-  ///
-  /// In en, this message translates to:
-  /// **'This month vs last month'**
-  String get chartVersusLast;
 
   /// No description provided for @chartVersusLastHint.
   ///
   /// In en, this message translates to:
-  /// **'Spending by category compared with the month before'**
+  /// **'Which categories went up or down'**
   String get chartVersusLastHint;
 
   /// No description provided for @chartSixMonths.
@@ -2170,7 +1930,7 @@ abstract class AppLocalizations {
   /// No description provided for @chartSixMonthsHint.
   ///
   /// In en, this message translates to:
-  /// **'Income and spending month by month'**
+  /// **'Income, expenses and what you kept'**
   String get chartSixMonthsHint;
 
   /// No description provided for @legendIncome.
@@ -2178,12 +1938,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Income'**
   String get legendIncome;
-
-  /// No description provided for @legendSpent.
-  ///
-  /// In en, this message translates to:
-  /// **'Spent'**
-  String get legendSpent;
 
   /// No description provided for @chartDaily.
   ///
@@ -2194,19 +1948,19 @@ abstract class AppLocalizations {
   /// No description provided for @chartDailyHint.
   ///
   /// In en, this message translates to:
-  /// **'Running total of spending through the month'**
+  /// **'Bars = spent that day, line = running total'**
   String get chartDailyHint;
 
   /// No description provided for @chartWeekdays.
   ///
   /// In en, this message translates to:
-  /// **'By weekday'**
+  /// **'Which days cost most'**
   String get chartWeekdays;
 
   /// No description provided for @chartWeekdaysHint.
   ///
   /// In en, this message translates to:
-  /// **'Average spending on days you spent'**
+  /// **'Average spending by weekday (highest is highlighted)'**
   String get chartWeekdaysHint;
 
   /// No description provided for @budgetNone.
@@ -2218,20 +1972,8 @@ abstract class AppLocalizations {
   /// No description provided for @budgetNoneHint.
   ///
   /// In en, this message translates to:
-  /// **'Create a budget to see progress, pace and projection.'**
+  /// **'Create a budget with a date range to see how your spending compares.'**
   String get budgetNoneHint;
-
-  /// No description provided for @budgetProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Budget progress'**
-  String get budgetProgress;
-
-  /// No description provided for @budgetUsedPercent.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}% used'**
-  String budgetUsedPercent(String percent);
 
   /// No description provided for @budgetLeft.
   ///
@@ -2242,7 +1984,7 @@ abstract class AppLocalizations {
   /// No description provided for @budgetSafePerDay.
   ///
   /// In en, this message translates to:
-  /// **'Safe per day'**
+  /// **'Safe / day'**
   String get budgetSafePerDay;
 
   /// No description provided for @budgetDaysLeft.
@@ -2251,40 +1993,22 @@ abstract class AppLocalizations {
   /// **'Days left'**
   String get budgetDaysLeft;
 
-  /// No description provided for @budgetProjection.
-  ///
-  /// In en, this message translates to:
-  /// **'Projected spend'**
-  String get budgetProjection;
-
   /// No description provided for @budgetBurn.
   ///
   /// In en, this message translates to:
-  /// **'Burn chart'**
+  /// **'Budget burn-down'**
   String get budgetBurn;
 
   /// No description provided for @budgetBurnHint.
   ///
   /// In en, this message translates to:
-  /// **'Actual spending against an even pace'**
+  /// **'Stay under the dotted line to be on an even pace'**
   String get budgetBurnHint;
-
-  /// No description provided for @legendActual.
-  ///
-  /// In en, this message translates to:
-  /// **'Actual'**
-  String get legendActual;
-
-  /// No description provided for @legendIdeal.
-  ///
-  /// In en, this message translates to:
-  /// **'Even pace'**
-  String get legendIdeal;
 
   /// No description provided for @shortcutBudgetCaption.
   ///
   /// In en, this message translates to:
-  /// **'Spending limits and allowance'**
+  /// **'Configure allowance'**
   String get shortcutBudgetCaption;
 
   /// No description provided for @splitFormTitle.
@@ -2329,12 +2053,6 @@ abstract class AppLocalizations {
   /// **'Add a friend first'**
   String get splitNoFriends;
 
-  /// No description provided for @splitPeopleLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'People'**
-  String get splitPeopleLabel;
-
   /// No description provided for @splitSelectEveryone.
   ///
   /// In en, this message translates to:
@@ -2376,18 +2094,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shares'**
   String get methodShares;
-
-  /// No description provided for @splitShareHint.
-  ///
-  /// In en, this message translates to:
-  /// **'{amount} each'**
-  String splitShareHint(String amount);
-
-  /// No description provided for @splitSummaryEqual.
-  ///
-  /// In en, this message translates to:
-  /// **'Paid by {payer} · split equally'**
-  String splitSummaryEqual(String payer);
 
   /// No description provided for @splitAddButton.
   ///
@@ -2473,34 +2179,16 @@ abstract class AppLocalizations {
   /// **'Shares'**
   String get splitInputShares;
 
-  /// No description provided for @tabHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'History'**
-  String get tabHistory;
-
-  /// No description provided for @historyMonths.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 month} other{{count} months}}'**
-  String historyMonths(int count);
-
-  /// No description provided for @historyTotalSpent.
-  ///
-  /// In en, this message translates to:
-  /// **'Total spent'**
-  String get historyTotalSpent;
-
   /// No description provided for @historyMonthly.
   ///
   /// In en, this message translates to:
-  /// **'Month by month'**
+  /// **'Monthly spending'**
   String get historyMonthly;
 
   /// No description provided for @historyMonthlyHint.
   ///
   /// In en, this message translates to:
-  /// **'Personal and shared spending, with what you paid for others'**
+  /// **'Paid for yourself + your share of split bills'**
   String get historyMonthlyHint;
 
   /// No description provided for @historyByCategory.
@@ -2509,29 +2197,17 @@ abstract class AppLocalizations {
   /// **'By category'**
   String get historyByCategory;
 
-  /// No description provided for @historyByCategoryHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Where your spending went in this period'**
-  String get historyByCategoryHint;
-
   /// No description provided for @historyGroups.
   ///
   /// In en, this message translates to:
-  /// **'Your share vs group total'**
+  /// **'Groups'**
   String get historyGroups;
 
   /// No description provided for @historyGroupsHint.
   ///
   /// In en, this message translates to:
-  /// **'What you spent in each group compared with the whole group'**
+  /// **'Your share vs what the group spent'**
   String get historyGroupsHint;
-
-  /// No description provided for @historyShareOfTotal.
-  ///
-  /// In en, this message translates to:
-  /// **'{share} of {total}'**
-  String historyShareOfTotal(String share, String total);
 
   /// No description provided for @legendPersonal.
   ///
@@ -2542,7 +2218,7 @@ abstract class AppLocalizations {
   /// No description provided for @legendShared.
   ///
   /// In en, this message translates to:
-  /// **'Shared'**
+  /// **'My share of splits'**
   String get legendShared;
 
   /// No description provided for @legendLent.
@@ -2550,12 +2226,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paid for others'**
   String get legendLent;
-
-  /// No description provided for @couldNotLoadHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load history'**
-  String get couldNotLoadHistory;
 
   /// No description provided for @paymentMethodLabel.
   ///
@@ -2646,6 +2316,1176 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Got it'**
   String get gotIt;
+
+  /// No description provided for @openMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Open menu'**
+  String get openMenu;
+
+  /// No description provided for @closeMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Close menu'**
+  String get closeMenu;
+
+  /// No description provided for @splitSharedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared by'**
+  String get splitSharedBy;
+
+  /// No description provided for @splitChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get splitChange;
+
+  /// No description provided for @splitDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get splitDone;
+
+  /// No description provided for @splitFindPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a person'**
+  String get splitFindPerson;
+
+  /// No description provided for @splitGroupLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get splitGroupLabel;
+
+  /// No description provided for @splitSelectGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a group...'**
+  String get splitSelectGroup;
+
+  /// No description provided for @splitChooseGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a group'**
+  String get splitChooseGroup;
+
+  /// No description provided for @splitNoOneYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No one to show yet.'**
+  String get splitNoOneYet;
+
+  /// No description provided for @splitNoMembersNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No members selected — will be added as a group expense without splits.'**
+  String get splitNoMembersNote;
+
+  /// No description provided for @splitHintEqual.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone pays the same'**
+  String get splitHintEqual;
+
+  /// No description provided for @splitHintExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Type what each person owes. The last one is filled in for you.'**
+  String get splitHintExact;
+
+  /// No description provided for @splitHintPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Must add up to 100%. The last one is filled in for you.'**
+  String get splitHintPercent;
+
+  /// No description provided for @splitHintShares.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 2 shares vs 1 share'**
+  String get splitHintShares;
+
+  /// No description provided for @splitPaidByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by you'**
+  String get splitPaidByYou;
+
+  /// No description provided for @splitPaidByName.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by {name}'**
+  String splitPaidByName(String name);
+
+  /// No description provided for @splitNotSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'not split'**
+  String get splitNotSplit;
+
+  /// No description provided for @splitByEqual.
+  ///
+  /// In en, this message translates to:
+  /// **'split equally'**
+  String get splitByEqual;
+
+  /// No description provided for @splitByExact.
+  ///
+  /// In en, this message translates to:
+  /// **'split by amounts'**
+  String get splitByExact;
+
+  /// No description provided for @splitByPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'split by percent'**
+  String get splitByPercent;
+
+  /// No description provided for @splitByShares.
+  ///
+  /// In en, this message translates to:
+  /// **'split by shares'**
+  String get splitByShares;
+
+  /// No description provided for @splitOnePerson.
+  ///
+  /// In en, this message translates to:
+  /// **'1 person'**
+  String get splitOnePerson;
+
+  /// No description provided for @splitPeopleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} people'**
+  String splitPeopleCount(int count);
+
+  /// No description provided for @splitTwoNames.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String splitTwoNames(String first, String second);
+
+  /// No description provided for @splitManyNames.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, {second} and {count} more'**
+  String splitManyNames(String first, String second, int count);
+
+  /// No description provided for @splitEachShare.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} each'**
+  String splitEachShare(String amount);
+
+  /// No description provided for @splitSelectPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Select person...'**
+  String get splitSelectPerson;
+
+  /// No description provided for @confirmAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm {amount}'**
+  String confirmAmount(String amount);
+
+  /// No description provided for @shareReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get shareReceived;
+
+  /// No description provided for @splitExpensesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Split expenses'**
+  String get splitExpensesTitle;
+
+  /// No description provided for @yourGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Your groups'**
+  String get yourGroups;
+
+  /// No description provided for @loadingGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading split groups…'**
+  String get loadingGroups;
+
+  /// No description provided for @noGroupsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a group with friends, roommates, or trip mates to split bills effortlessly.'**
+  String get noGroupsBody;
+
+  /// No description provided for @totalSpentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total spent'**
+  String get totalSpentLabel;
+
+  /// No description provided for @owedToYouLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to you'**
+  String get owedToYouLabel;
+
+  /// No description provided for @youOweLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe'**
+  String get youOweLabel;
+
+  /// No description provided for @balancesAndSettlement.
+  ///
+  /// In en, this message translates to:
+  /// **'Member Balances & Settlement'**
+  String get balancesAndSettlement;
+
+  /// No description provided for @groupExpensesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Group Expenses ({count})'**
+  String groupExpensesCount(int count);
+
+  /// No description provided for @addMembersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add members to group'**
+  String get addMembersTitle;
+
+  /// No description provided for @addMembersSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select friends to add'**
+  String get addMembersSelect;
+
+  /// No description provided for @addMembersNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No more friends available to add.'**
+  String get addMembersNone;
+
+  /// No description provided for @addMembersButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add members'**
+  String get addMembersButton;
+
+  /// No description provided for @groupMembersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add members ({count})'**
+  String groupMembersCount(int count);
+
+  /// No description provided for @creatorYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You (Creator)'**
+  String get creatorYou;
+
+  /// No description provided for @alwaysIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Always included'**
+  String get alwaysIncluded;
+
+  /// No description provided for @deleteExpenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete expense?'**
+  String get deleteExpenseTitle;
+
+  /// No description provided for @expenseToDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense to delete'**
+  String get expenseToDelete;
+
+  /// No description provided for @deleteExpenseWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This action is permanent and will recalculate balances for everyone in {group}.'**
+  String deleteExpenseWarning(String group);
+
+  /// No description provided for @deleteExpenseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, Delete Expense'**
+  String get deleteExpenseConfirm;
+
+  /// No description provided for @settlementBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Settlement'**
+  String get settlementBadge;
+
+  /// No description provided for @settlePayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Payer'**
+  String get settlePayer;
+
+  /// No description provided for @settleRecipient.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipient'**
+  String get settleRecipient;
+
+  /// No description provided for @settleEnterAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter amount'**
+  String get settleEnterAmount;
+
+  /// No description provided for @settlePresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick presets'**
+  String get settlePresets;
+
+  /// No description provided for @recordSettlementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record settlement'**
+  String get recordSettlementTitle;
+
+  /// No description provided for @captionYouPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'you paid'**
+  String get captionYouPaid;
+
+  /// No description provided for @captionNotSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'not split'**
+  String get captionNotSplit;
+
+  /// No description provided for @captionYouReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'you received'**
+  String get captionYouReceived;
+
+  /// No description provided for @captionPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'payment'**
+  String get captionPayment;
+
+  /// No description provided for @captionYouLent.
+  ///
+  /// In en, this message translates to:
+  /// **'you lent'**
+  String get captionYouLent;
+
+  /// No description provided for @captionAllSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'all settled'**
+  String get captionAllSettled;
+
+  /// No description provided for @captionSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'settled'**
+  String get captionSettled;
+
+  /// No description provided for @captionYouOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'you owe'**
+  String get captionYouOwe;
+
+  /// No description provided for @captionNotInvolved.
+  ///
+  /// In en, this message translates to:
+  /// **'not involved'**
+  String get captionNotInvolved;
+
+  /// No description provided for @simplifyHowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How simplify debts works'**
+  String get simplifyHowTitle;
+
+  /// No description provided for @simplifyCurrently.
+  ///
+  /// In en, this message translates to:
+  /// **'Currently {state}.'**
+  String simplifyCurrently(String state);
+
+  /// No description provided for @stateOn.
+  ///
+  /// In en, this message translates to:
+  /// **'on'**
+  String get stateOn;
+
+  /// No description provided for @stateOff.
+  ///
+  /// In en, this message translates to:
+  /// **'off'**
+  String get stateOff;
+
+  /// No description provided for @confirmLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirmLabel;
+
+  /// No description provided for @deleteExpenseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete split expense'**
+  String get deleteExpenseAction;
+
+  /// No description provided for @viewDetailsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'View details'**
+  String get viewDetailsAction;
+
+  /// No description provided for @debtsOwesYouLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} owes you'**
+  String debtsOwesYouLine(String name);
+
+  /// No description provided for @debtsYouOweLine.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {name}'**
+  String debtsYouOweLine(String name);
+
+  /// No description provided for @debtsOwesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} owes {to}'**
+  String debtsOwesLine(String from, String to);
+
+  /// No description provided for @simplifyOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'On:'**
+  String get simplifyOnLabel;
+
+  /// No description provided for @simplifyOffLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Off:'**
+  String get simplifyOffLabel;
+
+  /// No description provided for @groupMembersTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Members'**
+  String groupMembersTotal(int count);
+
+  /// No description provided for @paidAmountSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'paid {amount}'**
+  String paidAmountSuffix(String amount);
+
+  /// No description provided for @sourceDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get sourceDevice;
+
+  /// No description provided for @sourceAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'My account'**
+  String get sourceAccount;
+
+  /// No description provided for @chartNothingYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to show yet'**
+  String get chartNothingYet;
+
+  /// No description provided for @chartOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Others'**
+  String get chartOthers;
+
+  /// No description provided for @chartNoExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'No expenses this month'**
+  String get chartNoExpenses;
+
+  /// No description provided for @chartMonthVsMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} vs {previous}'**
+  String chartMonthVsMonth(String current, String previous);
+
+  /// No description provided for @chartCompareEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expenses to compare months'**
+  String get chartCompareEmpty;
+
+  /// No description provided for @chartAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get chartAccounts;
+
+  /// No description provided for @chartAccountsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Money in and out of each account'**
+  String get chartAccountsHint;
+
+  /// No description provided for @chartNoTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions this month'**
+  String get chartNoTransactions;
+
+  /// No description provided for @legendIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In'**
+  String get legendIn;
+
+  /// No description provided for @legendOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get legendOut;
+
+  /// No description provided for @legendExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get legendExpenses;
+
+  /// No description provided for @legendSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings'**
+  String get legendSavings;
+
+  /// No description provided for @chartNotEnoughHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough history yet'**
+  String get chartNotEnoughHistory;
+
+  /// No description provided for @chartSavingsRateCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Share of income saved each month'**
+  String get chartSavingsRateCaption;
+
+  /// No description provided for @legendSpentThatDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent that day'**
+  String get legendSpentThatDay;
+
+  /// No description provided for @legendRunningTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Running total'**
+  String get legendRunningTotal;
+
+  /// No description provided for @chartDayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}'**
+  String chartDayTitle(String day);
+
+  /// No description provided for @legendAveragePerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Average per day'**
+  String get legendAveragePerDay;
+
+  /// No description provided for @chartEvenPace.
+  ///
+  /// In en, this message translates to:
+  /// **'Even pace'**
+  String get chartEvenPace;
+
+  /// No description provided for @chartYouSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'You spent'**
+  String get chartYouSpent;
+
+  /// No description provided for @chartLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit'**
+  String get chartLimit;
+
+  /// No description provided for @versusLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'vs last month'**
+  String get versusLastMonth;
+
+  /// No description provided for @changeNewLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'New · no data for last month'**
+  String get changeNewLastMonth;
+
+  /// No description provided for @changeNewFor.
+  ///
+  /// In en, this message translates to:
+  /// **'New · no data for {month}'**
+  String changeNewFor(String month);
+
+  /// No description provided for @changeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No change'**
+  String get changeNone;
+
+  /// No description provided for @changeHigher.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% higher'**
+  String changeHigher(String percent);
+
+  /// No description provided for @changeLower.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% lower'**
+  String changeLower(String percent);
+
+  /// No description provided for @percentOfIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of income'**
+  String percentOfIncome(String percent);
+
+  /// No description provided for @noIncomeYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No income yet'**
+  String get noIncomeYet;
+
+  /// No description provided for @yourBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Your budget'**
+  String get yourBudget;
+
+  /// No description provided for @budgetOnTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'On track'**
+  String get budgetOnTrack;
+
+  /// No description provided for @budgetOverBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Over budget'**
+  String get budgetOverBudget;
+
+  /// No description provided for @budgetWatchOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch out'**
+  String get budgetWatchOut;
+
+  /// No description provided for @budgetOfLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'of {limit}'**
+  String budgetOfLimit(String limit);
+
+  /// No description provided for @budgetUsedRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% used · {start} to {end}'**
+  String budgetUsedRange(String percent, String start, String end);
+
+  /// No description provided for @budgetOverBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Over by'**
+  String get budgetOverBy;
+
+  /// No description provided for @budgetPaceBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'At your current pace you will spend about '**
+  String get budgetPaceBefore;
+
+  /// No description provided for @budgetPaceAfter.
+  ///
+  /// In en, this message translates to:
+  /// **' by {date}.'**
+  String budgetPaceAfter(String date);
+
+  /// No description provided for @accountAnalyticsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your account analytics. Check your connection and try again.'**
+  String get accountAnalyticsError;
+
+  /// No description provided for @loadingEllipsis.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get loadingEllipsis;
+
+  /// No description provided for @spentInMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent in {months} months'**
+  String spentInMonths(String months);
+
+  /// No description provided for @accountNoSpending.
+  ///
+  /// In en, this message translates to:
+  /// **'No spending in this period'**
+  String get accountNoSpending;
+
+  /// No description provided for @accountNoCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'No categorised spending yet'**
+  String get accountNoCategories;
+
+  /// No description provided for @accountNoGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'No group spending yet'**
+  String get accountNoGroups;
+
+  /// No description provided for @legendGroupTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Group total'**
+  String get legendGroupTotal;
+
+  /// No description provided for @legendMyShare.
+  ///
+  /// In en, this message translates to:
+  /// **'My share'**
+  String get legendMyShare;
+
+  /// No description provided for @rangeMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{months} months'**
+  String rangeMonths(String months);
+
+  /// No description provided for @statusProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing...'**
+  String get statusProcessing;
+
+  /// No description provided for @statusSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Success!'**
+  String get statusSuccess;
+
+  /// No description provided for @statusNiceOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Nice one!'**
+  String get statusNiceOne;
+
+  /// No description provided for @statusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get statusFailed;
+
+  /// No description provided for @statusGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get statusGotIt;
+
+  /// No description provided for @friendsSendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending invite...'**
+  String get friendsSendingTitle;
+
+  /// No description provided for @friendsSendingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending friend request to {name}'**
+  String friendsSendingMessage(String name);
+
+  /// No description provided for @friendsInviteSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite sent!'**
+  String get friendsInviteSent;
+
+  /// No description provided for @friendsConnectingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting...'**
+  String get friendsConnectingTitle;
+
+  /// No description provided for @friendsConnectingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting with {name}'**
+  String friendsConnectingMessage(String name);
+
+  /// No description provided for @friendsConnectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected!'**
+  String get friendsConnectedTitle;
+
+  /// No description provided for @friendFallbackName.
+  ///
+  /// In en, this message translates to:
+  /// **'friend'**
+  String get friendFallbackName;
+
+  /// No description provided for @groupCreatingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting up split group \"{name}\"'**
+  String groupCreatingMessage(String name);
+
+  /// No description provided for @groupCreatedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Group \"{name}\" created successfully'**
+  String groupCreatedMessage(String name);
+
+  /// No description provided for @statusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get statusDone;
+
+  /// No description provided for @settleProcessingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your settlement transfer is processing'**
+  String get settleProcessingMessage;
+
+  /// No description provided for @settleSuccessMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} settlement to {name} was successful'**
+  String settleSuccessMessage(String amount, String name);
+
+  /// No description provided for @membersAddingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding Members...'**
+  String get membersAddingTitle;
+
+  /// No description provided for @membersAddingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding selected friends to \"{name}\"'**
+  String membersAddingMessage(String name);
+
+  /// No description provided for @membersAddedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Members added to \"{name}\" successfully'**
+  String membersAddedMessage(String name);
+
+  /// No description provided for @expenseDeletingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting expense...'**
+  String get expenseDeletingTitle;
+
+  /// No description provided for @expenseDeletingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Removing expense from group'**
+  String get expenseDeletingMessage;
+
+  /// No description provided for @expenseDeletedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense deleted'**
+  String get expenseDeletedTitle;
+
+  /// No description provided for @expenseDeletedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The group expense has been deleted'**
+  String get expenseDeletedMessage;
+
+  /// No description provided for @simplifyErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update'**
+  String get simplifyErrorTitle;
+
+  /// No description provided for @simplifyErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again'**
+  String get simplifyErrorMessage;
+
+  /// No description provided for @emailNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get emailNone;
+
+  /// No description provided for @budgetSavedBang.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved!'**
+  String get budgetSavedBang;
+
+  /// No description provided for @alertThresholdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert threshold (%)'**
+  String get alertThresholdLabel;
+
+  /// No description provided for @threshold50.
+  ///
+  /// In en, this message translates to:
+  /// **'50% used (Early warning)'**
+  String get threshold50;
+
+  /// No description provided for @threshold75.
+  ///
+  /// In en, this message translates to:
+  /// **'75% used'**
+  String get threshold75;
+
+  /// No description provided for @threshold80.
+  ///
+  /// In en, this message translates to:
+  /// **'80% used (Recommended)'**
+  String get threshold80;
+
+  /// No description provided for @threshold90.
+  ///
+  /// In en, this message translates to:
+  /// **'90% used (Late alert)'**
+  String get threshold90;
+
+  /// No description provided for @threshold100.
+  ///
+  /// In en, this message translates to:
+  /// **'100% used (Hard limit)'**
+  String get threshold100;
+
+  /// No description provided for @budgetPeriodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget period'**
+  String get budgetPeriodLabel;
+
+  /// No description provided for @dailyAllowanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily allowance'**
+  String get dailyAllowanceLabel;
+
+  /// No description provided for @budgetPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / day'**
+  String budgetPerDay(String amount);
+
+  /// No description provided for @alertTriggersAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert triggers at'**
+  String get alertTriggersAt;
+
+  /// No description provided for @alertTriggerValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} ({percent}%)'**
+  String alertTriggerValue(String amount, int percent);
+
+  /// No description provided for @budgetSavingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving budget target...'**
+  String get budgetSavingTitle;
+
+  /// No description provided for @budgetSavingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocating {amount} for {days} days'**
+  String budgetSavingMessage(String amount, int days);
+
+  /// No description provided for @budgetSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget saved!'**
+  String get budgetSavedTitle;
+
+  /// No description provided for @budgetSavedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget set for {start} → {end}'**
+  String budgetSavedMessage(String start, String end);
+
+  /// No description provided for @savedBudgetsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Active, upcoming, and archived periods'**
+  String get savedBudgetsHint;
+
+  /// No description provided for @budgetRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String budgetRange(String start, String end);
+
+  /// No description provided for @alertAtPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert at {percent}%'**
+  String alertAtPercent(int percent);
+
+  /// No description provided for @budgetPerDayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount}/day'**
+  String budgetPerDayShort(String amount);
+
+  /// No description provided for @budgetDeletePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete?'**
+  String get budgetDeletePrompt;
+
+  /// No description provided for @confirmDeleteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm delete'**
+  String get confirmDeleteLabel;
+
+  /// No description provided for @budgetDeletingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting budget...'**
+  String get budgetDeletingTitle;
+
+  /// No description provided for @budgetDeletingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Removing budget cycle'**
+  String get budgetDeletingMessage;
+
+  /// No description provided for @budgetRemovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget removed'**
+  String get budgetRemovedTitle;
+
+  /// No description provided for @budgetRemovedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The budget period has been deleted'**
+  String get budgetRemovedMessage;
+
+  /// No description provided for @categoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get categoriesTitle;
+
+  /// No description provided for @categoriesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For classifying your expenses'**
+  String get categoriesHint;
+
+  /// No description provided for @paymentMethodsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment methods'**
+  String get paymentMethodsTitle;
+
+  /// No description provided for @paymentMethodsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts or cards used'**
+  String get paymentMethodsHint;
+
+  /// No description provided for @deleteNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String deleteNamed(String name);
+
+  /// No description provided for @detailAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get detailAccount;
+
+  /// No description provided for @detailSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get detailSync;
+
+  /// No description provided for @syncPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get syncPending;
+
+  /// No description provided for @syncDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get syncDone;
+
+  /// No description provided for @settlingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settling...'**
+  String get settlingTitle;
+
+  /// No description provided for @settlingMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Marking your share as settled'**
+  String get settlingMine;
+
+  /// No description provided for @settlingOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Marking {name}\'s share as settled'**
+  String settlingOther(String name);
+
+  /// No description provided for @settledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled!'**
+  String get settledTitle;
+
+  /// No description provided for @settledMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} marked as settled for this expense'**
+  String settledMessage(String amount);
 }
 
 class _AppLocalizationsDelegate

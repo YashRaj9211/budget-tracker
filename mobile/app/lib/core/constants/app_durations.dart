@@ -8,10 +8,24 @@ abstract final class AppDurations {
   static const Duration tick = Duration(seconds: 1);
 
   static const Duration fast = Duration(milliseconds: 150);
+  static const Duration medium = Duration(milliseconds: 200);
   static const Duration normal = Duration(milliseconds: 300);
+  static const Duration slow = Duration(milliseconds: 400);
 
   static const Duration snackbar = Duration(seconds: 3);
 
   /// Skeleton pulse (`animate-pulse`, 2 s).
   static const Duration pulse = Duration(seconds: 2);
+
+  /// `AnimatedLogo.css`: idle float (4 s) and loading bob (1.6 s).
+  static const Duration logoIdle = Duration(seconds: 4);
+  static const Duration logoLoading = Duration(milliseconds: 1600);
+  static const Duration logoSuccess = Duration(milliseconds: 900);
+  static const Duration logoError = Duration(milliseconds: 1800);
+
+  /// `statusSheet.execute`: the processing state shows at least this long.
+  static const Duration statusMinProcessing = Duration(milliseconds: 900);
+
+  /// "Saved!" on the budget save button (`BudgetForm.tsx`).
+  static const Duration budgetSavedFlash = Duration(seconds: 2);
 }
