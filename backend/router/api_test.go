@@ -12,6 +12,7 @@ import (
 	"splitwise-go/handlers"
 	"splitwise-go/models"
 	"splitwise-go/router"
+	"splitwise-go/services"
 	"splitwise-go/testutil"
 
 	"github.com/gin-gonic/gin"
@@ -74,9 +75,9 @@ func (a *api) signup(name string) user {
 		_ = json.Unmarshal(w.Body.Bytes(), &out)
 		return w.Code, out
 	}
-	uid := fmt.Sprintf("%s_%d", name, time.Now().UnixNano())
+	uid := fmt.Sprintf("%.11s_%08d", name, time.Now().UnixNano()/100%100_000_000) // usernames allow 20 characters
 	email := uid + "@example.com"
-	if err := a.db.Create(&models.OTP{Email: email, Code: "123456", ExpiresAt: time.Now().Add(10 * time.Minute)}).Error; err != nil {
+	if err := a.db.Create(&models.OTP{Email: email, Code: services.HashOTP(email, "123456"), ExpiresAt: time.Now().Add(10 * time.Minute)}).Error; err != nil {
 		a.t.Fatal(err)
 	}
 	if code, out := pub("signup", map[string]any{"email": email, "name": name, "username": uid, "password": "password123", "code": "123456"}); code != 200 {

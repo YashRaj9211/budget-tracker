@@ -49,6 +49,7 @@ docs {
   | Status | `error` | When |
   |---|---|---|
   | 404 | No account found with this email. Please sign up first. |  |
+  | 429 | Too many code requests. Please wait a while and try again. | One per 30 seconds and 5 per hour for each email |
   | 500 | Failed to send OTP email | Also when the server has no `RESEND_API_KEY` |
 
   ## Good to know

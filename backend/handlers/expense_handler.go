@@ -228,7 +228,6 @@ func GetUserExpenses(c *gin.Context) {
 		Omit("User").
 		Omit("Splits.expenseId").
 		Omit("Splits.expense").
-		Omit("Splits.User.phone").
 		Omit("Splits.User.createdAt").
 		Omit("Splits.User.updatedAt").
 		Preload("Splits.User").

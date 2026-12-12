@@ -927,6 +927,25 @@ components:
           type: string
           format: date-time
 
+    PublicUser:
+      type: object
+      description: Another user. Email and phone are never included.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        username:
+          type: string
+        avatarUrl:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
     Group:
       type: object
       properties:
@@ -967,7 +986,7 @@ components:
           type: string
           format: date-time
         user:
-          $ref: '#/components/schemas/User'
+          $ref: '#/components/schemas/PublicUser'
 
     Expense:
       type: object
@@ -1012,7 +1031,7 @@ components:
           items:
             $ref: '#/components/schemas/ExpenseSplit'
         user:
-          $ref: '#/components/schemas/User'
+          $ref: '#/components/schemas/PublicUser'
 
     ExpenseSplit:
       type: object
@@ -1037,7 +1056,7 @@ components:
           type: string
           format: date-time
         user:
-          $ref: '#/components/schemas/User'
+          $ref: '#/components/schemas/PublicUser'
 
     Friendship:
       type: object
@@ -1058,9 +1077,9 @@ components:
           type: string
           format: date-time
         user:
-          $ref: '#/components/schemas/User'
+          $ref: '#/components/schemas/PublicUser'
         friend:
-          $ref: '#/components/schemas/User'
+          $ref: '#/components/schemas/PublicUser'
 
     FriendBalance:
       type: object

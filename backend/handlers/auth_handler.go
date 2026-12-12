@@ -1,8 +1,9 @@
 package handlers
 
 import (
+	"errors"
 	"fmt"
-	"math/rand"
+	"log"
 	"net/http"
 	"os"
 	"strings"
@@ -30,6 +31,35 @@ type SignUpBody struct {
 type RequestSignupOTPBody struct {
 	Email    string `json:"email" binding:"required"`
 	Username string `json:"username" binding:"required"`
+}
+
+// allowOTPRequest answers 429 and returns false when codes are requested too often.
+func allowOTPRequest(c *gin.Context, email string) bool {
+	ok, err := services.AllowOTPRequest(email)
+	if err != nil {
+		log.Printf("auth: code request limit: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Something went wrong. Please try again."})
+		return false
+	}
+	if !ok {
+		c.JSON(http.StatusTooManyRequests, gin.H{"error": "Too many code requests. Please wait a while and try again."})
+	}
+	return ok
+}
+
+// respondOTPError sends the response for a failed services.ConsumeOTP.
+func respondOTPError(c *gin.Context, err error, invalidMsg, expiredMsg string) {
+	switch {
+	case errors.Is(err, services.ErrOTPInvalid):
+		c.JSON(http.StatusBadRequest, gin.H{"error": invalidMsg})
+	case errors.Is(err, services.ErrOTPExpired):
+		c.JSON(http.StatusBadRequest, gin.H{"error": expiredMsg})
+	case errors.Is(err, services.ErrOTPLocked):
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Too many wrong codes. Please request a new code."})
+	default:
+		log.Printf("auth: check code: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Something went wrong. Please try again."})
+	}
 }
 
 func RequestSignupOTP(c *gin.Context) {
@@ -65,20 +95,13 @@ func RequestSignupOTP(c *gin.Context) {
 		return
 	}
 
-	// 3. Generate a 6-digit OTP
-	code := fmt.Sprintf("%06d", rand.Intn(1000000))
-	expiresAt := time.Now().Add(10 * time.Minute)
-
-	// Invalidate previous OTPs for this email by deleting them
-	database.DB.Where("LOWER(email) = ?", trimmedEmail).Delete(&models.OTP{})
-
-	otp := models.OTP{
-		Email:     trimmedEmail,
-		Code:      code,
-		ExpiresAt: expiresAt,
+	if !allowOTPRequest(c, trimmedEmail) {
+		return
 	}
 
-	if err := database.DB.Create(&otp).Error; err != nil {
+	// 3. Generate a 6-digit code (replaces any earlier one)
+	code, err := services.IssueOTP(trimmedEmail)
+	if err != nil {
 		c.JSON(500, gin.H{"error": "Failed to create verification OTP"})
 		return
 	}
@@ -108,18 +131,7 @@ func CreateUser(c *gin.Context) {
 		return
 	}
 
-	// Verify OTP
-	var otp models.OTP
-	if err := database.DB.Where("LOWER(email) = ? AND code = ?", trimmedEmail, trimmedCode).First(&otp).Error; err != nil {
-		c.JSON(400, gin.H{"error": "Invalid verification code. Please check your email and try again."})
-		return
-	}
-
-	if time.Now().After(otp.ExpiresAt) {
-		c.JSON(400, gin.H{"error": "Verification code has expired. Please request a new code."})
-		return
-	}
-
+	// Everything else is checked before the code, because a right code works only once.
 	// Check if user already exists
 	var isExist models.User
 	if err := database.DB.Where("LOWER(email) = ?", trimmedEmail).First(&isExist).Error; err == nil {
@@ -138,6 +150,21 @@ func CreateUser(c *gin.Context) {
 
 	if len(body.Password) < 6 {
 		c.JSON(400, gin.H{"error": "Password must be at least 6 characters"})
+		return
+	}
+	if len(body.Password) > 72 { // bcrypt limit
+		c.JSON(400, gin.H{"error": "Password is too long"})
+		return
+	}
+	if body.Phone != nil && len([]rune(*body.Phone)) > 20 {
+		c.JSON(400, gin.H{"error": "Phone number is too long"})
+		return
+	}
+
+	if err := services.ConsumeOTP(trimmedEmail, trimmedCode); err != nil {
+		respondOTPError(c, err,
+			"Invalid verification code. Please check your email and try again.",
+			"Verification code has expired. Please request a new code.")
 		return
 	}
 
@@ -167,9 +194,6 @@ func CreateUser(c *gin.Context) {
 	}
 
 	services.AddUsernameToBloom(trimmedUsername)
-
-	// Delete used OTP
-	database.DB.Delete(&otp)
 
 	token := utils.GenerateToken(user.ID)
 	c.JSON(200, gin.H{
@@ -215,6 +239,18 @@ func LoginUser(c *gin.Context) {
 
 	trimmedEmail := strings.TrimSpace(strings.ToLower(body.Email))
 
+	// Counted for unknown emails too, so the limit does not reveal which accounts exist.
+	allowed, err := services.AllowPasswordAttempt(trimmedEmail)
+	if err != nil {
+		log.Printf("auth: password limit: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Something went wrong. Please try again."})
+		return
+	}
+	if !allowed {
+		c.JSON(http.StatusTooManyRequests, gin.H{"error": "Too many sign-in attempts. Please try again in 15 minutes, or sign in with an email code."})
+		return
+	}
+
 	user := models.User{}
 	if err := database.DB.Where("LOWER(email) = ?", trimmedEmail).First(&user).Error; err != nil {
 		c.JSON(400, gin.H{"error": "Invalid email or password"})
@@ -225,6 +261,7 @@ func LoginUser(c *gin.Context) {
 		c.JSON(400, gin.H{"error": "Invalid email or password"})
 		return
 	}
+	services.ResetPasswordAttempts(trimmedEmail)
 
 	token := utils.GenerateToken(user.ID)
 	c.JSON(200, gin.H{
@@ -271,20 +308,13 @@ func RequestOTP(c *gin.Context) {
 	templateName := "otp_email.html"
 	subject := "Your access code for Divvit Budget"
 
-	// Generate a 6-digit OTP
-	code := fmt.Sprintf("%06d", rand.Intn(1000000))
-	expiresAt := time.Now().Add(10 * time.Minute)
-
-	// Invalidate previous OTPs for this email by deleting them
-	database.DB.Where("LOWER(email) = ?", trimmedEmail).Delete(&models.OTP{})
-
-	otp := models.OTP{
-		Email:     trimmedEmail,
-		Code:      code,
-		ExpiresAt: expiresAt,
+	if !allowOTPRequest(c, trimmedEmail) {
+		return
 	}
 
-	if err := database.DB.Create(&otp).Error; err != nil {
+	// Generate a 6-digit code (replaces any earlier one)
+	code, err := services.IssueOTP(trimmedEmail)
+	if err != nil {
 		c.JSON(500, gin.H{"error": "Failed to create OTP"})
 		return
 	}
@@ -307,26 +337,17 @@ func VerifyOTP(c *gin.Context) {
 	trimmedEmail := strings.TrimSpace(strings.ToLower(body.Email))
 	trimmedCode := strings.TrimSpace(body.Code)
 
-	var otp models.OTP
-	if err := database.DB.Where("LOWER(email) = ? AND code = ?", trimmedEmail, trimmedCode).First(&otp).Error; err != nil {
-		c.JSON(400, gin.H{"error": "Invalid OTP"})
+	if err := services.ConsumeOTP(trimmedEmail, trimmedCode); err != nil {
+		respondOTPError(c, err, "Invalid OTP", "OTP expired")
 		return
 	}
 
-	if time.Now().After(otp.ExpiresAt) {
-		c.JSON(400, gin.H{"error": "OTP expired"})
-		return
-	}
-
-	// OTP is valid. Find user
+	// OTP is valid (and now used up). Find user
 	var user models.User
 	if err := database.DB.Where("LOWER(email) = ?", trimmedEmail).First(&user).Error; err != nil {
 		c.JSON(404, gin.H{"error": "User account not found. Please sign up."})
 		return
 	}
-
-	// Delete the OTP after successful verification
-	database.DB.Delete(&otp)
 
 	token := utils.GenerateToken(user.ID)
 	c.JSON(200, gin.H{

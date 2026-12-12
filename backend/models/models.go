@@ -84,12 +84,14 @@ const (
 // User model
 type User struct {
 	ID        string     `gorm:"primaryKey;type:varchar(50)" json:"id"`
-	Email     string     `gorm:"uniqueIndex;not null" json:"email"`
+	// Email and Phone are never serialised: User is embedded in friendship, group and expense
+	// responses that other people read. The auth handlers add them for the signed-in user.
+	Email     string     `gorm:"uniqueIndex;not null" json:"-"`
 	Name      string     `gorm:"not null" json:"name"`
 	Username  string     `gorm:"not null" json:"username"` // globally unique via idx_users_username_lower (LOWER(username))
 	Tag       string     `gorm:"not null;default:'';type:varchar(4)" json:"tag"` // legacy; empty for new users
 	Password  string     `gorm:"not null" json:"-"`
-	Phone     *string    `gorm:"type:varchar(20)" json:"phone,omitempty"`
+	Phone     *string    `gorm:"type:varchar(20)" json:"-"`
 	AvatarURL *string    `gorm:"column:avatar_url" json:"avatarUrl,omitempty"`
 	CreatedAt time.Time  `gorm:"autoCreateTime" json:"createdAt"`
 	UpdatedAt time.Time  `gorm:"autoUpdateTime" json:"updatedAt"`
@@ -342,7 +344,8 @@ func (SavingsTransaction) TableName() string {
 type OTP struct {
 	ID        string    `gorm:"primaryKey;type:varchar(50)" json:"id"`
 	Email     string    `gorm:"not null;index" json:"email"`
-	Code      string    `gorm:"not null" json:"code"`
+	Code      string    `gorm:"not null" json:"-"` // services.HashOTP, never the code itself
+	Attempts  int       `gorm:"not null;default:0" json:"-"`
 	ExpiresAt time.Time `gorm:"not null" json:"expiresAt"`
 	CreatedAt time.Time `gorm:"autoCreateTime" json:"createdAt"`
 }

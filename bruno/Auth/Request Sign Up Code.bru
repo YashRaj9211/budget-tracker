@@ -55,11 +55,12 @@ docs {
   | 400 | Username must be 3-20 characters: letters, numbers or underscore |  |
   | 400 | An account with this email already exists. Please sign in. |  |
   | 409 | This username is already taken. Please choose another. |  |
+  | 429 | Too many code requests. Please wait a while and try again. | One per 30 seconds and 5 per hour for each email |
   | 500 | Failed to send verification email. Please check your email address. | Also when the server has no `RESEND_API_KEY` |
 
   ## Good to know
 
   - Sends a real email.
   - The code lasts 10 minutes. Asking again cancels the old one.
-  - On a local server without `RESEND_API_KEY` this returns 500, but the code is still created. Read it from the `otps` table.
+  - On a local server without `RESEND_API_KEY` this returns 500 and there is no way to see the code, because only its hash is stored. Use the demo users instead.
 }

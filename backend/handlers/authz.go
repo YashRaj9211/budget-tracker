@@ -201,6 +201,12 @@ func authorizeExpense(db *gorm.DB, callerID string, in *models.Expense) *httpErr
 	}
 	payer := in.UserID
 
+	// PERSONAL and INCOME entries count only in the payer's own budget, so nobody else may
+	// record them, inside a group or not.
+	if in.Type != models.ExpenseTypeSplit && payer != callerID {
+		return forbidden("You can only record personal or income entries for yourself")
+	}
+
 	if in.CategoryID != nil {
 		var n int64
 		if err := db.Model(&models.Category{}).Where("id = ?", *in.CategoryID).Count(&n).Error; err != nil {
@@ -232,11 +238,7 @@ func authorizeExpense(db *gorm.DB, callerID string, in *models.Expense) *httpErr
 
 	// No group:
 	if in.Type != models.ExpenseTypeSplit {
-		// Personal and income expenses must be recorded by the caller for themselves.
-		if payer != callerID {
-			return forbidden("Only the payer can record an expense outside a group")
-		}
-		return nil
+		return nil // the payer is the caller, checked above
 	}
 
 	// SPLIT expense outside a group:
