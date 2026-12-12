@@ -281,10 +281,9 @@ class _ListHeader extends StatelessWidget {
             ),
             const SizedBox(width: AppSize.space_12),
             Material(
-              color: colors.surface,
-              shape: const StadiumBorder(),
+              type: MaterialType.transparency,
               child: InkWell(
-                customBorder: const StadiumBorder(),
+                borderRadius: BorderRadius.circular(AppSize.radius_8),
                 onTap: () =>
                     context.read<HomeBloc>().add(const ShowAllTransactions()),
                 child: ConstrainedBox(
@@ -295,24 +294,16 @@ class _ListHeader extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSize.padding_12,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          LucideIcons.x,
-                          size: AppSize.icon_14,
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text(
+                        l10n.showAll,
+                        style: AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_12,
+                          fontWeight: FontWeight.w500,
                           color: colors.text,
                         ),
-                        const SizedBox(width: AppSize.space_4),
-                        Text(
-                          l10n.showAll,
-                          style: AppFontStyles.appFont(
-                            fontSize: AppSize.fontSize_12,
-                            fontWeight: FontWeight.w500,
-                            color: colors.text,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -476,7 +467,7 @@ class _AddButton extends StatelessWidget {
       child: Material(
         color: colors.ink,
         shape: const CircleBorder(),
-        elevation: AppSize.space_8,
+        elevation: AppSize.border_2,
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: () => TransactionFormSheet.show(context),

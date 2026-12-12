@@ -1,9 +1,9 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_app/common_components/common_card.dart';
-import 'package:flutter_app/common_components/common_chip.dart';
 import 'package:flutter_app/core/constants/app_colors.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
@@ -70,17 +70,22 @@ class HomeSnapshotCard extends StatelessWidget {
                           fontSize: AppSize.fontSize_26,
                           fontWeight: FontWeight.w500,
                           color: colors.text,
-                        ),
+                        ).copyWith(fontFeatures: _tabular),
                       ),
                     ),
                     const SizedBox(height: AppSize.space_8),
-                    CommonChip(
-                      label: changeText,
-                      variant: change == null || change == 0
-                          ? CommonChipVariant.neutral
-                          : change > 0
-                          ? CommonChipVariant.negative
-                          : CommonChipVariant.positive,
+                    Text(
+                      changeText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFontStyles.appFont(
+                        fontSize: AppSize.fontSize_12,
+                        color: change == null || change == 0
+                            ? colors.textMuted
+                            : change > 0
+                            ? colors.danger
+                            : colors.mintDeep,
+                      ),
                     ),
                   ],
                 ),
@@ -136,7 +141,7 @@ class HomeSnapshotCard extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                     ),
-                    const SizedBox(width: AppSize.space_6),
+                    const SizedBox(width: AppSize.space_8),
                     Text(
                       l10n.categoryShare(
                         category.name,
@@ -144,7 +149,6 @@ class HomeSnapshotCard extends StatelessWidget {
                       ),
                       style: AppFontStyles.appFont(
                         fontSize: AppSize.fontSize_12,
-                        fontWeight: FontWeight.w500,
                         color: colors.textMuted,
                       ),
                     ),
@@ -169,30 +173,32 @@ class _AnalyticsLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final radius = BorderRadius.circular(AppSize.radius_full);
-    return Material(
-      color: colors.card,
+    final radius = BorderRadius.circular(AppSize.radius_8);
+    return InkWell(
       borderRadius: radius,
-      elevation: AppSize.border_1,
-      shadowColor: AppColors.shadowSoft,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: () => context.goNamed(AppRouter.analyticsName),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSize.height_32),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSize.padding_12,
-              vertical: AppSize.padding_6,
-            ),
-            child: Text(
-              label,
-              style: AppFontStyles.appFont(
-                fontSize: AppSize.fontSize_12,
-                fontWeight: FontWeight.w500,
-                color: colors.textMuted,
+      onTap: () => context.goNamed(AppRouter.analyticsName),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSize.height_32),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSize.padding_4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: AppFontStyles.appFont(
+                  fontSize: AppSize.fontSize_12,
+                  fontWeight: FontWeight.w500,
+                  color: colors.text,
+                ),
               ),
-            ),
+              const SizedBox(width: AppSize.space_4),
+              Icon(
+                LucideIcons.arrowUpRight,
+                size: AppSize.icon_14,
+                color: colors.text,
+              ),
+            ],
           ),
         ),
       ),
@@ -257,7 +263,7 @@ class _Sparkline extends StatelessWidget {
                   }
                   return SideTitleWidget(
                     meta: meta,
-                    space: AppSize.space_6,
+                    space: AppSize.space_8,
                     child: Text(
                       day.toString(),
                       style: AppFontStyles.appFont(
@@ -315,7 +321,7 @@ class _Sparkline extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   colors: [
                     AppColors.chartSavings.withValues(
-                      alpha: AppSize.opacity_40,
+                      alpha: AppSize.opacity_15,
                     ),
                     AppColors.chartSavings.withValues(alpha: AppSize.opacity_3),
                   ],
@@ -328,3 +334,5 @@ class _Sparkline extends StatelessWidget {
     );
   }
 }
+
+const _tabular = [FontFeature.tabularFigures()];

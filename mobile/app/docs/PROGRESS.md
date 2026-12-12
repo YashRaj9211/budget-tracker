@@ -263,3 +263,12 @@ Status: `dart format lib` and `flutter analyze` run: zero issues. Not checked on
 - Deliberate departure from the website for these two screens, requested by the user (polish pass).
 
 Status: `flutter gen-l10n`, `dart format`, `flutter analyze` run: zero issues. Not checked on a device.
+
+## Change log: 2026-12-12 (home polish)
+
+- Modified `lib/features/home/presentation/widgets/home_budget_card.dart`: removed the 2 px mint/ink border used as filter state (the hint now brightens instead); padding even 20; filter hint muted instead of mint; tabular figures on the allowance; 6 → 8 gap.
+- Modified `lib/features/home/presentation/widgets/home_snapshot_card.dart`: Analytics link is a flat text link with an arrow instead of a raised pill; change line is plain colored text instead of a chip; chart fill 40% → 15%; legend weight 500 → 400; 6 → 8 gaps; tabular figures; dropped unused chip import.
+- Modified `lib/features/home/presentation/pages/home_page.dart`: Show all is a quiet text button without the ✕; add button elevation 8 → 2.
+- Deliberate departure from the website, requested by the user (polish pass).
+
+Status: `dart format` and `flutter analyze` run: zero issues. Not checked on a device.
