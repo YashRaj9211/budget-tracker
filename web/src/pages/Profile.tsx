@@ -43,16 +43,15 @@ export default function Profile() {
 		navigate('/login');
 	};
 
-	const initials = user?.name
+	const initials = user?.name?.trim()
 		? user.name
-				.split(' ')
+				.trim()
+				.split(/\s+/)
 				.map((n) => n[0])
 				.join('')
 				.toUpperCase()
 				.slice(0, 2)
-		: user?.username
-			? user.username.slice(0, 2).toUpperCase()
-			: 'U';
+		: '';
 
 	const shortcuts = [
 		{
@@ -105,8 +104,8 @@ export default function Profile() {
 			{/* Profile hero card */}
 			<Card variant="ink">
 				<div className="flex items-center gap-4">
-					<div className="w-14 h-14 rounded-full bg-mint flex items-center justify-center font-medium text-xl text-ink shrink-0">
-						{initials}
+					<div className="w-14 h-14 rounded-full bg-mint flex items-center justify-center font-medium text-xl text-ink shrink-0 overflow-hidden">
+						{initials || <img src="/illustrations/profile_avatar_empty.png" alt="" className="h-full w-full object-cover" />}
 					</div>
 					<div className="flex-1 min-w-0">
 						<h2 className="text-[15px] font-medium text-white truncate">

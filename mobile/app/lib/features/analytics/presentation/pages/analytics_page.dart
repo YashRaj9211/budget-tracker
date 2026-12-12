@@ -688,7 +688,6 @@ class _Trends extends StatelessWidget {
           subtitle: l10n.chartWeekdaysHint,
           isEmpty: !hasExpenses,
           emptyText: l10n.chartNoExpenses,
-          emptyArt: AppAssets.analyticsNoSpending,
           child: ComboChart(
             height: AppSize.height_120,
             maxBarWidth: AppSize.width_30,

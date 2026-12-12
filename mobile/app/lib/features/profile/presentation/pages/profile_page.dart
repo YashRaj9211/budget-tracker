@@ -1,21 +1,26 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:flutter_app/common_components/common_segmented_tabs.dart';
 import 'package:flutter_app/common_components/common_snackbar.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
 import 'package:flutter_app/core/extensions/context_extensions.dart';
 import 'package:flutter_app/core/extensions/failure_message_extension.dart';
+import 'package:flutter_app/core/routing/app_router.dart';
+import 'package:flutter_app/core/routing/app_tab.dart';
 import 'package:flutter_app/features/auth/domain/entities/user_entity.dart';
 import 'package:flutter_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:flutter_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:flutter_app/features/auth/presentation/bloc/auth_state.dart';
-import 'package:flutter_app/features/profile/presentation/widgets/profile_appearance_card.dart';
-import 'package:flutter_app/features/profile/presentation/widgets/profile_contact_card.dart';
-import 'package:flutter_app/features/profile/presentation/widgets/profile_hero_card.dart';
-import 'package:flutter_app/features/profile/presentation/widgets/profile_logout_card.dart';
-import 'package:flutter_app/features/profile/presentation/widgets/profile_shortcuts.dart';
+import 'package:flutter_app/features/profile/presentation/widgets/profile_header.dart';
+import 'package:flutter_app/features/profile/presentation/widgets/profile_log_out_sheet.dart';
+import 'package:flutter_app/features/profile/presentation/widgets/profile_section.dart';
+import 'package:flutter_app/features/settings/domain/entities/theme_preference.dart';
 import 'package:flutter_app/features/settings/presentation/bloc/theme_bloc.dart';
+import 'package:flutter_app/features/settings/presentation/bloc/theme_event.dart';
 import 'package:flutter_app/features/settings/presentation/bloc/theme_state.dart';
 
 /// Profile tab: account details, shortcuts, appearance and log-out. Uses the
@@ -30,8 +35,16 @@ class ProfilePage extends StatelessWidget {
 class _ProfileView extends StatelessWidget {
   const _ProfileView();
 
+  Future<void> _logOut(BuildContext context) async {
+    final bloc = context.read<AuthBloc>();
+    if (await ProfileLogOutSheet.show(context)) {
+      bloc.add(const LogOut());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return BlocListener<ThemeBloc, ThemeState>(
       listenWhen: (previous, current) =>
           current.failure != null && previous.failure != current.failure,
@@ -52,25 +65,45 @@ class _ProfileView extends StatelessWidget {
             bottom: false,
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
-                AppSize.padding_12,
-                AppSize.padding_12,
-                AppSize.padding_12,
-                AppSize.padding_112,
+                AppSize.padding_16,
+                AppSize.padding_16,
+                AppSize.padding_16,
+                AppSize.padding_128,
               ),
               children: [
                 const _Title(),
-                const SizedBox(height: AppSize.space_16),
                 if (user != null) ...[
-                  ProfileHeroCard(user: user),
-                  const SizedBox(height: AppSize.space_12),
-                  ProfileContactCard(user: user),
-                  const SizedBox(height: AppSize.space_12),
+                  const SizedBox(height: AppSize.space_24),
+                  ProfileHeader(user: user),
+                  ProfileSection(
+                    label: l10n.profileAccountSection,
+                    child: ProfileRows(
+                      rows: [
+                        ProfileValueRow(
+                          label: l10n.emailRowLabel,
+                          value: user.email.isEmpty ? null : user.email,
+                        ),
+                        ProfileValueRow(
+                          label: l10n.phoneRowLabel,
+                          value: user.phone,
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
-                const ProfileShortcuts(),
-                const SizedBox(height: AppSize.space_12),
-                const ProfileAppearanceCard(),
-                const SizedBox(height: AppSize.space_12),
-                const ProfileLogoutCard(),
+                const _ManageSection(),
+                const _AppearanceSection(),
+                const SizedBox(height: AppSize.space_24),
+                ProfileRows(
+                  rows: [
+                    ProfileActionRow(
+                      icon: LucideIcons.logOut,
+                      label: l10n.logOut,
+                      isDanger: true,
+                      onTap: () => _logOut(context),
+                    ),
+                  ],
+                ),
               ],
             ),
           );
@@ -84,44 +117,78 @@ class _Title extends StatelessWidget {
   const _Title();
 
   @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      context.l10n.profileTitle,
+      style: AppFontStyles.appFont(
+        fontSize: AppSize.fontSize_20,
+        fontWeight: FontWeight.w500,
+        color: context.colors.text,
+      ),
+    ),
+  );
+}
+
+class _ManageSection extends StatelessWidget {
+  const _ManageSection();
+
+  @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final l10n = context.l10n;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          child: Row(
-            children: [
-              Icon(
-                LucideIcons.user,
-                size: AppSize.icon_20,
-                color: colors.textMuted,
-              ),
-              const SizedBox(width: AppSize.space_8),
-              Expanded(
-                child: Text(
-                  l10n.profileTitle,
-                  style: AppFontStyles.appFont(
-                    fontSize: AppSize.fontSize_20,
-                    fontWeight: FontWeight.w500,
-                    color: colors.text,
-                  ),
-                ),
-              ),
-            ],
+    return ProfileSection(
+      label: l10n.profileManageSection,
+      child: ProfileRows(
+        rows: [
+          ProfileActionRow(
+            icon: LucideIcons.slidersVertical,
+            label: l10n.budgetSettingsTitle,
+            onTap: () => context.pushNamed(AppRouter.budgetName),
           ),
-        ),
-        const SizedBox(height: AppSize.space_2),
-        Text(
-          l10n.profileSubtitle,
-          style: AppFontStyles.appFont(
-            fontSize: AppSize.fontSize_12,
-            color: colors.textMuted,
+          // The rest are tabs, so they switch instead of stacking a page.
+          ProfileActionRow(
+            icon: LucideIcons.receipt,
+            label: l10n.shortcutSplitLabel,
+            onTap: () => context.goNamed(AppRouter.splitName),
           ),
+          ProfileActionRow(
+            icon: AppTab.friends.icon,
+            label: l10n.shortcutFriendsLabel,
+            onTap: () => context.goNamed(AppRouter.friendsName),
+          ),
+          ProfileActionRow(
+            icon: AppTab.analytics.icon,
+            label: l10n.shortcutAnalyticsLabel,
+            onTap: () => context.goNamed(AppRouter.analyticsName),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// System / light / dark choice, saved on the device.
+class _AppearanceSection extends StatelessWidget {
+  const _AppearanceSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return ProfileSection(
+      label: l10n.appearanceTitle,
+      child: BlocSelector<ThemeBloc, ThemeState, ThemePreference>(
+        selector: (state) => state.preference,
+        builder: (context, selected) => CommonSegmentedTabs<ThemePreference>(
+          selected: selected,
+          tabs: [
+            (ThemePreference.system, l10n.themeSystem),
+            (ThemePreference.light, l10n.themeLight),
+            (ThemePreference.dark, l10n.themeDark),
+          ],
+          onChanged: (preference) =>
+              context.read<ThemeBloc>().add(ChangeThemePreference(preference)),
         ),
-      ],
+      ),
     );
   }
 }

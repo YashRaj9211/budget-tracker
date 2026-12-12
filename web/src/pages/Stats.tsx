@@ -218,6 +218,7 @@ function Stats() {
 						icon={<PieIcon size={16} strokeWidth={1.5} />}
 						empty={!hasExpenses}
 						emptyText="No expenses this month"
+						emptyArt="/illustrations/analytics_no_spending.png"
 					>
 						<CategoryDonut data={data.categories} centerLabel="Spent" />
 					</ChartCard>
@@ -256,6 +257,7 @@ function Stats() {
 						icon={<TrendingUp size={16} strokeWidth={1.5} />}
 						empty={data.trend.every((m) => m.income === 0 && m.expense === 0)}
 						emptyText="Not enough history yet"
+						emptyArt="/illustrations/analytics_no_history.png"
 					>
 						<MonthlyTrendChart data={data.trend} />
 						<div className="grid grid-cols-6 gap-1 mt-2 text-center">
@@ -281,6 +283,7 @@ function Stats() {
 						icon={<CalendarDays size={16} strokeWidth={1.5} />}
 						empty={!hasExpenses}
 						emptyText="No expenses this month"
+						emptyArt="/illustrations/analytics_no_spending.png"
 					>
 						<DailySpendChart data={data.daily} />
 					</ChartCard>
@@ -348,7 +351,7 @@ function Stats() {
 					</>
 				) : (
 					<Card variant="white" className="flex flex-col items-center justify-center gap-3 text-center py-8">
-						<CalendarRange size={28} className="text-text-muted" />
+						<img src="/illustrations/analytics_no_budget.png" alt="" className="h-36 max-w-full object-contain" />
 						<p className="text-[15px] font-medium text-text">No active budget</p>
 						<p className="text-[12px] text-text-muted">
 							Create a budget with a date range to see how your spending compares.

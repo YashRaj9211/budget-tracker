@@ -10,8 +10,10 @@ import 'package:flutter_app/common_components/common_button.dart';
 import 'package:flutter_app/common_components/common_card.dart';
 import 'package:flutter_app/common_components/common_chip.dart';
 import 'package:flutter_app/common_components/common_icon_button.dart';
+import 'package:flutter_app/common_components/common_illustration.dart';
 import 'package:flutter_app/common_components/common_status_sheet.dart';
 import 'package:flutter_app/common_components/common_text_field.dart';
+import 'package:flutter_app/core/constants/app_assets.dart';
 import 'package:flutter_app/core/constants/app_durations.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
@@ -602,21 +604,15 @@ class _SavedBudgets extends StatelessWidget {
       return CommonCard(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSize.padding_16,
-          vertical: AppSize.padding_40,
+          vertical: AppSize.padding_24,
         ),
         child: Column(
           children: [
-            Container(
-              width: AppSize.width_48,
-              height: AppSize.width_48,
-              decoration: BoxDecoration(
-                color: colors.surface,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                LucideIcons.calendarRange,
-                size: AppSize.icon_22,
-                color: colors.textMuted,
+            const SizedBox(
+              height: AppSize.height_140,
+              child: CommonIllustration(
+                asset: AppAssets.analyticsNoBudget,
+                fallbackSize: AppSize.height_56,
               ),
             ),
             const SizedBox(height: AppSize.space_12),

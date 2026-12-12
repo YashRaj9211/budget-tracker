@@ -309,3 +309,18 @@ Status: `dart format`, `flutter analyze`: zero issues. Web `tsc --noEmit` clean;
 - Deliberate departure from the website, requested by the user (unslop pass). Web analytics not changed.
 
 Status: `dart format`, `flutter analyze`: zero issues. Not checked on a device.
+
+## Change log: 2026-12-12 (profile redesign, analytics and avatar images)
+
+- Modified `lib/features/profile/presentation/pages/profile_page.dart`: one grouped settings list (header, Account, Manage, Appearance, Log out) at a 16 px page edge; title without icon or subtitle.
+- Created `lib/features/profile/presentation/widgets/profile_header.dart` (72 px avatar, name, handle), `profile_section.dart` (section label, row card, value and action rows), `profile_log_out_sheet.dart` (confirmation sheet; warns with the count of unsynced changes, which log-out deletes).
+- Deleted `profile_hero_card.dart`, `profile_contact_card.dart`, `profile_shortcuts.dart`, `profile_appearance_card.dart`, `profile_logout_card.dart`: replaced by the above.
+- Modified `lib/l10n/app_en.arb`: added `profileAccountSection`, `profileManageSection`, `logOutBody`, `logOutUnsynced`; shorter title and question; removed 11 unused strings.
+- Modified `lib/core/constants/app_size.dart` (`height_72`), `app_assets.dart` (`profileAvatarEmpty`, `profileLogOut`).
+- Created `assets/images/analytics_no_history.png`, `analytics_no_spending.png`, `analytics_no_budget.png`, `profile_avatar_empty.png`: user-generated, margins trimmed and scaled with ffmpeg.
+- Modified `analytics_page.dart` (weekdays empty state is text only, so a screen does not repeat the same picture as Daily), `history_tab.dart` (monthly empty art), `budget_settings_page.dart` (no-budgets card uses the illustration).
+- Web: same files in `web/public/illustrations/`; `ChartCard.tsx` takes `emptyArt`; used in `Stats.tsx`, `AccountAnalytics.tsx`, `Budget.tsx`; `Profile.tsx` shows the mascot avatar when the account has no name. Web profile layout not changed.
+- Deliberate departure from the website, requested by the user (unslop pass).
+
+Known: `profile_logout.png` not provided yet; the log-out sheet shows the logo.
+Status: `flutter gen-l10n`, `dart format`, `flutter analyze`: zero issues; web `tsc -b` clean. App not checked on a device.

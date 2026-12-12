@@ -113,10 +113,8 @@ function BudgetSettings() {
 					</div>
 				</Card>
 			) : (
-				<Card variant="white" className="py-10 px-4 text-center flex flex-col items-center justify-center gap-2">
-					<div className="w-12 h-12 rounded-full bg-surface flex items-center justify-center text-text-muted mb-1">
-						<CalendarRange size={22} strokeWidth={1.5} />
-					</div>
+				<Card variant="white" className="py-6 px-4 text-center flex flex-col items-center justify-center gap-2">
+					<img src="/illustrations/analytics_no_budget.png" alt="" className="h-36 max-w-full object-contain" />
 					<h3 className="text-[15px] font-medium text-text">No budgets saved yet</h3>
 					<p className="text-[12px] text-text-muted max-w-xs">
 						Create your first spending ceiling above to track daily allowances and receive threshold warnings.

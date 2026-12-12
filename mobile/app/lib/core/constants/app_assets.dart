@@ -27,4 +27,11 @@ abstract final class AppAssets {
       'assets/images/analytics_no_spending.png';
   static const String analyticsNoBudget =
       'assets/images/analytics_no_budget.png';
+
+  /// Avatar for accounts without a name.
+  static const String profileAvatarEmpty =
+      'assets/images/profile_avatar_empty.png';
+
+  /// Log-out sheet.
+  static const String profileLogOut = 'assets/images/profile_logout.png';
 }

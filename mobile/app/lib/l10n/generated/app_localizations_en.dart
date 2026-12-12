@@ -232,13 +232,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabProfile => 'Profile';
 
   @override
-  String get profileTitle => 'Profile & account';
+  String get profileTitle => 'Profile';
 
   @override
-  String get profileSubtitle => 'Manage your session and settings';
+  String get profileAccountSection => 'Account';
 
   @override
-  String get activeSession => 'Active session';
+  String get profileManageSection => 'Manage';
 
   @override
   String userHandle(String username) {
@@ -260,31 +260,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notProvided => 'Not provided';
 
   @override
-  String get managementShortcuts => 'Management shortcuts';
-
-  @override
   String get shortcutSplitLabel => 'Split expenses';
-
-  @override
-  String get shortcutSplitCaption => 'Groups & shared bills';
 
   @override
   String get shortcutFriendsLabel => 'Friends';
 
   @override
-  String get shortcutFriendsCaption => 'Manage connections';
-
-  @override
   String get shortcutAnalyticsLabel => 'Analytics';
 
   @override
-  String get shortcutAnalyticsCaption => 'Trends & breakdown';
-
-  @override
   String get appearanceTitle => 'Appearance';
-
-  @override
-  String get appearanceSubtitle => 'Choose light, dark or follow your device';
 
   @override
   String get themeSystem => 'System';
@@ -296,20 +281,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
-  String get sessionSecurityTitle => 'Session security';
-
-  @override
-  String get sessionSecurityBody =>
-      'Log out to disconnect active live synchronization and clear your local credentials on this device.';
-
-  @override
   String get logOut => 'Log out';
 
   @override
-  String get logOutQuestion => 'Are you sure you want to log out?';
+  String get logOutQuestion => 'Log out?';
 
   @override
-  String get logOutConfirm => 'Yes, log out';
+  String get logOutBody =>
+      'This clears your data from this device. Everything already synced stays in your account.';
+
+  @override
+  String logOutUnsynced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes haven\'t synced yet and will be lost.',
+      one: '1 change hasn\'t synced yet and will be lost.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get cancel => 'Cancel';
@@ -1116,9 +1106,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get budgetBurnHint =>
       'Stay under the dotted line to be on an even pace';
-
-  @override
-  String get shortcutBudgetCaption => 'Configure allowance';
 
   @override
   String get splitFormTitle => 'Split an expense';

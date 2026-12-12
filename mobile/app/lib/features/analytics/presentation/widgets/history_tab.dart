@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_app/common_components/common_card.dart';
+import 'package:flutter_app/core/constants/app_assets.dart';
 import 'package:flutter_app/core/constants/app_colors.dart';
 import 'package:flutter_app/core/constants/app_durations.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
@@ -219,6 +220,7 @@ class _AccountBody extends StatelessWidget {
           subtitle: l10n.historyMonthlyHint,
           isEmpty: isEmpty,
           emptyText: l10n.accountNoSpending,
+          emptyArt: AppAssets.analyticsNoSpending,
           child: ComboChart(
             height: AppSize.height_200,
             maxBarWidth: AppSize.width_28,

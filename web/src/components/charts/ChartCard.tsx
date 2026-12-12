@@ -9,6 +9,8 @@ interface ChartCardProps {
 	/** Show the "no data" message instead of the chart. */
 	empty?: boolean;
 	emptyText?: string;
+	/** Illustration shown above the empty message. */
+	emptyArt?: string;
 	children: ReactNode;
 	/** Spacing below the card. Defaults to mb-5. */
 	className?: string;
@@ -22,6 +24,7 @@ export default function ChartCard({
 	action,
 	empty,
 	emptyText,
+	emptyArt,
 	children,
 	className = 'mb-5',
 }: ChartCardProps) {
@@ -38,7 +41,8 @@ export default function ChartCard({
 				{action}
 			</div>
 			{empty ? (
-				<div className="py-10 text-center text-[12px] text-text-muted">
+				<div className={`text-center text-[12px] text-text-muted ${emptyArt ? 'py-4' : 'py-10'}`}>
+					{emptyArt && <img src={emptyArt} alt="" className="mx-auto mb-3 h-32 max-w-full object-contain" />}
 					{emptyText ?? 'Nothing to show yet'}
 				</div>
 			) : (

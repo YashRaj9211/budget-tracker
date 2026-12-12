@@ -106,6 +106,7 @@ abstract final class AppSize {
   /// Welcome "Create Account" button (`h-[50px]`).
   static const double height_50 = 50;
   static const double height_52 = 52;
+  static const double height_72 = 72;
   static const double height_56 = 56;
   static const double height_60 = 60;
   static const double height_64 = 64;

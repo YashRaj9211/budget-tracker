@@ -97,9 +97,9 @@
   "tabFriends": "Friends",
   "tabAnalytics": "Analytics",
   "tabProfile": "Profile",
-  "profileTitle": "Profile & account",
-  "profileSubtitle": "Manage your session and settings",
-  "activeSession": "Active session",
+  "profileTitle": "Profile",
+  "profileAccountSection": "Account",
+  "profileManageSection": "Manage",
   "userHandle": "@{username}",
   "@userHandle": {
     "placeholders": {
@@ -122,23 +122,24 @@
   "emailRowLabel": "Email",
   "phoneRowLabel": "Phone",
   "notProvided": "Not provided",
-  "managementShortcuts": "Management shortcuts",
   "shortcutSplitLabel": "Split expenses",
-  "shortcutSplitCaption": "Groups & shared bills",
   "shortcutFriendsLabel": "Friends",
-  "shortcutFriendsCaption": "Manage connections",
   "shortcutAnalyticsLabel": "Analytics",
-  "shortcutAnalyticsCaption": "Trends & breakdown",
   "appearanceTitle": "Appearance",
-  "appearanceSubtitle": "Choose light, dark or follow your device",
   "themeSystem": "System",
   "themeLight": "Light",
   "themeDark": "Dark",
-  "sessionSecurityTitle": "Session security",
-  "sessionSecurityBody": "Log out to disconnect active live synchronization and clear your local credentials on this device.",
   "logOut": "Log out",
-  "logOutQuestion": "Are you sure you want to log out?",
-  "logOutConfirm": "Yes, log out",
+  "logOutQuestion": "Log out?",
+  "logOutBody": "This clears your data from this device. Everything already synced stays in your account.",
+  "logOutUnsynced": "{count, plural, =1{1 change hasn't synced yet and will be lost.} other{{count} changes haven't synced yet and will be lost.}}",
+  "@logOutUnsynced": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cancel": "Cancel",
   "pageNotFoundTitle": "Page not found",
   "pageNotFoundBody": "This page doesn't exist or has moved.",
@@ -652,7 +653,6 @@
   "budgetDaysLeft": "Days left",
   "budgetBurn": "Budget burn-down",
   "budgetBurnHint": "Stay under the dotted line to be on an even pace",
-  "shortcutBudgetCaption": "Configure allowance",
   "splitFormTitle": "Split an expense",
   "groupExpenseTitle": "Add group expense",
   "splitWithLabel": "Split with",

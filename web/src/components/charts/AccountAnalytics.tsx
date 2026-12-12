@@ -65,7 +65,7 @@ export default function AccountAnalytics() {
 				</div>
 			</Card>
 
-			<ChartCard title="Monthly spending" subtitle="Paid for yourself + your share of split bills" icon={<TrendingUp size={16} />} empty={empty} emptyText="No spending in this period">
+			<ChartCard title="Monthly spending" subtitle="Paid for yourself + your share of split bills" icon={<TrendingUp size={16} />} empty={empty} emptyText="No spending in this period" emptyArt="/illustrations/analytics_no_spending.png">
 				<ServerTrendChart data={data.trend} />
 			</ChartCard>
 			<ChartCard title="By category" icon={<PieIcon size={16} />} empty={data.categories.length === 0} emptyText="No categorised spending yet">

@@ -508,20 +508,20 @@ abstract class AppLocalizations {
   /// No description provided for @profileTitle.
   ///
   /// In en, this message translates to:
-  /// **'Profile & account'**
+  /// **'Profile'**
   String get profileTitle;
 
-  /// No description provided for @profileSubtitle.
+  /// No description provided for @profileAccountSection.
   ///
   /// In en, this message translates to:
-  /// **'Manage your session and settings'**
-  String get profileSubtitle;
+  /// **'Account'**
+  String get profileAccountSection;
 
-  /// No description provided for @activeSession.
+  /// No description provided for @profileManageSection.
   ///
   /// In en, this message translates to:
-  /// **'Active session'**
-  String get activeSession;
+  /// **'Manage'**
+  String get profileManageSection;
 
   /// No description provided for @userHandle.
   ///
@@ -553,23 +553,11 @@ abstract class AppLocalizations {
   /// **'Not provided'**
   String get notProvided;
 
-  /// No description provided for @managementShortcuts.
-  ///
-  /// In en, this message translates to:
-  /// **'Management shortcuts'**
-  String get managementShortcuts;
-
   /// No description provided for @shortcutSplitLabel.
   ///
   /// In en, this message translates to:
   /// **'Split expenses'**
   String get shortcutSplitLabel;
-
-  /// No description provided for @shortcutSplitCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'Groups & shared bills'**
-  String get shortcutSplitCaption;
 
   /// No description provided for @shortcutFriendsLabel.
   ///
@@ -577,35 +565,17 @@ abstract class AppLocalizations {
   /// **'Friends'**
   String get shortcutFriendsLabel;
 
-  /// No description provided for @shortcutFriendsCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'Manage connections'**
-  String get shortcutFriendsCaption;
-
   /// No description provided for @shortcutAnalyticsLabel.
   ///
   /// In en, this message translates to:
   /// **'Analytics'**
   String get shortcutAnalyticsLabel;
 
-  /// No description provided for @shortcutAnalyticsCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'Trends & breakdown'**
-  String get shortcutAnalyticsCaption;
-
   /// No description provided for @appearanceTitle.
   ///
   /// In en, this message translates to:
   /// **'Appearance'**
   String get appearanceTitle;
-
-  /// No description provided for @appearanceSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose light, dark or follow your device'**
-  String get appearanceSubtitle;
 
   /// No description provided for @themeSystem.
   ///
@@ -625,18 +595,6 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get themeDark;
 
-  /// No description provided for @sessionSecurityTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Session security'**
-  String get sessionSecurityTitle;
-
-  /// No description provided for @sessionSecurityBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Log out to disconnect active live synchronization and clear your local credentials on this device.'**
-  String get sessionSecurityBody;
-
   /// No description provided for @logOut.
   ///
   /// In en, this message translates to:
@@ -646,14 +604,20 @@ abstract class AppLocalizations {
   /// No description provided for @logOutQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Are you sure you want to log out?'**
+  /// **'Log out?'**
   String get logOutQuestion;
 
-  /// No description provided for @logOutConfirm.
+  /// No description provided for @logOutBody.
   ///
   /// In en, this message translates to:
-  /// **'Yes, log out'**
-  String get logOutConfirm;
+  /// **'This clears your data from this device. Everything already synced stays in your account.'**
+  String get logOutBody;
+
+  /// No description provided for @logOutUnsynced.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change hasn\'t synced yet and will be lost.} other{{count} changes haven\'t synced yet and will be lost.}}'**
+  String logOutUnsynced(int count);
 
   /// No description provided for @cancel.
   ///
@@ -2034,12 +1998,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stay under the dotted line to be on an even pace'**
   String get budgetBurnHint;
-
-  /// No description provided for @shortcutBudgetCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'Configure allowance'**
-  String get shortcutBudgetCaption;
 
   /// No description provided for @splitFormTitle.
   ///
