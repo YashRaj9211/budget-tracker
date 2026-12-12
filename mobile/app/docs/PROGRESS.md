@@ -299,3 +299,13 @@ Status: `flutter gen-l10n`, `dart format`, `flutter analyze` run: zero issues.
 - Web: copied the same files to `web/public/illustrations/`; `Auth.tsx` welcome hero uses the photo with the same copy as the app, the code step uses the envelope; `Home.tsx`, `Split.tsx`, `GroupDetailView.tsx` empty states use the illustrations.
 
 Status: `dart format`, `flutter analyze`: zero issues. Web `tsc --noEmit` clean; eslint on `Auth.tsx` has one existing error (set-state-in-effect, line 94), none new. Web welcome checked in the browser at 375 px, light and dark. App not checked on a device.
+
+## Change log: 2026-12-12 (analytics polish)
+
+- Modified `lib/features/analytics/presentation/pages/analytics_page.dart`: Spent on the ink card (32 px, tabular) with on-ink change line; Saved/Income plain cards (lavender removed); insights as tone-dot rows instead of tinted boxes; chart-card icons removed; month-vs-month uses mint-deep for this month; compare/accounts rows 40 px tall; Daily 140 px and Weekdays 120 px under the 200 px six-month chart; only the busiest weekday is accented; budget status chips and pace box became plain colored text (700 → 500); no-budget card uses an illustration slot; tabular figures; 6/10/14 spacing snapped to 8/12.
+- Modified `lib/features/analytics/presentation/widgets/analytics_charts.dart`: `AnalyticsChartCard` drops `icon`, adds `emptyArt`; `ChangeBadge` 12 px regular with theme colors and `isOnInk`; legend text muted; tooltip without shadow, 12/8 padding; donut center "Spent" sentence case, list with dots and tabular figures; burn fill 35% → 15%.
+- Modified `lib/features/analytics/presentation/widgets/history_tab.dart`: chart icons removed, spacing snapped.
+- Modified `lib/core/constants/app_assets.dart`: three analytics empty-state paths (images not added yet; logo fallback shows). `app_size.dart`: added `height_120`.
+- Deliberate departure from the website, requested by the user (unslop pass). Web analytics not changed.
+
+Status: `dart format`, `flutter analyze`: zero issues. Not checked on a device.

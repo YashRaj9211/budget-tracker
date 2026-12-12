@@ -19,4 +19,12 @@ abstract final class AppAssets {
   static const String emptyGroups = 'assets/images/empty_groups.png';
   static const String emptyGroupExpenses =
       'assets/images/empty_group_expenses.png';
+
+  /// Analytics empty states.
+  static const String analyticsNoHistory =
+      'assets/images/analytics_no_history.png';
+  static const String analyticsNoSpending =
+      'assets/images/analytics_no_spending.png';
+  static const String analyticsNoBudget =
+      'assets/images/analytics_no_budget.png';
 }

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_app/common_components/common_card.dart';
+import 'package:flutter_app/common_components/common_illustration.dart';
 import 'package:flutter_app/core/constants/app_colors.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
@@ -83,24 +84,26 @@ TextStyle _axisStyle(BuildContext context) => AppFontStyles.appFont(
   color: context.colors.textMuted,
 );
 
-/// `ChartCard.tsx`: white card with an icon title, subtitle and an empty
-/// message in place of the chart.
+/// `ChartCard.tsx`: white card with a title, subtitle and an empty state
+/// (illustration and message) in place of the chart.
 class AnalyticsChartCard extends StatelessWidget {
   const AnalyticsChartCard({
     super.key,
     required this.title,
     required this.child,
     this.subtitle,
-    this.icon,
     this.isEmpty = false,
+    this.emptyArt,
     this.emptyText,
     this.semanticSummary,
   });
 
   final String title;
   final String? subtitle;
-  final IconData? icon;
   final bool isEmpty;
+
+  /// Illustration over the empty message, from [AppAssets].
+  final String? emptyArt;
   final String? emptyText;
   final String? semanticSummary;
   final Widget child;
@@ -117,23 +120,13 @@ class AnalyticsChartCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: AppSize.icon_16, color: colors.textMuted),
-                    const SizedBox(width: AppSize.space_8),
-                  ],
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: AppFontStyles.appFont(
-                        fontSize: AppSize.fontSize_15,
-                        fontWeight: FontWeight.w500,
-                        color: colors.text,
-                      ),
-                    ),
-                  ),
-                ],
+              Text(
+                title,
+                style: AppFontStyles.appFont(
+                  fontSize: AppSize.fontSize_15,
+                  fontWeight: FontWeight.w500,
+                  color: colors.text,
+                ),
               ),
               if (subtitle case final subtitle?)
                 Padding(
@@ -149,16 +142,32 @@ class AnalyticsChartCard extends StatelessWidget {
               const SizedBox(height: AppSize.space_12),
               if (isEmpty)
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: AppSize.padding_40,
+                  padding: EdgeInsets.symmetric(
+                    vertical: emptyArt == null
+                        ? AppSize.padding_40
+                        : AppSize.padding_16,
                   ),
-                  child: Text(
-                    emptyText ?? context.l10n.chartNothingYet,
-                    textAlign: TextAlign.center,
-                    style: AppFontStyles.appFont(
-                      fontSize: AppSize.fontSize_12,
-                      color: colors.textMuted,
-                    ),
+                  child: Column(
+                    children: [
+                      if (emptyArt case final art?) ...[
+                        SizedBox(
+                          height: AppSize.height_120,
+                          child: CommonIllustration(
+                            asset: art,
+                            fallbackSize: AppSize.height_48,
+                          ),
+                        ),
+                        const SizedBox(height: AppSize.space_12),
+                      ],
+                      Text(
+                        emptyText ?? context.l10n.chartNothingYet,
+                        textAlign: TextAlign.center,
+                        style: AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_13,
+                          color: colors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 )
               else
@@ -179,6 +188,7 @@ class ChangeBadge extends StatelessWidget {
     required this.change,
     required this.previousLabel,
     this.higherIsBetter = false,
+    this.isOnInk = false,
   });
 
   /// Null when there is nothing to compare with.
@@ -188,16 +198,20 @@ class ChangeBadge extends StatelessWidget {
   final String? previousLabel;
   final bool higherIsBetter;
 
+  /// Light tones for the ink card.
+  final bool isOnInk;
+
   static const double _flatBand = 1;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = context.colors;
     final change = this.change;
+    final neutral = isOnInk ? colors.textOnInkMuted : colors.textMuted;
     final base = AppFontStyles.appFont(
-      fontSize: AppSize.fontSize_10,
-      fontWeight: FontWeight.w700,
-      color: AppColors.gray500,
+      fontSize: AppSize.fontSize_12,
+      color: neutral,
     );
     final versus = previousLabel == null
         ? l10n.versusLastMonth
@@ -213,10 +227,10 @@ class ChangeBadge extends StatelessWidget {
     final isFlat = change.abs() < _flatBand;
     final isUp = change > 0;
     final color = isFlat
-        ? AppColors.gray600
+        ? neutral
         : isUp == higherIsBetter
-        ? AppColors.emerald700
-        : AppColors.rose700;
+        ? (isOnInk ? colors.mint : colors.mintDeep)
+        : (isOnInk ? AppColors.dangerDark : colors.danger);
     final icon = isFlat
         ? LucideIcons.minus
         : isUp
@@ -230,8 +244,8 @@ class ChangeBadge extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: AppSize.icon_12, color: color),
-        const SizedBox(width: AppSize.space_2),
+        Icon(icon, size: AppSize.icon_14, color: color),
+        const SizedBox(width: AppSize.space_4),
         Flexible(
           child: Text(text, style: base.copyWith(color: color)),
         ),
@@ -269,12 +283,12 @@ class ChartLegend extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: AppSize.space_4),
+              const SizedBox(width: AppSize.space_8),
               Text(
                 item.name,
                 style: AppFontStyles.appFont(
                   fontSize: AppSize.fontSize_11,
-                  color: item.color,
+                  color: context.colors.textMuted,
                 ),
               ),
             ],
@@ -296,22 +310,15 @@ class ChartTooltipCard extends StatelessWidget {
     final colors = context.colors;
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSize.padding_14,
-        vertical: AppSize.padding_10,
+        horizontal: AppSize.padding_12,
+        vertical: AppSize.padding_8,
       ),
       decoration: BoxDecoration(
         color: colors.card,
-        borderRadius: BorderRadius.circular(AppSize.radius_14),
+        borderRadius: BorderRadius.circular(AppSize.radius_12),
         border: Border.all(
-          color: colors.fg.withValues(alpha: AppSize.opacity_3),
+          color: colors.fg.withValues(alpha: AppSize.opacity_10),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: colors.fg.withValues(alpha: AppSize.opacity_10),
-            blurRadius: AppSize.blur_12,
-            offset: const Offset(0, AppSize.shadowOffset_4),
-          ),
-        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -457,20 +464,22 @@ class _CategoryDonutState extends State<CategoryDonut> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      widget.centerLabel.toUpperCase(),
+                      widget.centerLabel,
                       style: AppFontStyles.appFont(
-                        fontSize: AppSize.fontSize_10,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.gray500,
+                        fontSize: AppSize.fontSize_12,
+                        color: colors.textMuted,
                       ),
                     ),
                     Text(
                       MoneyFormat.short(total),
-                      style: AppFontStyles.appFont(
-                        fontSize: AppSize.fontSize_18,
-                        fontWeight: FontWeight.w700,
-                        color: colors.text,
-                      ),
+                      style:
+                          AppFontStyles.appFont(
+                            fontSize: AppSize.fontSize_22,
+                            fontWeight: FontWeight.w500,
+                            color: colors.text,
+                          ).copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                     ),
                   ],
                 ),
@@ -498,17 +507,15 @@ class _CategoryDonutState extends State<CategoryDonut> {
         const SizedBox(height: AppSize.space_8),
         for (final (index, slice) in slices.indexed)
           Padding(
-            padding: const EdgeInsets.only(bottom: AppSize.padding_6),
+            padding: const EdgeInsets.only(bottom: AppSize.padding_8),
             child: Row(
               children: [
                 Container(
-                  width: AppSize.width_12,
-                  height: AppSize.width_12,
+                  width: AppSize.width_8,
+                  height: AppSize.width_8,
                   decoration: BoxDecoration(
                     color: colorOf(slice, index),
-                    border: Border.all(
-                      color: colors.fg.withValues(alpha: AppSize.opacity_30),
-                    ),
+                    shape: BoxShape.circle,
                   ),
                 ),
                 const SizedBox(width: AppSize.space_8),
@@ -518,29 +525,34 @@ class _CategoryDonutState extends State<CategoryDonut> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppFontStyles.appFont(
-                      fontSize: AppSize.fontSize_12,
-                      fontWeight: FontWeight.w700,
+                      fontSize: AppSize.fontSize_13,
                       color: colors.text,
                     ),
                   ),
                 ),
                 Text(
                   MoneyFormat.rounded(slice.amountMinor),
-                  style: AppFontStyles.appFont(
-                    fontSize: AppSize.fontSize_12,
-                    color: AppColors.gray700,
-                  ),
+                  style:
+                      AppFontStyles.appFont(
+                        fontSize: AppSize.fontSize_13,
+                        fontWeight: FontWeight.w500,
+                        color: colors.text,
+                      ).copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                 ),
                 SizedBox(
                   width: AppSize.width_40,
                   child: Text(
                     '${total > 0 ? (slice.amountMinor * 100 / total).round() : 0}%',
                     textAlign: TextAlign.right,
-                    style: AppFontStyles.appFont(
-                      fontSize: AppSize.fontSize_12,
-                      fontWeight: FontWeight.w700,
-                      color: colors.text,
-                    ),
+                    style:
+                        AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_13,
+                          color: colors.textMuted,
+                        ).copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                   ),
                 ),
               ],
@@ -629,7 +641,7 @@ class _HorizontalBarChartState extends State<HorizontalBarChart> {
                                       alignment: Alignment.centerRight,
                                       child: Padding(
                                         padding: const EdgeInsets.only(
-                                          right: AppSize.padding_6,
+                                          right: AppSize.padding_8,
                                         ),
                                         child: Text(
                                           row.name,
@@ -922,7 +934,7 @@ class ComboChart extends StatelessWidget {
                 (value - index).abs() < AppSize.opacity_10;
             return visible
                 ? Padding(
-                    padding: const EdgeInsets.only(top: AppSize.padding_6),
+                    padding: const EdgeInsets.only(top: AppSize.padding_8),
                     child: Text(labels[index], style: axis),
                   )
                 : const SizedBox.shrink();
@@ -1199,7 +1211,7 @@ class BudgetBurnChart extends StatelessWidget {
                       return visible
                           ? Padding(
                               padding: const EdgeInsets.only(
-                                top: AppSize.padding_6,
+                                top: AppSize.padding_8,
                               ),
                               child: Text(days[index].label, style: axis),
                             )
@@ -1258,7 +1270,7 @@ class BudgetBurnChart extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        actual.color.withValues(alpha: AppSize.opacity_35),
+                        actual.color.withValues(alpha: AppSize.opacity_15),
                         actual.color.withValues(alpha: AppSize.opacity_3),
                       ],
                     ),

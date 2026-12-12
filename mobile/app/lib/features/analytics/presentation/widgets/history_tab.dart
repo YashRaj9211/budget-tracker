@@ -1,5 +1,4 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_app/common_components/common_card.dart';
@@ -200,7 +199,7 @@ class _AccountBody extends StatelessWidget {
                   const SizedBox(width: AppSize.space_8),
                   Flexible(
                     child: Padding(
-                      padding: const EdgeInsets.only(bottom: AppSize.padding_6),
+                      padding: const EdgeInsets.only(bottom: AppSize.padding_8),
                       child: ChangeBadge(
                         change: history.lastMonthMinor > 0
                             ? history.changePercent
@@ -218,7 +217,6 @@ class _AccountBody extends StatelessWidget {
         AnalyticsChartCard(
           title: l10n.historyMonthly,
           subtitle: l10n.historyMonthlyHint,
-          icon: LucideIcons.trendingUp,
           isEmpty: isEmpty,
           emptyText: l10n.accountNoSpending,
           child: ComboChart(
@@ -252,7 +250,6 @@ class _AccountBody extends StatelessWidget {
         ),
         AnalyticsChartCard(
           title: l10n.historyByCategory,
-          icon: LucideIcons.chartPie,
           isEmpty: history.categories.isEmpty,
           emptyText: l10n.accountNoCategories,
           child: CategoryDonut(
@@ -273,7 +270,6 @@ class _AccountBody extends StatelessWidget {
         AnalyticsChartCard(
           title: l10n.historyGroups,
           subtitle: l10n.historyGroupsHint,
-          icon: LucideIcons.users,
           isEmpty: history.groups.isEmpty,
           emptyText: l10n.accountNoGroups,
           child: HorizontalBarChart(

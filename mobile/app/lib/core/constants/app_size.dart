@@ -119,6 +119,7 @@ abstract final class AppSize {
   static const double height_12 = 12;
   static const double height_16 = 16;
   static const double height_28 = 28;
+  static const double height_120 = 120;
   static const double height_140 = 140;
   static const double height_160 = 160;
   static const double height_180 = 180;

@@ -4,7 +4,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_app/common_components/common_card.dart';
-import 'package:flutter_app/common_components/common_chip.dart';
 import 'package:flutter_app/common_components/common_month_switcher.dart';
 import 'package:flutter_app/common_components/common_offline_banner.dart';
 import 'package:flutter_app/common_components/common_progress_bar.dart';
@@ -13,6 +12,8 @@ import 'package:flutter_app/common_components/common_skeleton.dart';
 import 'package:flutter_app/core/constants/app_colors.dart';
 import 'package:flutter_app/core/constants/app_font_styles.dart';
 import 'package:flutter_app/core/constants/app_size.dart';
+import 'package:flutter_app/core/constants/app_assets.dart';
+import 'package:flutter_app/common_components/common_illustration.dart';
 import 'package:flutter_app/core/domain/budget_math.dart';
 import 'package:flutter_app/core/domain/calendar_date.dart';
 import 'package:flutter_app/core/domain/month_analytics.dart';
@@ -196,6 +197,7 @@ class _Overview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = context.colors;
     final currentLabel = AppDateFormat.monthShort(month);
     final previousLabel = AppDateFormat.monthShort(month.addMonths(-1));
     final hasExpenses = overview.spentMinor > 0;
@@ -206,15 +208,14 @@ class _Overview extends StatelessWidget {
         const SizedBox(height: AppSize.space_20),
         AnalyticsChartCard(
           title: l10n.whatStandsOut,
-          icon: LucideIcons.lightbulb,
           child: _Insights(overview: overview),
         ),
         AnalyticsChartCard(
           title: l10n.chartCategories,
           subtitle: l10n.chartCategoriesHint,
-          icon: LucideIcons.chartPie,
           isEmpty: !hasExpenses,
           emptyText: l10n.chartNoExpenses,
+          emptyArt: AppAssets.analyticsNoSpending,
           semanticSummary: overview.categories
               .map((c) => '${c.name} ${c.sharePercent.toStringAsFixed(0)}%')
               .join(', '),
@@ -233,15 +234,14 @@ class _Overview extends StatelessWidget {
         AnalyticsChartCard(
           title: l10n.chartMonthVsMonth(currentLabel, previousLabel),
           subtitle: l10n.chartVersusLastHint,
-          icon: LucideIcons.scale,
           isEmpty: overview.comparison.isEmpty,
           emptyText: l10n.chartCompareEmpty,
           child: HorizontalBarChart(
             labelWidth: AppSize.width_92,
-            minHeight: AppSize.height_180,
-            rowHeight: AppSize.height_52,
+            minHeight: AppSize.height_120,
+            rowHeight: AppSize.height_40,
             first: (name: previousLabel, color: ChartPalette.previous(context)),
-            second: (name: currentLabel, color: AppColors.chartSky),
+            second: (name: currentLabel, color: colors.mintDeep),
             rows: [
               for (final row in overview.comparison.take(_compareRows))
                 (
@@ -255,13 +255,12 @@ class _Overview extends StatelessWidget {
         AnalyticsChartCard(
           title: l10n.chartAccounts,
           subtitle: l10n.chartAccountsHint,
-          icon: LucideIcons.wallet,
           isEmpty: overview.accounts.isEmpty,
           emptyText: l10n.chartNoTransactions,
           child: HorizontalBarChart(
             labelWidth: AppSize.width_64,
-            minHeight: AppSize.height_160,
-            rowHeight: AppSize.height_56,
+            minHeight: AppSize.height_120,
+            rowHeight: AppSize.height_40,
             first: (name: l10n.legendIn, color: AppColors.chartIncome),
             second: (name: l10n.legendOut, color: AppColors.chartExpense),
             rows: [
@@ -281,7 +280,8 @@ class _Overview extends StatelessWidget {
   static const int _compareRows = 6;
 }
 
-/// Mint "Spent" card, then Income and Saved side by side.
+/// Ink "Spent" card with the one big figure, then Income and Saved as
+/// plain cards side by side.
 class _SummaryCards extends StatelessWidget {
   const _SummaryCards({required this.overview, required this.previousLabel});
 
@@ -301,11 +301,14 @@ class _SummaryCards extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         CommonCard(
-          variant: CommonCardVariant.mint,
+          variant: CommonCardVariant.ink,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.statSpent, style: label),
+              Text(
+                l10n.statSpent,
+                style: label.copyWith(color: colors.textOnInkMuted),
+              ),
               const SizedBox(height: AppSize.space_4),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -316,21 +319,27 @@ class _SummaryCards extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         MoneyFormat.rounded(overview.spentMinor),
-                        style: AppFontStyles.appFont(
-                          fontSize: AppSize.fontSize_28,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textOnAccent,
-                        ),
+                        style:
+                            AppFontStyles.appFont(
+                              fontSize: AppSize.fontSize_32,
+                              fontWeight: FontWeight.w500,
+                              color: colors.textOnInk,
+                            ).copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                       ),
                     ),
                   ),
                   const SizedBox(width: AppSize.space_8),
                   Flexible(
                     child: Padding(
-                      padding: const EdgeInsets.only(bottom: AppSize.padding_6),
+                      padding: const EdgeInsets.only(bottom: AppSize.padding_8),
                       child: ChangeBadge(
                         change: overview.spentChange,
                         previousLabel: previousLabel,
+                        isOnInk: true,
                       ),
                     ),
                   ),
@@ -369,30 +378,24 @@ class _SummaryCards extends StatelessWidget {
               Expanded(
                 child: CommonCard(
                   isNested: true,
-                  variant: CommonCardVariant.lavender,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        l10n.statSaved,
-                        style: label.copyWith(
-                          color: AppColors.textOnAccentMuted,
-                        ),
-                      ),
+                      Text(l10n.statSaved, style: label),
                       const SizedBox(height: AppSize.space_4),
                       _BigAmount(
                         text:
                             '${overview.savedMinor < 0 ? '-' : ''}'
                             '${MoneyFormat.rounded(overview.savedMinor.abs())}',
-                        color: AppColors.textOnAccent,
+                        color: overview.savedMinor < 0
+                            ? colors.danger
+                            : colors.text,
                       ),
                       Text(
                         rate == null
                             ? l10n.noIncomeYet
                             : l10n.percentOfIncome(rate.toStringAsFixed(0)),
-                        style: label.copyWith(
-                          color: AppColors.textOnAccentMuted,
-                        ),
+                        style: label,
                       ),
                     ],
                   ),
@@ -423,7 +426,7 @@ class _BigAmount extends StatelessWidget {
         fontSize: AppSize.fontSize_22,
         fontWeight: FontWeight.w500,
         color: color,
-      ),
+      ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
     ),
   );
 }
@@ -520,29 +523,38 @@ class _Insights extends StatelessWidget {
         for (final (index, insight) in overview.insights.indexed)
           Padding(
             padding: EdgeInsets.only(top: index == 0 ? 0 : AppSize.padding_8),
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSize.padding_12,
-                vertical: AppSize.padding_8,
-              ),
-              decoration: BoxDecoration(
-                color: switch (_tone(insight)) {
-                  _Tone.good => colors.mint.withValues(
-                    alpha: AppSize.opacity_20,
+            // A tone dot instead of a tinted box, so the list reads as
+            // notes, not alerts.
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSize.padding_8),
+                  child: Container(
+                    width: AppSize.width_8,
+                    height: AppSize.width_8,
+                    decoration: BoxDecoration(
+                      color: switch (_tone(insight)) {
+                        _Tone.good => colors.mintDeep,
+                        _Tone.warn => AppColors.amber800,
+                        _Tone.info => colors.textMuted,
+                      },
+                      shape: BoxShape.circle,
+                    ),
                   ),
-                  _Tone.warn => colors.warningSoft,
-                  _Tone.info => colors.surface,
-                },
-                borderRadius: BorderRadius.circular(AppSize.radius_16),
-              ),
-              child: Text(
-                _text(l10n, insight),
-                style: AppFontStyles.appFont(
-                  fontSize: AppSize.fontSize_13,
-                  fontWeight: FontWeight.w500,
-                  color: colors.text,
                 ),
-              ),
+                const SizedBox(width: AppSize.space_12),
+                Expanded(
+                  child: Text(
+                    _text(l10n, insight),
+                    style: AppFontStyles.appFont(
+                      fontSize: AppSize.fontSize_13,
+                      color: colors.text,
+                      height: AppSize.lineHeight_relaxed,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
       ],
@@ -575,9 +587,9 @@ class _Trends extends StatelessWidget {
         AnalyticsChartCard(
           title: l10n.chartSixMonths,
           subtitle: l10n.chartSixMonthsHint,
-          icon: LucideIcons.trendingUp,
           isEmpty: !hasTrend,
           emptyText: l10n.chartNotEnoughHistory,
+          emptyArt: AppAssets.analyticsNoHistory,
           child: Column(
             children: [
               ComboChart(
@@ -642,11 +654,11 @@ class _Trends extends StatelessWidget {
         AnalyticsChartCard(
           title: l10n.chartDaily,
           subtitle: l10n.chartDailyHint,
-          icon: LucideIcons.calendarDays,
           isEmpty: !hasExpenses,
           emptyText: l10n.chartNoExpenses,
+          emptyArt: AppAssets.analyticsNoSpending,
           child: ComboChart(
-            height: AppSize.height_190,
+            height: AppSize.height_140,
             maxBarWidth: AppSize.width_14,
             barRadius: AppSize.chartDayBarRadius,
             labelEvery: _dayLabelEvery,
@@ -674,11 +686,11 @@ class _Trends extends StatelessWidget {
         AnalyticsChartCard(
           title: l10n.chartWeekdays,
           subtitle: l10n.chartWeekdaysHint,
-          icon: LucideIcons.chartColumn,
           isEmpty: !hasExpenses,
           emptyText: l10n.chartNoExpenses,
+          emptyArt: AppAssets.analyticsNoSpending,
           child: ComboChart(
-            height: AppSize.height_190,
+            height: AppSize.height_120,
             maxBarWidth: AppSize.width_30,
             showLegend: false,
             labels: [
@@ -687,14 +699,15 @@ class _Trends extends StatelessWidget {
             bars: [
               (
                 name: l10n.legendAveragePerDay,
-                color: AppColors.chartSky,
+                color: ChartPalette.previous(context),
                 valuesMinor: [for (final p in weekdays) p.averageMinor],
                 stack: false,
+                // Only the busiest day carries the accent.
                 colors: [
                   for (final p in weekdays)
                     p.averageMinor == weekdayMax && weekdayMax > 0
-                        ? AppColors.chartExpense
-                        : AppColors.chartSky,
+                        ? colors.mintDeep
+                        : ChartPalette.previous(context),
                 ],
               ),
             ],
@@ -720,17 +733,17 @@ class _RateCell extends StatelessWidget {
         Text(
           label,
           style: AppFontStyles.appFont(
-            fontSize: AppSize.fontSize_10,
+            fontSize: AppSize.fontSize_11,
             color: colors.textMuted,
           ),
         ),
         Text(
           rate == null ? '–' : '${rate.toStringAsFixed(0)}%',
           style: AppFontStyles.appFont(
-            fontSize: AppSize.fontSize_10,
+            fontSize: AppSize.fontSize_11,
             fontWeight: FontWeight.w500,
-            color: rate == null || rate >= 0 ? colors.mintDeep : colors.danger,
-          ),
+            color: rate == null || rate >= 0 ? colors.text : colors.danger,
+          ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
         ),
       ],
     );
@@ -758,7 +771,6 @@ class _BudgetTab extends StatelessWidget {
         AnalyticsChartCard(
           title: l10n.budgetBurn,
           subtitle: l10n.budgetBurnHint,
-          icon: LucideIcons.calendarRange,
           child: BudgetBurnChart(
             limitMinor: budget.budget.amountMinor,
             days: [
@@ -799,7 +811,7 @@ class _BudgetCard extends StatelessWidget {
       (
         remaining >= 0 ? l10n.budgetLeft : l10n.budgetOverBy,
         MoneyFormat.rounded(remaining.abs()),
-        remaining >= 0 ? colors.mint : colors.danger,
+        remaining >= 0 ? colors.mint : AppColors.dangerDark,
       ),
       (
         l10n.budgetSafePerDay,
@@ -825,17 +837,22 @@ class _BudgetCard extends StatelessWidget {
                   ),
                 ),
               ),
-              switch (budget.status) {
-                BudgetStatus.safe => CommonChip(
-                  label: l10n.budgetOnTrack,
-                  variant: CommonChipVariant.positive,
+              Text(
+                switch (budget.status) {
+                  BudgetStatus.safe => l10n.budgetOnTrack,
+                  BudgetStatus.over => l10n.budgetOverBudget,
+                  BudgetStatus.watch => l10n.budgetWatchOut,
+                },
+                style: AppFontStyles.appFont(
+                  fontSize: AppSize.fontSize_12,
+                  fontWeight: FontWeight.w500,
+                  color: switch (budget.status) {
+                    BudgetStatus.safe => colors.mint,
+                    BudgetStatus.over => AppColors.dangerDark,
+                    BudgetStatus.watch => colors.textOnInkMuted,
+                  },
                 ),
-                BudgetStatus.over => CommonChip(
-                  label: l10n.budgetOverBudget,
-                  variant: CommonChipVariant.negative,
-                ),
-                BudgetStatus.watch => CommonChip(label: l10n.budgetWatchOut),
-              },
+              ),
             ],
           ),
           const SizedBox(height: AppSize.space_16),
@@ -848,16 +865,19 @@ class _BudgetCard extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     MoneyFormat.rounded(budget.spentMinor),
-                    style: AppFontStyles.appFont(
-                      fontSize: AppSize.fontSize_32,
-                      fontWeight: FontWeight.w500,
-                      color: colors.textOnInk,
-                    ),
+                    style:
+                        AppFontStyles.appFont(
+                          fontSize: AppSize.fontSize_32,
+                          fontWeight: FontWeight.w500,
+                          color: colors.textOnInk,
+                        ).copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                   ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.only(bottom: AppSize.padding_6),
+                padding: const EdgeInsets.only(bottom: AppSize.padding_8),
                 child: Text(
                   l10n.budgetOfLimit(MoneyFormat.rounded(limit)),
                   style: muted,
@@ -905,11 +925,16 @@ class _BudgetCard extends StatelessWidget {
                           child: Text(
                             value,
                             maxLines: 1,
-                            style: AppFontStyles.appFont(
-                              fontSize: AppSize.fontSize_15,
-                              fontWeight: FontWeight.w500,
-                              color: color,
-                            ),
+                            style:
+                                AppFontStyles.appFont(
+                                  fontSize: AppSize.fontSize_15,
+                                  fontWeight: FontWeight.w500,
+                                  color: color,
+                                ).copyWith(
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                           ),
                         ),
                       ],
@@ -921,37 +946,25 @@ class _BudgetCard extends StatelessWidget {
           ),
           if (budget.daysElapsed > 0 && budget.daysLeft > 0) ...[
             const SizedBox(height: AppSize.space_16),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSize.padding_12,
-                vertical: AppSize.padding_8,
-              ),
-              decoration: BoxDecoration(
-                color: isOverPace ? colors.warningSoft : colors.mint,
-                borderRadius: BorderRadius.circular(AppSize.radius_16),
-              ),
-              child: Text.rich(
-                TextSpan(
-                  style: AppFontStyles.appFont(
-                    fontSize: AppSize.fontSize_13,
-                    fontWeight: FontWeight.w500,
-                    color: isOverPace ? colors.text : AppColors.textOnAccent,
-                  ),
-                  children: [
-                    TextSpan(text: l10n.budgetPaceBefore),
-                    TextSpan(
-                      text: MoneyFormat.rounded(budget.projectedMinor),
-                      style: AppFontStyles.appFont(
-                        fontSize: AppSize.fontSize_13,
-                        fontWeight: FontWeight.w700,
-                        color: isOverPace
-                            ? colors.text
-                            : AppColors.textOnAccent,
-                      ),
-                    ),
-                    TextSpan(text: l10n.budgetPaceAfter(endDate)),
-                  ],
+            Text.rich(
+              TextSpan(
+                style: AppFontStyles.appFont(
+                  fontSize: AppSize.fontSize_13,
+                  color: colors.textOnInkMuted,
+                  height: AppSize.lineHeight_relaxed,
                 ),
+                children: [
+                  TextSpan(text: l10n.budgetPaceBefore),
+                  TextSpan(
+                    text: MoneyFormat.rounded(budget.projectedMinor),
+                    style: AppFontStyles.appFont(
+                      fontSize: AppSize.fontSize_13,
+                      fontWeight: FontWeight.w500,
+                      color: isOverPace ? AppColors.dangerDark : colors.mint,
+                    ),
+                  ),
+                  TextSpan(text: l10n.budgetPaceAfter(endDate)),
+                ],
               ),
             ),
           ],
@@ -975,10 +988,12 @@ class _NoBudget extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(
-            LucideIcons.calendarRange,
-            size: AppSize.icon_28,
-            color: colors.textMuted,
+          const SizedBox(
+            height: AppSize.height_140,
+            child: CommonIllustration(
+              asset: AppAssets.analyticsNoBudget,
+              fallbackSize: AppSize.height_56,
+            ),
           ),
           const SizedBox(height: AppSize.space_12),
           Text(
@@ -989,7 +1004,7 @@ class _NoBudget extends StatelessWidget {
               color: colors.text,
             ),
           ),
-          const SizedBox(height: AppSize.space_12),
+          const SizedBox(height: AppSize.space_4),
           Text(
             l10n.budgetNoneHint,
             textAlign: TextAlign.center,
@@ -998,7 +1013,7 @@ class _NoBudget extends StatelessWidget {
               color: colors.textMuted,
             ),
           ),
-          const SizedBox(height: AppSize.space_12),
+          const SizedBox(height: AppSize.space_16),
           Material(
             color: colors.ink,
             shape: const StadiumBorder(),
@@ -1008,7 +1023,7 @@ class _NoBudget extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSize.padding_20,
-                  vertical: AppSize.padding_10,
+                  vertical: AppSize.padding_12,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1018,7 +1033,7 @@ class _NoBudget extends StatelessWidget {
                       size: AppSize.icon_14,
                       color: colors.textOnInk,
                     ),
-                    const SizedBox(width: AppSize.space_6),
+                    const SizedBox(width: AppSize.space_8),
                     Text(
                       l10n.createBudget,
                       style: AppFontStyles.appFont(
