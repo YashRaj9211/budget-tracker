@@ -450,6 +450,7 @@
     }
   },
   "addMember": "Add member",
+  "groupOptions": "Group options",
   "leaveGroup": "Leave group",
   "deleteGroup": "Delete group",
   "settleUp": "Settle Up",

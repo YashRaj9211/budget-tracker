@@ -254,3 +254,12 @@ Status: `dart format lib` and `flutter analyze` run: zero issues. Not run on a d
 - Modified `lib/features/split/presentation/pages/split_expense_detail_page.dart`: Edit and Delete now sit side by side in one row with pencil and trash icons, 44 px high, Delete as `dangerSoft`, same as the transaction details page. Settlements still show Delete only (full width).
 
 Status: `dart format lib` and `flutter analyze` run: zero issues. Not checked on a device.
+
+## Change log: 2026-12-12 (group screens polish)
+
+- Modified `lib/features/split/presentation/pages/group_detail_page.dart`: removed the repeated summary tiles; Add member and Delete/Leave moved into one overflow menu (confirm step kept); Settle up and Pay buttons use the outline variant; section title icons dropped; member balances are ledger rows with tabular figures instead of colored pills; "all settled" is plain text; off-grid 14/6 values snapped to 12/8; debt amount weight 600 → 500.
+- Modified `lib/features/split/presentation/pages/split_page.dart`: group avatar on the neutral surface instead of lavender; settled shown as muted text instead of a mint pill; balance label muted, only the figure colored; tabular figures; 14/6 spacing snapped to 12/8.
+- Modified `lib/l10n/app_en.arb`: added `groupOptions` (overflow menu tooltip).
+- Deliberate departure from the website for these two screens, requested by the user (polish pass).
+
+Status: `flutter gen-l10n`, `dart format`, `flutter analyze` run: zero issues. Not checked on a device.

@@ -1597,6 +1597,12 @@ abstract class AppLocalizations {
   /// **'Add member'**
   String get addMember;
 
+  /// No description provided for @groupOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Group options'**
+  String get groupOptions;
+
   /// No description provided for @leaveGroup.
   ///
   /// In en, this message translates to:

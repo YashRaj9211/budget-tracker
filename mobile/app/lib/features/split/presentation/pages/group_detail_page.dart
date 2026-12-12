@@ -145,8 +145,6 @@ class _Content extends StatelessWidget {
       children: [
         const SplitTitleRow(showSplitButton: false),
         const SizedBox(height: AppSize.space_16),
-        const SplitSummaryTiles(),
-        const SizedBox(height: AppSize.space_12),
         _HeaderCard(
           name: group.name,
           memberCount: group.members.length,
@@ -171,7 +169,7 @@ class _Content extends StatelessWidget {
               child: CommonButton(
                 label: l10n.settleUp,
                 leadingIcon: LucideIcons.handshake,
-                variant: CommonButtonVariant.accent,
+                variant: CommonButtonVariant.outline,
                 isUppercase: false,
                 labelFontSize: AppSize.fontSize_14,
                 onPressed: () =>
@@ -188,7 +186,6 @@ class _Content extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSize.padding_4),
           child: _CardTitle(
-            icon: LucideIcons.receipt,
             text: l10n.groupExpensesCount(state.expenses.length),
           ),
         ),
@@ -261,9 +258,8 @@ List<List<ExpenseEntity>> _byDay(List<ExpenseEntity> expenses) {
 }
 
 class _CardTitle extends StatelessWidget {
-  const _CardTitle({required this.icon, required this.text});
+  const _CardTitle({required this.text});
 
-  final IconData icon;
   final String text;
 
   @override
@@ -271,21 +267,15 @@ class _CardTitle extends StatelessWidget {
     final colors = context.colors;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSize.padding_12),
-      child: Row(
-        children: [
-          Icon(icon, size: AppSize.icon_16, color: colors.textMuted),
-          const SizedBox(width: AppSize.space_8),
-          Expanded(
-            child: Text(
-              text,
-              style: AppFontStyles.appFont(
-                fontSize: AppSize.fontSize_14,
-                fontWeight: FontWeight.w500,
-                color: colors.text,
-              ),
-            ),
-          ),
-        ],
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppFontStyles.appFont(
+          fontSize: AppSize.fontSize_14,
+          fontWeight: FontWeight.w500,
+          color: colors.text,
+        ),
       ),
     );
   }
@@ -361,32 +351,78 @@ class _HeaderCardState extends State<_HeaderCard> {
                 widget.canDelete ? const DeleteGroup() : const LeaveGroup(),
               ),
             ),
-            const SizedBox(width: AppSize.space_6),
+            const SizedBox(width: AppSize.space_8),
             _SmallPill(
               label: l10n.cancel,
               background: colors.surface,
               foreground: colors.text,
               onTap: () => setState(() => _confirming = false),
             ),
-          ] else ...[
-            _SmallPill(
-              label: l10n.addMember,
-              background: colors.surface,
-              foreground: colors.text,
-              onTap: () => _AddMembersSheet.show(context, widget.existingIds),
+          ] else
+            // Add member and the destructive action share one menu, so
+            // delete is never a single tap away from the back button.
+            PopupMenuButton<_HeaderAction>(
+              tooltip: l10n.groupOptions,
+              color: colors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppSize.radius_12),
+              ),
+              icon: Icon(
+                LucideIcons.ellipsisVertical,
+                size: AppSize.icon_18,
+                color: colors.text,
+              ),
+              onSelected: (action) => switch (action) {
+                _HeaderAction.addMember => _AddMembersSheet.show(
+                  context,
+                  widget.existingIds,
+                ),
+                _HeaderAction.remove => setState(() => _confirming = true),
+              },
+              itemBuilder: (_) => [
+                _menuItem(
+                  _HeaderAction.addMember,
+                  LucideIcons.userPlus,
+                  l10n.addMember,
+                  colors.text,
+                ),
+                _menuItem(
+                  _HeaderAction.remove,
+                  widget.canDelete ? LucideIcons.trash2 : LucideIcons.logOut,
+                  widget.canDelete ? l10n.deleteGroup : l10n.leaveGroup,
+                  colors.danger,
+                ),
+              ],
             ),
-            const SizedBox(width: AppSize.space_8),
-            _RoundIconButton(
-              icon: widget.canDelete ? LucideIcons.trash2 : LucideIcons.logOut,
-              tooltip: widget.canDelete ? l10n.deleteGroup : l10n.leaveGroup,
-              onTap: () => setState(() => _confirming = true),
-            ),
-          ],
         ],
       ),
     );
   }
 }
+
+enum _HeaderAction { addMember, remove }
+
+PopupMenuItem<_HeaderAction> _menuItem(
+  _HeaderAction value,
+  IconData icon,
+  String label,
+  Color color,
+) => PopupMenuItem(
+  value: value,
+  child: Row(
+    children: [
+      Icon(icon, size: AppSize.icon_16, color: color),
+      const SizedBox(width: AppSize.space_12),
+      Text(
+        label,
+        style: AppFontStyles.appFont(
+          fontSize: AppSize.fontSize_14,
+          color: color,
+        ),
+      ),
+    ],
+  ),
+);
 
 class _RoundIconButton extends StatelessWidget {
   const _RoundIconButton({
@@ -490,22 +526,15 @@ class _BalancesCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _CardTitle(
-            icon: LucideIcons.userCheck,
-            text: l10n.balancesAndSettlement,
-          ),
+          _CardTitle(text: l10n.balancesAndSettlement),
           _SimplifyRow(
             isOn: group.simplifyDebts,
             isBusy: state.status == GroupDetailStatus.working,
           ),
           const SizedBox(height: AppSize.space_12),
           if (debts.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(AppSize.padding_14),
-              decoration: BoxDecoration(
-                color: colors.mint.withValues(alpha: AppSize.opacity_30),
-                borderRadius: BorderRadius.circular(AppSize.radius_16),
-              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSize.padding_4),
               child: Row(
                 children: [
                   Icon(
@@ -519,8 +548,7 @@ class _BalancesCard extends StatelessWidget {
                       l10n.allSettledUp,
                       style: AppFontStyles.appFont(
                         fontSize: AppSize.fontSize_13,
-                        fontWeight: FontWeight.w500,
-                        color: colors.mintDeep,
+                        color: colors.textMuted,
                       ),
                     ),
                   ),
@@ -538,26 +566,22 @@ class _BalancesCard extends StatelessWidget {
               color: colors.surface,
             ),
           ),
-          const SizedBox(height: AppSize.space_12),
-          Wrap(
-            spacing: AppSize.space_8,
-            runSpacing: AppSize.space_8,
-            children: [
-              for (final member in members)
-                _BalanceBadge(
-                  name: member.id == me.id ? l10n.youLabel : member.displayName,
-                  amountMinor: balances.balanceOf(member.id),
-                ),
-            ],
-          ),
+          const SizedBox(height: AppSize.space_8),
+          for (final member in members)
+            _BalanceRow(
+              name: member.id == me.id ? l10n.youLabel : member.displayName,
+              amountMinor: balances.balanceOf(member.id),
+            ),
         ],
       ),
     );
   }
 }
 
-class _BalanceBadge extends StatelessWidget {
-  const _BalanceBadge({required this.name, required this.amountMinor});
+/// One ledger line per member: name left, signed figure right. Only the
+/// figure carries color.
+class _BalanceRow extends StatelessWidget {
+  const _BalanceRow({required this.name, required this.amountMinor});
 
   final String name;
   final int amountMinor;
@@ -565,32 +589,40 @@ class _BalanceBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final (background, foreground) = amountMinor > 0
-        ? (colors.mint.withValues(alpha: AppSize.opacity_30), colors.mintDeep)
+    final color = amountMinor > 0
+        ? colors.mintDeep
         : amountMinor < 0
-        ? (colors.dangerSoft, colors.danger)
-        : (colors.surface, colors.textMuted);
+        ? colors.danger
+        : colors.textMuted;
     final amount = amountMinor > 0
         ? '+${MoneyFormat.exact(amountMinor)}'
         : amountMinor < 0
         ? '-${MoneyFormat.exact(-amountMinor)}'
         : MoneyFormat.rounded(0);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSize.padding_12,
-        vertical: AppSize.padding_4,
-      ),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(AppSize.radius_full),
-      ),
-      child: Text(
-        '$name: $amount',
-        style: AppFontStyles.appFont(
-          fontSize: AppSize.fontSize_12,
-          fontWeight: FontWeight.w500,
-          color: foreground,
-        ),
+    return SizedBox(
+      height: AppSize.height_36,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppFontStyles.appFont(
+                fontSize: AppSize.fontSize_13,
+                color: colors.text,
+              ),
+            ),
+          ),
+          Text(
+            amount,
+            style: AppFontStyles.appFont(
+              fontSize: AppSize.fontSize_13,
+              fontWeight: FontWeight.w500,
+              color: color,
+            ).copyWith(fontFeatures: _tabular),
+          ),
+        ],
       ),
     );
   }
@@ -764,7 +796,7 @@ class _DebtRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSize.padding_8),
       child: Container(
-        padding: const EdgeInsets.all(AppSize.padding_14),
+        padding: const EdgeInsets.all(AppSize.padding_12),
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(AppSize.radius_16),
@@ -833,13 +865,13 @@ class _DebtRow extends StatelessWidget {
                   amount,
                   style: AppFontStyles.appFont(
                     fontSize: AppSize.fontSize_15,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: iOwe
                         ? colors.danger
                         : owedToMe
                         ? colors.mintDeep
                         : colors.text,
-                  ),
+                  ).copyWith(fontFeatures: _tabular),
                 ),
               ],
             ),
@@ -849,9 +881,9 @@ class _DebtRow extends StatelessWidget {
                 label: iOwe
                     ? l10n.payAmount(amount)
                     : l10n.recordPaymentReceived,
-                variant: CommonButtonVariant.accent,
+                variant: CommonButtonVariant.outline,
                 isUppercase: false,
-                height: AppSize.height_36,
+                height: AppSize.height_32,
                 labelFontSize: AppSize.fontSize_13,
                 onPressed: () => SettleUpSheet.show(
                   context,
@@ -1271,3 +1303,5 @@ class _AddMembersViewState extends State<_AddMembersView> {
     );
   }
 }
+
+const _tabular = [FontFeature.tabularFigures()];

@@ -863,6 +863,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addMember => 'Add member';
 
   @override
+  String get groupOptions => 'Group options';
+
+  @override
   String get leaveGroup => 'Leave group';
 
   @override

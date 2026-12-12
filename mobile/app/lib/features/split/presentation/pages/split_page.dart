@@ -287,7 +287,7 @@ class _GroupCard extends StatelessWidget {
                 height: AppSize.height_44,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: colors.lavender.withValues(alpha: AppSize.opacity_35),
+                  color: colors.surface,
                   shape: BoxShape.circle,
                 ),
                 child: Text(
@@ -297,7 +297,7 @@ class _GroupCard extends StatelessWidget {
                   style: AppFontStyles.appFont(
                     fontSize: AppSize.fontSize_16,
                     fontWeight: FontWeight.w500,
-                    color: colors.lavenderDeep,
+                    color: colors.text,
                   ),
                 ),
               ),
@@ -324,7 +324,7 @@ class _GroupCard extends StatelessWidget {
                           size: AppSize.icon_14,
                           color: colors.textMuted,
                         ),
-                        const SizedBox(width: AppSize.space_6),
+                        const SizedBox(width: AppSize.space_8),
                         Expanded(
                           child: Text(
                             summary.memberNames,
@@ -349,7 +349,7 @@ class _GroupCard extends StatelessWidget {
             ],
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSize.padding_14),
+            padding: const EdgeInsets.symmetric(vertical: AppSize.padding_12),
             child: Divider(
               height: AppSize.height_1,
               thickness: AppSize.border_1,
@@ -375,65 +375,30 @@ class _GroupCard extends StatelessWidget {
                       fontSize: AppSize.fontSize_16,
                       fontWeight: FontWeight.w500,
                       color: colors.text,
-                    ),
+                    ).copyWith(fontFeatures: _tabular),
                   ),
                 ],
               ),
+              // Muted text for settled, a signed figure otherwise: only the
+              // sign carries color, no pills or arrows.
               if (balance == 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSize.padding_10,
-                    vertical: AppSize.padding_4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.mint.withValues(alpha: AppSize.opacity_30),
-                    borderRadius: BorderRadius.circular(AppSize.radius_full),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        LucideIcons.circleCheck,
-                        size: AppSize.icon_14,
-                        color: colors.mintDeep,
-                      ),
-                      const SizedBox(width: AppSize.space_4),
-                      Text(
-                        l10n.groupSettledUp,
-                        style: AppFontStyles.appFont(
-                          fontSize: AppSize.fontSize_12,
-                          fontWeight: FontWeight.w500,
-                          color: colors.mintDeep,
-                        ),
-                      ),
-                    ],
+                Text(
+                  l10n.groupSettledUp,
+                  style: AppFontStyles.appFont(
+                    fontSize: AppSize.fontSize_12,
+                    color: colors.textMuted,
                   ),
                 )
               else
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          balance > 0
-                              ? LucideIcons.arrowUpRight
-                              : LucideIcons.arrowDownRight,
-                          size: AppSize.icon_14,
-                          color: balance > 0 ? colors.mintDeep : colors.danger,
-                        ),
-                        Text(
-                          balance > 0 ? l10n.owedToYouLabel : l10n.youOweLabel,
-                          style: AppFontStyles.appFont(
-                            fontSize: AppSize.fontSize_11,
-                            fontWeight: FontWeight.w500,
-                            color: balance > 0
-                                ? colors.mintDeep
-                                : colors.danger,
-                          ),
-                        ),
-                      ],
+                    Text(
+                      balance > 0 ? l10n.owedToYouLabel : l10n.youOweLabel,
+                      style: AppFontStyles.appFont(
+                        fontSize: AppSize.fontSize_11,
+                        color: colors.textMuted,
+                      ),
                     ),
                     Text(
                       '${balance > 0 ? '+' : '-'}${MoneyFormat.rounded(balance.abs())}',
@@ -441,7 +406,7 @@ class _GroupCard extends StatelessWidget {
                         fontSize: AppSize.fontSize_16,
                         fontWeight: FontWeight.w500,
                         color: balance > 0 ? colors.mintDeep : colors.danger,
-                      ),
+                      ).copyWith(fontFeatures: _tabular),
                     ),
                   ],
                 ),
@@ -452,3 +417,5 @@ class _GroupCard extends StatelessWidget {
     );
   }
 }
+
+const _tabular = [FontFeature.tabularFigures()];
