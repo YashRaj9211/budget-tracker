@@ -20,6 +20,8 @@ import { useAuthStore } from '../../stores/authStore';
 import { useBudgetStore } from '../../stores/budgetStore';
 import { Checkbox } from '../ui';
 
+const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+
 interface AddTransactionFormProps {
 	dateContext?: string;
 	onClose?: () => void;
@@ -207,7 +209,7 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 		const currentAccount = selectedAccount;
 		const currentDate = date;
 		const activeEdit = editingTransaction;
-		const currentInclude = currentType === 'expense' ? includeInBudget : true;
+		const currentInclude = currentType === 'income' ? true : includeInBudget;
 
 		// Split expenses are validated before we close, so a bad split keeps the form open.
 		if (!activeEdit && isSplit && draft.error) {
@@ -239,6 +241,7 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 					amount: finalAmount,
 					category: currentCategory,
 					account: currentAccount,
+					includeInBudget: currentInclude,
 				});
 				draft.reset(); // submit has already captured the values it needs
 				await pending;
@@ -589,6 +592,20 @@ export const AddTransactionForm = React.forwardRef<AddTransactionFormHandle, Add
 						onAddCategory={handleAddCategory}
 						onDeleteCategory={handleDeleteCategory}
 					/>
+
+					{isSplit && draft.myShare > 0 && (
+						<div className="bg-surface rounded-[20px] px-4 py-3 flex items-center">
+							<Checkbox
+								checked={includeInBudget}
+								onChange={setIncludeInBudget}
+								label={`Count my share (${inr(draft.myShare)}) in budget`}
+								description={
+									draft.lent > 0 ? `The ${inr(draft.lent)} you lend is never counted as spending.` : undefined
+								}
+								className="w-full"
+							/>
+						</div>
+					)}
 
 					{type === 'expense' && (
 						<div className="bg-surface rounded-[20px] px-4 py-3 flex items-center">

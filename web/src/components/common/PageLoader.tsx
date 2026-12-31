@@ -28,7 +28,7 @@ export default function PageLoader({
 
 				{/* Title & Subtext */}
 				<h2 className="text-xl font-medium tracking-tight text-text mb-1">
-					Divvit Budget
+					Dekh Kar
 				</h2>
 				<p className="text-xs text-text-muted mb-6">
 					{subtext}

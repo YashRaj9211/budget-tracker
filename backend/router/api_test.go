@@ -641,7 +641,7 @@ func TestExpenseIncludeInBudget(t *testing.T) {
 		t.Errorf("expected income includeInBudget=false, got %v", asMap(out)["includeInBudget"])
 	}
 
-	// 7. SPLIT expense ignores includeInBudget: false and stays true
+	// 7. On a SPLIT the flag of the expense itself is ignored: each share has its own
 	bob := a.signup("bob")
 	a.befriend(alice, bob)
 	code, out = a.call("POST", "/expenses", alice.Token, map[string]any{
@@ -1360,6 +1360,90 @@ func TestExcludeFromBudgetBehavior(t *testing.T) {
 	}
 }
 
+// Everyone decides for themselves whether their share of a split counts in their budget.
+// Lent money is neither budget nor spending.
+func TestShareInBudget(t *testing.T) {
+	a := newAPI(t)
+	alice, bob, carol := a.signup("alice"), a.signup("bob"), a.signup("carol")
+	a.befriend(alice, bob)
+	month := "2026-04"
+
+	check := func(label string, u user, total, budget, excluded string) {
+		t.Helper()
+		code, out := a.call("GET", "/finance-summary?month="+month, u.Token, nil)
+		a.expect(label+" summary", 200, code)
+		m := asMap(out)
+		if m["totalSpent"] != total || m["budgetSpent"] != budget || m["excludedSpent"] != excluded {
+			t.Errorf("%s summary: want %s/%s/%s, got %v/%v/%v", label, total, budget, excluded, m["totalSpent"], m["budgetSpent"], m["excludedSpent"])
+		}
+		code, out = a.call("GET", "/finance/overview?months=1&month="+month, u.Token, nil)
+		a.expect(label+" overview", 200, code)
+		o := asMap(asList(asMap(out)["months"])[0])
+		if o["totalSpent"] != total || o["budgetSpent"] != budget || o["excludedSpent"] != excluded {
+			t.Errorf("%s overview: want %s/%s/%s, got %v/%v/%v", label, total, budget, excluded, o["totalSpent"], o["budgetSpent"], o["excludedSpent"])
+		}
+	}
+	share := func(u user, include bool) map[string]any {
+		s := split(u.ID, "100")
+		s["includeInBudget"] = include
+		return s
+	}
+
+	// Bob pays 200, leaves his own share out, and tries to decide for Alice as well.
+	body := map[string]any{
+		"amount": "200", "description": "dinner", "type": "SPLIT", "expenseDate": "2026-04-10T10:00:00Z",
+		"splits": []any{share(bob, false), share(alice, false)},
+	}
+	code, out := a.call("POST", "/expenses", bob.Token, body)
+	a.expect("create split", 201, code)
+	id := asMap(out)["id"].(string)
+	updatedAt := asMap(out)["updatedAt"]
+	check("bob excluded", bob, "100", "0", "100")
+	check("alice counts by default", alice, "100", "100", "0")
+
+	// Alice leaves her share out. Bob's choice stays.
+	code, _ = a.call("PATCH", "/expenses/"+id+"/budget", alice.Token, map[string]any{"includeInBudget": false})
+	a.expect("alice excludes", 200, code)
+	code, _ = a.call("PATCH", "/expenses/"+id+"/budget", bob.Token, map[string]any{"includeInBudget": true})
+	a.expect("bob includes", 200, code)
+	check("alice excluded", alice, "100", "0", "100")
+	check("bob counts", bob, "100", "100", "0")
+
+	// It is not an edit of the expense, so it must not look like one to the other person.
+	_, out = a.call("GET", "/expenses", bob.Token, nil)
+	if got := asMap(asList(out)[0])["updatedAt"]; got != updatedAt {
+		t.Errorf("expense updatedAt moved from %v to %v", updatedAt, got)
+	}
+
+	// An edit replaces the shares. Alice's choice survives, and so does Bob's when not sent.
+	a.call("PATCH", "/expenses/"+id+"/budget", bob.Token, map[string]any{"includeInBudget": false})
+	body["splits"] = []any{split(bob.ID, "100"), share(alice, true)}
+	code, _ = a.call("PUT", "/expenses/"+id, bob.Token, body)
+	a.expect("bob edits", 200, code)
+	check("alice after edit", alice, "100", "0", "100")
+	check("bob after edit", bob, "100", "0", "100")
+	body["splits"] = []any{share(bob, true), split(alice.ID, "100")}
+	a.call("PUT", "/expenses/"+id, bob.Token, body)
+	check("bob changes his own in an edit", bob, "100", "100", "0")
+
+	// Paying back is not spending and changes nothing here.
+	settle := split(bob.ID, "100")
+	code, out = a.call("POST", "/expenses", alice.Token, map[string]any{
+		"amount": "100", "description": "Settlement", "type": "SPLIT", "isSettlement": true,
+		"expenseDate": "2026-04-11T10:00:00Z", "splits": []any{settle},
+	})
+	a.expect("settle up", 201, code)
+	check("alice after settling", alice, "100", "0", "100")
+	check("bob after settling", bob, "100", "100", "0")
+	code, _ = a.call("PATCH", "/expenses/"+asMap(out)["id"].(string)+"/budget", bob.Token, map[string]any{"includeInBudget": false})
+	a.expect("settlement has no share to exclude", 404, code)
+
+	code, _ = a.call("PATCH", "/expenses/"+id+"/budget", carol.Token, map[string]any{"includeInBudget": false})
+	a.expect("no share", 404, code)
+	code, _ = a.call("PATCH", "/expenses/"+id+"/budget", alice.Token, map[string]any{})
+	a.expect("missing value", 400, code)
+}
+
 // Regression: a plain edit that does not send includeInBudget must keep an excluded expense excluded.
 func TestExcludedExpenseSurvivesPlainEdit(t *testing.T) {
 	a := newAPI(t)
@@ -1532,5 +1616,179 @@ func TestPushSubscriptions(t *testing.T) {
 	a.db.Model(&models.PushSubscription{}).Where("user_id = ?", alice.ID).Count(&n)
 	if n != 0 {
 		t.Errorf("unsubscribe should remove the row, rows=%d", n)
+	}
+}
+
+// A device that never saw the answer to an upload sends the same record again. It must not
+// end up twice on the server.
+func TestRepeatedCreateSavesOnce(t *testing.T) {
+	a := newAPI(t)
+	alice := a.signup("alice")
+	bob := a.signup("bob")
+	carol := a.signup("carol")
+	a.befriend(alice, bob)
+
+	const id = "11111111-2222-3333-4444-555555555555"
+	body := map[string]any{"id": id, "amount": "120", "description": "lunch", "type": "PERSONAL"}
+
+	code, out := a.call("POST", "/expenses", alice.Token, body)
+	a.expect("first create", 201, code)
+	if got := asMap(out)["id"]; got != id {
+		t.Errorf("the device's id should be kept, got %v", got)
+	}
+	code, out = a.call("POST", "/expenses", alice.Token, body)
+	a.expect("repeat create", 200, code)
+	if got := asMap(out)["id"]; got != id {
+		t.Errorf("repeat should return the saved expense, got %v", got)
+	}
+	var n int64
+	a.db.Model(&models.Expense{}).Where("user_id = ?", alice.ID).Count(&n)
+	if n != 1 {
+		t.Errorf("want 1 expense after a repeat, got %d", n)
+	}
+
+	// Somebody else's id gives nothing away.
+	code, _ = a.call("POST", "/expenses", carol.Token, body)
+	a.expect("another user using the same id", 409, code)
+
+	// A split: the other person may send it again and gets the same expense.
+	const splitID = "split-aaaaaaaa-bbbb-cccc"
+	splitBody := map[string]any{
+		"id": splitID, "amount": "100", "description": "dinner", "type": "SPLIT",
+		"splits": []any{split(alice.ID, "50"), split(bob.ID, "50")},
+	}
+	code, _ = a.call("POST", "/expenses", alice.Token, splitBody)
+	a.expect("create split", 201, code)
+	code, _ = a.call("POST", "/expenses", alice.Token, splitBody)
+	a.expect("repeat split", 200, code)
+	a.db.Model(&models.ExpenseSplit{}).Where("expense_id = ?", splitID).Count(&n)
+	if n != 2 {
+		t.Errorf("want 2 splits after a repeat, got %d", n)
+	}
+
+	// A group is the same.
+	groupBody := map[string]any{"id": "group-aaaaaaaa-bbbb-cccc", "name": "Trip", "memberIds": []string{bob.ID}}
+	code, _ = a.call("POST", "/groups", alice.Token, groupBody)
+	a.expect("create group", 200, code)
+	code, out = a.call("POST", "/groups", alice.Token, groupBody)
+	a.expect("repeat group", 200, code)
+	if got := asMap(out)["id"]; got != "group-aaaaaaaa-bbbb-cccc" {
+		t.Errorf("repeat should return the saved group, got %v", got)
+	}
+	a.db.Model(&models.Group{}).Where("name = ?", "Trip").Count(&n)
+	if n != 1 {
+		t.Errorf("want 1 group after a repeat, got %d", n)
+	}
+	code, _ = a.call("POST", "/groups", carol.Token, groupBody)
+	a.expect("group id used by a non-member", 409, code)
+
+	// No id: works as before, one record per request.
+	plain := map[string]any{"amount": "5", "description": "tea", "type": "PERSONAL"}
+	a.call("POST", "/expenses", alice.Token, plain)
+	a.call("POST", "/expenses", alice.Token, plain)
+	a.db.Model(&models.Expense{}).Where("description = ?", "tea").Count(&n)
+	if n != 2 {
+		t.Errorf("without an id each request is its own expense, got %d", n)
+	}
+}
+
+// With ?since= a device gets the ids it may see and only the records that changed.
+func TestDownloadOnlyChanges(t *testing.T) {
+	a := newAPI(t)
+	alice := a.signup("alice")
+	bob := a.signup("bob")
+	a.befriend(alice, bob)
+
+	code, out := a.call("POST", "/expenses", alice.Token, map[string]any{
+		"amount": "100", "description": "dinner", "type": "SPLIT",
+		"splits": []any{split(alice.ID, "50"), split(bob.ID, "50")},
+	})
+	a.expect("create split", 201, code)
+	splitExpense := asMap(out)
+	id := splitExpense["id"].(string)
+
+	// Age everything, so that only later writes count as changes.
+	old := time.Now().Add(-time.Hour)
+	a.db.Exec("UPDATE expenses SET updated_at = ?", old)
+	a.db.Exec("UPDATE expense_splits SET updated_at = ?", old)
+	since := time.Now().UTC().Add(-10 * time.Minute).Format(time.RFC3339Nano)
+
+	changed := func(label, path string, want int) {
+		t.Helper()
+		code, out := a.call("GET", path+"?since="+since, alice.Token, nil)
+		a.expect(label, 200, code)
+		if got := len(asList(asMap(out)["expenses"])); got != want {
+			t.Errorf("%s: want %d changed expenses, got %d", label, want, got)
+		}
+		if got := len(asList(asMap(out)["ids"])); got != 1 {
+			t.Errorf("%s: want 1 visible id, got %d", label, got)
+		}
+	}
+	changed("nothing changed", "/expenses", 0)
+	changed("nothing changed in overview", "/split/overview", 0)
+
+	for _, s := range asList(splitExpense["splits"]) {
+		if asMap(s)["userId"] == bob.ID {
+			code, _ = a.call("PUT", "/expenses/settle/"+asMap(s)["id"].(string), bob.Token, nil)
+			a.expect("settle", 200, code)
+		}
+	}
+	changed("a settled share counts", "/expenses", 1)
+	changed("a settled share counts in overview", "/split/overview", 1)
+
+	code, _ = a.call("DELETE", "/expenses/"+id, alice.Token, nil)
+	a.expect("delete", 200, code)
+	code, out = a.call("GET", "/expenses?since="+since, alice.Token, nil)
+	a.expect("after delete", 200, code)
+	if got := len(asList(asMap(out)["ids"])); got != 0 {
+		t.Errorf("a deleted expense must drop out of ids, got %d", got)
+	}
+
+	code, _ = a.call("GET", "/expenses?since=yesterday", alice.Token, nil)
+	a.expect("bad cursor", 400, code)
+}
+
+func TestSetExpenseCategory(t *testing.T) {
+	a := newAPI(t)
+	alice, bob, carol := a.signup("alice"), a.signup("bob"), a.signup("carol")
+	a.befriend(alice, bob)
+	if err := a.db.Create(&models.Category{ID: "cat_test", Name: "Test food"}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	code, out := a.call("POST", "/expenses", alice.Token, map[string]any{
+		"type": "SPLIT", "amount": "100", "description": "Lunch",
+		"splits": []map[string]any{{"userId": alice.ID, "amount": "50"}, {"userId": bob.ID, "amount": "50"}},
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("create: %d %v", code, out)
+	}
+	id := asMap(out)["id"].(string)
+	path := "/expenses/" + id + "/category"
+	body := map[string]any{"categoryId": "cat_test"}
+
+	if code, out = a.call("PATCH", path, carol.Token, body); code != http.StatusForbidden {
+		t.Fatalf("outsider: %d %v", code, out)
+	}
+	if code, out = a.call("PATCH", path, bob.Token, map[string]any{"categoryId": "nope"}); code != http.StatusBadRequest {
+		t.Fatalf("unknown category: %d %v", code, out)
+	}
+	if code, out = a.call("PATCH", path, bob.Token, map[string]any{}); code != http.StatusBadRequest {
+		t.Fatalf("missing category: %d %v", code, out)
+	}
+	// Someone with a share, who did not pay, may set it.
+	if code, out = a.call("PATCH", path, bob.Token, body); code != http.StatusOK {
+		t.Fatalf("participant: %d %v", code, out)
+	}
+
+	var exp models.Expense
+	if err := a.db.Preload("Splits").First(&exp, "id = ?", id).Error; err != nil {
+		t.Fatal(err)
+	}
+	if exp.CategoryID == nil || *exp.CategoryID != "cat_test" {
+		t.Fatalf("category not saved: %v", exp.CategoryID)
+	}
+	if exp.UserID != alice.ID || exp.Description != "Lunch" || len(exp.Splits) != 2 {
+		t.Fatalf("other fields changed: %+v", exp)
 	}
 }

@@ -115,6 +115,21 @@ func sanitizeExpenseInput(in *models.Expense) {
 	}
 }
 
+// keepOwnBudgetChoice lets callerID decide only whether their own share counts in their budget.
+// Everyone else keeps what they chose before (existing), or starts with "counts".
+func keepOwnBudgetChoice(callerID string, splits, existing []models.ExpenseSplit) {
+	before := make(map[string]*bool, len(existing))
+	for _, s := range existing {
+		before[s.UserID] = s.IncludeInBudget
+	}
+	for i := range splits {
+		s := &splits[i]
+		if s.UserID != callerID || s.IncludeInBudget == nil {
+			s.IncludeInBudget = before[s.UserID] // nil becomes true on create
+		}
+	}
+}
+
 func validSplitType(t models.SplitType) bool {
 	switch t {
 	case models.SplitTypeEqual, models.SplitTypeExact, models.SplitTypePercentage, models.SplitTypeShares:
@@ -153,7 +168,8 @@ func validateExpenseShape(in *models.Expense) *httpError {
 		return nil
 	}
 
-	// SPLIT expenses ignore includeInBudget; always default to true.
+	// On a SPLIT the choice belongs to each share (see keepOwnBudgetChoice), so the flag of the
+	// expense itself is always true.
 	defaultTrue := true
 	in.IncludeInBudget = &defaultTrue
 

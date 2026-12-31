@@ -72,24 +72,41 @@ func ComputeFinanceSummary(db *gorm.DB, userID string, monthStr string) (*Financ
 	// 3. Total income = salary + otherIncome
 	totalIncome := salary.Add(otherIncome)
 
-	// 4. Total spent: all PERSONAL expenses in the month (both included and excluded)
-	var totalSpent decimal.Decimal
-	if err := db.Model(&models.Expense{}).
-		Where("user_id = ? AND type = ? AND deleted_at IS NULL AND expense_date >= ? AND expense_date < ?",
-			userID, models.ExpenseTypePersonal, monthStart, monthEnd).
-		Select("COALESCE(SUM(amount), 0)").
-		Scan(&totalSpent).Error; err != nil {
-		return nil, fmt.Errorf("failed to calculate total spent: %w", err)
+	// 4. Everything I spent in the month: PERSONAL expenses, and my shares of SPLIT expenses
+	// whoever paid. What I lent (other people's shares) and settle-up payments are not spending.
+	type catRow struct {
+		CategoryID *string
+		Name       *string
+		Color      *string
+		Amount     decimal.Decimal
+		InBudget   *bool
+	}
+	var rawCats []catRow
+	if err := db.Raw(`
+		SELECT x.category_id, c.name, c.color, x.amount, x.in_budget
+		FROM (
+			SELECT category_id, amount, include_in_budget AS in_budget, expense_date
+			FROM expenses
+			WHERE user_id = ? AND type = 'PERSONAL' AND deleted_at IS NULL
+			UNION ALL
+			SELECT e.category_id, s.amount, s.include_in_budget, e.expense_date
+			FROM expense_splits s JOIN expenses e ON e.id = s.expense_id
+			WHERE s.user_id = ? AND e.is_settlement = false AND e.deleted_at IS NULL
+		) x
+		LEFT JOIN categories c ON c.id = x.category_id
+		WHERE x.expense_date >= ? AND x.expense_date < ?
+		ORDER BY x.expense_date`, userID, userID, monthStart, monthEnd).
+		Scan(&rawCats).Error; err != nil {
+		return nil, fmt.Errorf("failed to calculate spending: %w", err)
 	}
 
-	// 5. Budget spent: PERSONAL expenses where include_in_budget is true (or default/null)
-	var budgetSpent decimal.Decimal
-	if err := db.Model(&models.Expense{}).
-		Where("user_id = ? AND type = ? AND (include_in_budget = true OR include_in_budget IS NULL) AND deleted_at IS NULL AND expense_date >= ? AND expense_date < ?",
-			userID, models.ExpenseTypePersonal, monthStart, monthEnd).
-		Select("COALESCE(SUM(amount), 0)").
-		Scan(&budgetSpent).Error; err != nil {
-		return nil, fmt.Errorf("failed to calculate budget spent: %w", err)
+	// 5. Budget spent: the part that is not excluded from the budget
+	totalSpent, budgetSpent := decimal.Zero, decimal.Zero
+	for _, r := range rawCats {
+		totalSpent = totalSpent.Add(r.Amount)
+		if r.InBudget == nil || *r.InBudget {
+			budgetSpent = budgetSpent.Add(r.Amount)
+		}
 	}
 
 	// 6. Excluded spent = totalSpent - budgetSpent
@@ -105,23 +122,6 @@ func ComputeFinanceSummary(db *gorm.DB, userID string, monthStr string) (*Financ
 	}
 
 	// 9. Category breakdown for that month (with budgeted and excluded portions)
-	type catRow struct {
-		CategoryID *string
-		Name       *string
-		Color      *string
-		Amount     decimal.Decimal
-		InBudget   *bool
-	}
-	var rawCats []catRow
-	if err := db.Table("expenses").
-		Select("expenses.category_id, categories.name, categories.color, expenses.amount, expenses.include_in_budget as in_budget").
-		Joins("LEFT JOIN categories ON categories.id = expenses.category_id").
-		Where("expenses.user_id = ? AND expenses.type = ? AND expenses.deleted_at IS NULL AND expenses.expense_date >= ? AND expenses.expense_date < ?",
-			userID, models.ExpenseTypePersonal, monthStart, monthEnd).
-		Find(&rawCats).Error; err != nil {
-		return nil, fmt.Errorf("failed to calculate category breakdown: %w", err)
-	}
-
 	catMap := make(map[string]*MonthCategorySpend)
 	var catOrder []string
 	for _, r := range rawCats {

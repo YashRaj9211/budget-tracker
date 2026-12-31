@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 
 import 'package:flutter_app/core/database/app_database.dart';
 import 'package:flutter_app/core/database/daos/app_settings_dao.dart';
+import 'package:flutter_app/core/utils/stream_combine.dart';
 
 /// Device-only details of one record: the payment method and, for a
 /// category the user added on this phone, its name (the server only knows
@@ -16,6 +17,22 @@ final class EntryMeta extends Equatable {
 
   @override
   List<Object?> get props => [account, category];
+}
+
+/// The lists of names the user edits, which `LabelSync` shares between devices.
+final class EntryLists extends Equatable {
+  const EntryLists({
+    required this.methods,
+    required this.customCategories,
+    required this.hiddenCategories,
+  });
+
+  final List<String> methods;
+  final List<String> customCategories;
+  final List<String> hiddenCategories;
+
+  @override
+  List<Object?> get props => [methods, customCategories, hiddenCategories];
 }
 
 /// What the web keeps in the browser: payment methods, categories the user
@@ -35,6 +52,8 @@ class EntryPreferencesStore {
   static const String _metaKey = '${AppDatabase.userSettingPrefix}entryMeta';
   static const String _lastMethodKey =
       '${AppDatabase.userSettingPrefix}lastMethod';
+  static const String _snapshotKey =
+      '${AppDatabase.userSettingPrefix}labelSnapshot';
 
   static List<String> _decodeList(String? raw) {
     if (raw == null) {
@@ -83,6 +102,41 @@ class EntryPreferencesStore {
     return raw == null ? defaultMethods : _decodeList(raw);
   }
 
+  Future<EntryLists> readLists() async => EntryLists(
+    methods: await _methods(),
+    customCategories: _decodeList(await _dao.readValue(_customKey)),
+    hiddenCategories: _decodeList(await _dao.readValue(_hiddenKey)),
+  );
+
+  /// Writes the lists that differ from [previous].
+  Future<void> writeLists(
+    EntryLists lists, {
+    required EntryLists previous,
+  }) async {
+    for (final (key, value, old) in [
+      (_methodsKey, lists.methods, previous.methods),
+      (_customKey, lists.customCategories, previous.customCategories),
+      (_hiddenKey, lists.hiddenCategories, previous.hiddenCategories),
+    ]) {
+      final encoded = jsonEncode(value);
+      if (encoded != jsonEncode(old)) {
+        await _dao.writeValue(key, encoded);
+      }
+    }
+  }
+
+  /// Emits when one of the lists may have changed.
+  Stream<void> watchNameChanges() => combineLatest3(
+    watchMethods(),
+    watchCustomCategories(),
+    watchHiddenCategories(),
+  );
+
+  Future<String?> readNameSnapshot() => _dao.readValue(_snapshotKey);
+
+  Future<void> writeNameSnapshot(String value) =>
+      _dao.writeValue(_snapshotKey, value);
+
   Future<void> addMethod(String name) async {
     final trimmed = name.trim();
     final methods = await _methods();
@@ -110,13 +164,12 @@ class EntryPreferencesStore {
     if (trimmed.isEmpty) {
       return;
     }
-    // Adding a removed server category brings it back.
+    // Adding a removed category brings it back.
     final restored = hidden.where(
       (n) => n.toLowerCase() != trimmed.toLowerCase(),
     );
     if (restored.length != hidden.length) {
       await _dao.writeValue(_hiddenKey, jsonEncode(restored.toList()));
-      return;
     }
     if (custom.any((n) => n.toLowerCase() == trimmed.toLowerCase())) {
       return;

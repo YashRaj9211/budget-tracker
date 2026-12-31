@@ -58,20 +58,30 @@ class LedgerRepositoryImpl implements LedgerRepository, DataRefresher {
   Future<void> refreshFromServer() async {
     await _syncService.requestSync();
     await _lock.run(() async {
-      final (expenses, overview, categories) = await (
-        _remote.fetchExpenses(),
-        _remote.fetchOverview(),
+      final since = await _local.readSince();
+      final (changes, overview, categories) = await (
+        _remote.fetchExpenseChanges(since),
+        _remote.fetchOverview(since: since),
         _remote.fetchCategories(),
       ).wait;
       final byId = <String, ExpenseModel>{
         for (final expense in overview.expenses) expense.id: expense,
-        for (final expense in expenses) expense.id: expense,
+        for (final expense in changes.expenses) expense.id: expense,
       };
-      await _local.replaceAll(
+      final ownIds = changes.ids;
+      final groupExpenseIds = overview.ids;
+      final storedAll = await _local.replaceAll(
         expenses: byId.values.toList(),
         groups: overview.groups,
         categories: categories,
+        serverIds: ownIds == null || groupExpenseIds == null
+            ? null
+            : {...ownIds, ...groupExpenseIds},
       );
+      final cursor = changes.cursor;
+      if (storedAll && cursor != null) {
+        await _local.saveCursor(cursor, wasFull: since.isEmpty);
+      }
     });
   }
 
@@ -103,6 +113,12 @@ class LedgerRepositoryImpl implements LedgerRepository, DataRefresher {
         final payload = ExpenseRequestModel.fromDraft(draft).json;
         await _local.transaction(() async {
           final queued = await _local.queuedFor(id);
+          // The edit carries the budget choice, so an older one must not be
+          // sent after it.
+          final choice = _unsent(queued, SyncOperation.setShareInBudget);
+          if (choice != null) {
+            await _local.removeQueued(choice.id);
+          }
           final serverId = row.serverId;
           if (serverId == null) {
             await _saveUnsyncedCreate(id, queued, payload);
@@ -206,6 +222,43 @@ class LedgerRepositoryImpl implements LedgerRepository, DataRefresher {
         operation: SyncOperation.settleShare,
         entityId: expenseId,
         payload: {LedgerPayload.userId: userId},
+      );
+      if (SyncState.fromString(row.syncStatus) == SyncState.synced) {
+        await _local.setExpenseState(expenseId, SyncState.pendingUpdate);
+      }
+    });
+  });
+
+  @override
+  Future<Result<void>> setShareInBudget({
+    required String expenseId,
+    required String userId,
+    required bool includeInBudget,
+  }) => _write(() async {
+    final row = await _requireExpense(expenseId);
+    await _local.transaction(() async {
+      await _local.setShareInBudget(
+        expenseId: expenseId,
+        userId: userId,
+        includeInBudget: includeInBudget,
+      );
+      final payload = <String, Object?>{
+        LedgerPayload.userId: userId,
+        LedgerPayload.value: includeInBudget,
+      };
+      final earlier = _unsent(
+        await _local.queuedFor(expenseId),
+        SyncOperation.setShareInBudget,
+      );
+      // Only the last choice matters. It goes to the end of the queue, after
+      // any edit of the bill that still carries the old one.
+      if (earlier != null) {
+        await _local.removeQueued(earlier.id);
+      }
+      await _local.enqueue(
+        operation: SyncOperation.setShareInBudget,
+        entityId: expenseId,
+        payload: payload,
       );
       if (SyncState.fromString(row.syncStatus) == SyncState.synced) {
         await _local.setExpenseState(expenseId, SyncState.pendingUpdate);
@@ -451,6 +504,7 @@ class LedgerRepositoryImpl implements LedgerRepository, DataRefresher {
           amountMinor: split.amountMinor,
           splitType: SplitType.fromString(split.splitType),
           isPaid: split.isPaid,
+          includeInBudget: split.includeInBudget,
           percentageBasisPoints: split.percentageBasisPoints,
         ),
     ],

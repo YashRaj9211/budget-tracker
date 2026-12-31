@@ -1,666 +1,469 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router';
-import {
-	Lock,
-	Mail,
-	Eye,
-	EyeOff,
-	User as UserIcon,
-	Phone,
-	AtSign,
-	KeyRound,
-	ArrowLeft,
-	AlertCircle,
-	RefreshCw,
-} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { checkUsernameApi } from '../api/authApi';
 import { useAuthStore } from '../stores/authStore';
-import AnimatedLogo from '../components/common/AnimatedLogo';
+import { useBudgetStore } from '../stores/budgetStore';
+import { toast } from '../stores/toastStore';
 import AuthLoadingView from '../components/auth/AuthLoadingView';
+import AuthScene from '../components/auth/AuthScene';
+import { CodeField, Field, LINK, PRIMARY, PasswordField, QUIET } from '../components/auth/fields';
+import {
+	CODE_LENGTH,
+	MIN_PASSWORD,
+	SIGN_UP_STEPS,
+	cleanUsername,
+	isEmail,
+	reachableStep,
+	stepForError,
+	stepProblem,
+	suggestUsername,
+	type SignUpForm,
+	type SignUpStep,
+} from '../components/auth/authSteps';
+import Onboarding from '../components/onboarding/Onboarding';
+import { clearStarterAmount, formatRupees, markIntroSeen, readStarterAmount, starterBudget } from '../utils/onboarding';
+import { todayStr } from '../utils/date';
 
-const LABEL_CLASS = 'block text-[12px] text-text-muted mb-1 ml-1';
-const INPUT_CLASS =
-	'w-full bg-surface rounded-full pl-11 pr-4 h-12 text-sm text-text placeholder-text-muted/60 border border-transparent focus:border-fg/20 focus:bg-card focus:outline-none focus:ring-2 focus:ring-mint transition-colors';
+const RESEND_SECONDS = 30;
 
+type SignInStep = 'password' | 'email' | 'code';
+type UsernameStatus = { state: 'idle' | 'checking' | 'ok' | 'bad'; reason?: string };
+
+const SIGN_UP_COLORS: Record<SignUpStep, string> = {
+	name: 'bg-stage-butter',
+	email: 'bg-lavender',
+	password: 'bg-stage-sage',
+	code: 'bg-mint',
+};
+
+/** Saves the amount picked in the intro as the new account's first budget. */
+async function saveStarterBudget() {
+	const amount = readStarterAmount();
+	if (!amount) return;
+	clearStarterAmount();
+	try {
+		await useBudgetStore.getState().saveBudget(starterBudget(amount, todayStr(), crypto.randomUUID()));
+	} catch (err) {
+		console.warn('[Auth] Could not save the first budget:', err);
+		toast.error(`Set your ${formatRupees(amount)} budget again from Home.`, { title: 'Budget not saved' });
+	}
+}
+
+/** Intro, sign-up and sign-in. The step lives in the browser history, so the phone's back button goes back one step. */
 export default function Auth() {
 	const navigate = useNavigate();
 	const location = useLocation();
-	const {
-		isAuthenticated,
-		isLoading,
-		error,
-		login,
-		signup,
-		requestSignupOtp,
-		requestOtp,
-		verifyOtp,
-		clearError,
-	} = useAuthStore();
+	const { isAuthenticated, isLoading, error, login, signup, requestSignupOtp, requestOtp, verifyOtp, clearError } = useAuthStore();
 
-	const isInitialSignup = location.pathname.includes('signup');
-	const isWelcomeRoute = location.pathname === '/auth';
-
-	const [mode, setMode] = useState<'welcome' | 'login' | 'signup'>(
-		isWelcomeRoute ? 'welcome' : isInitialSignup ? 'signup' : 'login'
-	);
-	const [loginMethod, setLoginMethod] = useState<'password' | 'otp'>('password');
-	const [otpState, setOtpState] = useState<'idle' | 'requested'>('idle');
-	const [resendCooldown, setResendCooldown] = useState(0);
-	const [hasPasswordFailed, setHasPasswordFailed] = useState(false);
-	// True while the request that opens the session runs, not for quick steps like sending a code.
+	const [form, setForm] = useState<SignUpForm>({ name: '', username: '', email: '', password: '', phone: '' });
+	const [code, setCode] = useState('');
+	const [codeSentTo, setCodeSentTo] = useState('');
+	const [resendIn, setResendIn] = useState(0);
+	const [showPassword, setShowPassword] = useState(false);
+	const [passwordFocused, setPasswordFocused] = useState(false);
+	const [typed, setTyped] = useState('');
+	// Set once the user picks a username, so it stops following the name
+	const [ownUsername, setOwnUsername] = useState(false);
+	const [withPhone, setWithPhone] = useState(false);
+	const [usernameStatus, setUsernameStatus] = useState<UsernameStatus>({ state: 'idle' });
+	const [problem, setProblem] = useState<string | null>(null);
+	// True while the request that opens the session runs, not for quick steps like sending a code
 	const [isEntering, setIsEntering] = useState(false);
 
-	// Form fields
-	const [email, setEmail] = useState('');
-	const [password, setPassword] = useState('');
-	const [showPassword, setShowPassword] = useState(false);
-	const [name, setName] = useState('');
-	const [username, setUsername] = useState('');
-	const [phone, setPhone] = useState('');
-	const [isUsernameTouched, setIsUsernameTouched] = useState(false);
-	const [usernameStatus, setUsernameStatus] = useState<{ state: 'idle' | 'checking' | 'ok' | 'bad'; reason?: string }>({ state: 'idle' });
-
-	// 6-digit OTP state
-	const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
-	const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+	const view = location.pathname === '/signup' ? 'signup' : location.pathname === '/login' ? 'login' : 'intro';
+	const wanted = (location.state as { step?: string } | null)?.step;
+	const email = form.email.trim();
+	const signUpStep = reachableStep(
+		SIGN_UP_STEPS.find((s) => s === wanted) ?? 'name',
+		form,
+		codeSentTo === email
+	);
+	const signInStep: SignInStep = wanted === 'email' ? 'email' : wanted === 'code' && codeSentTo === email && email ? 'code' : 'password';
 
 	useEffect(() => {
 		window.hideSplashScreen?.();
-		if (isAuthenticated) {
-			navigate('/');
-		}
+		if (isAuthenticated) navigate('/', { replace: true });
 	}, [isAuthenticated, navigate]);
 
 	useEffect(() => {
-		if (resendCooldown > 0) {
-			const timer = setTimeout(() => setResendCooldown(resendCooldown - 1), 1000);
-			return () => clearTimeout(timer);
-		}
-	}, [resendCooldown]);
+		if (resendIn <= 0) return;
+		const timer = setTimeout(() => setResendIn(resendIn - 1), 1000);
+		return () => clearTimeout(timer);
+	}, [resendIn]);
 
-	// Auto-focus first OTP digit when OTP state becomes 'requested'
-	useEffect(() => {
-		if (otpState === 'requested') {
-			setTimeout(() => {
-				otpInputRefs.current[0]?.focus();
-			}, 150);
-		}
-	}, [otpState]);
-
-	// Debounced live availability check (server answers via bloom filter, so it is cheap)
-	useEffect(() => {
-		if (mode !== 'signup' || !username) {
+	// Live availability check, a moment after typing stops
+	const usernameTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+	const usernameRequest = useRef(0);
+	useEffect(() => () => clearTimeout(usernameTimer.current), []);
+	const checkUsername = useCallback((username: string) => {
+		clearTimeout(usernameTimer.current);
+		const request = ++usernameRequest.current;
+		if (username.length < 3) {
 			setUsernameStatus({ state: 'idle' });
 			return;
 		}
 		setUsernameStatus({ state: 'checking' });
-		let cancelled = false;
-		const t = setTimeout(async () => {
+		usernameTimer.current = setTimeout(async () => {
+			let next: UsernameStatus = { state: 'idle' }; // a failed check never blocks sign-up; the server checks again
 			try {
 				const res = await checkUsernameApi(username);
-				if (!cancelled) setUsernameStatus(res.available ? { state: 'ok' } : { state: 'bad', reason: res.reason });
+				next = res.available ? { state: 'ok' } : { state: 'bad', reason: res.reason };
 			} catch {
-				if (!cancelled) setUsernameStatus({ state: 'idle' });
+				/* keep idle */
 			}
+			if (usernameRequest.current === request) setUsernameStatus(next);
 		}, 350);
-		return () => { cancelled = true; clearTimeout(t); };
-	}, [username, mode]);
+	}, []);
 
-	const handleSwitchMode = (newMode: 'welcome' | 'login' | 'signup') => {
-		setMode(newMode);
+	const edit = (patch: Partial<SignUpForm>, text: string) => {
+		setForm((old) => ({ ...old, ...patch }));
+		setTyped(text);
+		setProblem(null);
+		if (error) clearError();
+	};
+	const editName = (name: string) => {
+		const username = ownUsername ? form.username : suggestUsername(name);
+		edit({ name, username }, name);
+		if (!ownUsername) checkUsername(username);
+	};
+	const editUsername = (text: string) => {
+		const username = cleanUsername(text);
+		edit({ username }, username);
+		checkUsername(username);
+	};
+
+	const go = (path: '/signup' | '/login', step?: string) => {
+		setProblem(null);
 		clearError();
-		setOtpState('idle');
-		setLoginMethod('password');
-		setOtpDigits(['', '', '', '', '', '']);
+		setCode('');
+		setTyped('');
+		navigate(path, { state: { step } });
+	};
+	const back = () => {
+		clearError();
+		setProblem(null);
+		// Opened directly, there is no step to go back to inside the app
+		if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+		else navigate('/auth', { replace: true });
 	};
 
-	const handleNameChange = (val: string) => {
-		setName(val);
-		if (!isUsernameTouched) {
-			const suggested = val.toLowerCase().replace(/[^a-z0-9]/g, '');
-			setUsername(suggested);
-		}
-		if (error) clearError();
+	const sendCode = async () => {
+		if (view === 'signup') await requestSignupOtp(email, form.username);
+		else await requestOtp(email);
+		setCodeSentTo(email);
+		setResendIn(RESEND_SECONDS);
 	};
 
-	const handleOtpChange = (index: number, val: string) => {
-		const digit = val.replace(/\D/g, '').slice(-1);
-		const newDigits = [...otpDigits];
-		newDigits[index] = digit;
-		setOtpDigits(newDigits);
-		if (error) clearError();
-
-		if (digit && index < 5) {
-			otpInputRefs.current[index + 1]?.focus();
-		}
-
-		// Auto submit when 6th digit entered
-		if (digit && index === 5 && newDigits.every((d) => d !== '')) {
-			const fullCode = newDigits.join('');
-			triggerOtpVerify(fullCode);
-		}
-	};
-
-	const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-		if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
-			otpInputRefs.current[index - 1]?.focus();
-		}
-	};
-
-	const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-		e.preventDefault();
-		const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-		if (!pasted) return;
-
-		const newDigits = [...otpDigits];
-		for (let i = 0; i < 6; i++) {
-			newDigits[i] = pasted[i] || '';
-		}
-		setOtpDigits(newDigits);
-		if (error) clearError();
-
-		const focusIdx = Math.min(pasted.length, 5);
-		otpInputRefs.current[focusIdx]?.focus();
-
-		if (pasted.length === 6) {
-			triggerOtpVerify(pasted);
-		}
-	};
-
-	const triggerOtpVerify = async (code: string) => {
+	const enter = async (open: () => Promise<void>) => {
 		setIsEntering(true);
 		try {
-			if (mode === 'signup') {
+			await open();
+			navigate('/', { replace: true });
+		} catch {
+			// The message is in the auth store; the form shows it
+			setCode('');
+		} finally {
+			setIsEntering(false);
+		}
+	};
+
+	const submitCode = (value: string) =>
+		enter(async () => {
+			if (view === 'signup') {
 				await signup({
-					name: name.trim(),
-					username: username.trim(),
-					email: email.trim(),
-					password,
-					phone: phone.trim() || undefined,
-					code,
+					name: form.name.trim(),
+					username: form.username,
+					email,
+					password: form.password,
+					phone: form.phone.trim() || undefined,
+					code: value,
 				});
+				await saveStarterBudget();
 			} else {
-				await verifyOtp(email.trim(), code);
+				await verifyOtp(email, value);
+				clearStarterAmount();
 			}
-			navigate('/');
-		} catch {
-			// handled in authStore
-		} finally {
-			setIsEntering(false);
-		}
+		});
+	const editCode = (value: string) => {
+		setCode(value);
+		if (error) clearError();
+		if (value.length === CODE_LENGTH && value !== code) submitCode(value);
 	};
 
-	const handleSubmit = async (e: React.FormEvent) => {
-		e.preventDefault();
-		clearError();
-
+	const submitSignUp = async () => {
+		if (signUpStep === 'code') {
+			if (code.length === CODE_LENGTH) await submitCode(code);
+			return;
+		}
+		const missing =
+			stepProblem(signUpStep, form) ??
+			(signUpStep === 'name' && usernameStatus.state === 'bad' ? (usernameStatus.reason ?? 'That username is taken') : null);
+		if (missing) {
+			setProblem(missing);
+			if (signUpStep === 'name' && form.name.trim()) setOwnUsername(true);
+			return;
+		}
+		if (signUpStep !== 'password') {
+			go('/signup', SIGN_UP_STEPS[SIGN_UP_STEPS.indexOf(signUpStep) + 1]);
+			return;
+		}
 		try {
-			if (mode === 'signup') {
-				if (otpState === 'idle') {
-					if (!name.trim()) {
-						useAuthStore.setState({ error: 'Please enter your full name' });
-						return;
-					}
-					if (!username.trim()) {
-						useAuthStore.setState({ error: 'Please enter a username' });
-						return;
-					}
-					if (usernameStatus.state === 'bad') {
-						useAuthStore.setState({ error: usernameStatus.reason || 'Username is not available' });
-						return;
-					}
-					if (!email.trim()) {
-						useAuthStore.setState({ error: 'Please enter your email address' });
-						return;
-					}
-					if (password.length < 6) {
-						useAuthStore.setState({ error: 'Password must be at least 6 characters' });
-						return;
-					}
-					await requestSignupOtp(email.trim(), username.trim());
-					setOtpState('requested');
-					setResendCooldown(30);
-				} else {
-					const fullCode = otpDigits.join('');
-					if (fullCode.length < 6) return;
-					setIsEntering(true);
-					await signup({
-						name: name.trim(),
-						username: username.trim(),
-						email: email.trim(),
-						password,
-						phone: phone.trim() || undefined,
-						code: fullCode,
-					});
-					navigate('/');
-				}
-			} else if (mode === 'login') {
-				if (loginMethod === 'password') {
-					setIsEntering(true);
-					try {
-						await login({ email: email.trim(), password });
-						navigate('/');
-					} catch (err) {
-						setHasPasswordFailed(true);
-						throw err;
-					}
-				} else {
-					if (otpState === 'idle') {
-						await requestOtp(email.trim());
-						setOtpState('requested');
-						setResendCooldown(30);
-					} else {
-						const fullCode = otpDigits.join('');
-						if (fullCode.length < 6) return;
-						setIsEntering(true);
-						await verifyOtp(email.trim(), fullCode);
-						navigate('/');
-					}
-				}
+			await sendCode();
+			go('/signup', 'code');
+		} catch (err) {
+			// Go back to the question the server did not like
+			const message = err instanceof Error ? err.message : '';
+			const about = stepForError(message);
+			if (about && about !== 'password') {
+				if (about === 'name') setOwnUsername(true);
+				navigate('/signup', { state: { step: about } });
 			}
-		} catch {
-			// Error recorded in useAuthStore
-		} finally {
-			setIsEntering(false);
 		}
 	};
+
+	const submitSignIn = async () => {
+		if (signInStep === 'code') {
+			if (code.length === CODE_LENGTH) await submitCode(code);
+			return;
+		}
+		if (!isEmail(email)) {
+			setProblem('Enter an email like name@example.com');
+			return;
+		}
+		if (signInStep === 'email') {
+			try {
+				await sendCode();
+				go('/login', 'code');
+			} catch {
+				/* shown under the field */
+			}
+			return;
+		}
+		if (!form.password) {
+			setProblem('Enter your password');
+			return;
+		}
+		await enter(async () => {
+			await login({ email, password: form.password });
+			clearStarterAmount();
+		});
+	};
+
+	if (isEntering) {
+		return (
+			<div className="flex-1 flex flex-col min-h-dvh bg-canvas text-text">
+				<AuthLoadingView title={view === 'signup' ? 'Setting up your account' : 'Signing you in'} />
+			</div>
+		);
+	}
+
+	if (view === 'intro') {
+		const leave = (path: '/signup' | '/login') => {
+			markIntroSeen();
+			go(path);
+		};
+		return <Onboarding onSignUp={() => leave('/signup')} onSignIn={() => leave('/login')} />;
+	}
+
+	const message = problem ?? error;
+	const isCode = (view === 'signup' ? signUpStep : signInStep) === 'code';
+
+	if (isCode) {
+		return (
+			<AuthScene
+				scene="mail"
+				color={view === 'signup' ? SIGN_UP_COLORS.code : 'bg-stage-butter'}
+				typed={code}
+				eyes="open"
+				stepKey={`${view}-code`}
+				progress={view === 'signup' ? `${SIGN_UP_STEPS.length} of ${SIGN_UP_STEPS.length}` : undefined}
+				title="Check your email"
+				note={
+					<>
+						Enter the 6 digits we sent to <span className="text-text [overflow-wrap:anywhere]">{email}</span>.{' '}
+						<button type="button" onClick={() => go(view === 'signup' ? '/signup' : '/login', 'email')} className={LINK}>
+							Change
+						</button>
+					</>
+				}
+				error={message}
+				onBack={back}
+				onSubmit={view === 'signup' ? submitSignUp : submitSignIn}
+				actions={
+					<>
+						<button type="submit" disabled={isLoading || code.length < CODE_LENGTH} className={PRIMARY}>
+							{view === 'signup' ? 'Create account' : 'Sign in'}
+						</button>
+						<p className="h-11 mt-1 flex items-center justify-center gap-1.5 text-sm text-text-muted">
+							Nothing yet?
+							<button type="button" disabled={resendIn > 0 || isLoading} onClick={() => sendCode().catch(() => {})} className={`${LINK} tabular-nums`}>
+								{resendIn > 0 ? `Send again in ${resendIn}s` : 'Send again'}
+							</button>
+						</p>
+					</>
+				}
+			>
+				<CodeField code={code} onChange={editCode} disabled={isLoading} />
+			</AuthScene>
+		);
+	}
+
+	const isPrivate = passwordFocused || (view === 'signup' && signUpStep === 'password');
+	const eyes = !isPrivate ? 'open' : showPassword ? 'peek' : 'closed';
+	const passwordProps = {
+		label: 'Password',
+		value: form.password,
+		onChange: (password: string) => edit({ password }, ''),
+		onFocus: () => setPasswordFocused(true),
+		onBlur: () => setPasswordFocused(false),
+		shown: showPassword,
+		onToggle: () => setShowPassword(!showPassword),
+	};
+	const emailField = (hideLabel: boolean) => (
+		<Field
+			label="Email"
+			hideLabel={hideLabel}
+			type="email"
+			inputMode="email"
+			autoComplete={view === 'login' ? 'username' : 'email'}
+			autoCapitalize="none"
+			placeholder={hideLabel ? 'name@example.com' : undefined}
+			value={form.email}
+			onChange={(value) => edit({ email: value }, value)}
+			onFocus={() => setTyped(form.email)}
+		/>
+	);
+
+	if (view === 'login') {
+		const byCode = signInStep === 'email';
+		return (
+			<AuthScene
+				scene="group"
+				color="bg-stage-butter"
+				typed={typed}
+				eyes={eyes}
+				stepKey={`login-${signInStep}`}
+				title={byCode ? 'Sign in with a code' : 'Sign in'}
+				note={byCode ? 'We email you 6 digits, no password needed.' : undefined}
+				error={message}
+				onBack={back}
+				onSubmit={submitSignIn}
+				actions={
+					<>
+						<button type="submit" disabled={isLoading} className={PRIMARY}>
+							{byCode ? (isLoading ? 'Sending…' : 'Send my code') : 'Sign in'}
+						</button>
+						<button type="button" onClick={() => go('/login', byCode ? undefined : 'email')} className={QUIET}>
+							{byCode ? 'Use my password' : 'Email me a code instead'}
+						</button>
+						<p className="h-11 flex items-center justify-center gap-1.5 text-sm text-text-muted">
+							New here?
+							<button type="button" onClick={() => go('/signup')} className={LINK}>
+								Create an account
+							</button>
+						</p>
+					</>
+				}
+			>
+				{emailField(byCode)}
+				{!byCode && <PasswordField {...passwordProps} autoComplete="current-password" />}
+			</AuthScene>
+		);
+	}
+
+	const left = MIN_PASSWORD - form.password.length;
+	const copy = {
+		name: { title: "What's your name?", note: 'Friends see it on the bills you share.' },
+		email: { title: "What's your email?", note: 'We send a 6-digit code to check it is yours.' },
+		password: {
+			title: 'Choose a password',
+			note: left === MIN_PASSWORD ? `At least ${MIN_PASSWORD} characters.` : left > 0 ? `${left} more to go.` : 'That is long enough.',
+		},
+	}[signUpStep as Exclude<SignUpStep, 'code'>];
 
 	return (
-		<div className="min-h-screen w-full bg-canvas text-text flex flex-col justify-between relative overflow-x-hidden">
-				{/* ========================================================= */}
-				{/* MODE 1: WELCOME SCREEN                                    */}
-				{/* ========================================================= */}
-				{isEntering ? (
-					<AuthLoadingView title={mode === 'signup' ? 'Setting up your budget' : 'Signing you in'} />
-				) : mode === 'welcome' ? (
-					<div className="flex-1 flex flex-col justify-between relative z-10">
-						{/* Illustrated hero: the photo's paper fades into the page */}
-						<div className="relative w-full h-[52vh] min-h-[260px] overflow-hidden dark:rounded-b-[28px]">
-							<img
-								src="/illustrations/onboarding_welcome.png"
-								alt=""
-								className="absolute inset-0 w-full h-full object-cover object-top"
-							/>
-							<div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-canvas dark:hidden" />
-						</div>
-
-						{/* Bottom content */}
-						<div className="p-6 flex flex-col flex-1">
-							<div className="flex items-center gap-2 mb-4">
-								<AnimatedLogo state="idle" size={24} title="divvit" />
-								<span className="text-sm font-medium text-text">divvit</span>
-								<span className="text-xs text-text-muted">budget • track • split</span>
-							</div>
-							<h1 className="text-[28px] leading-tight font-medium text-text mb-3">
-								Track what you spend. Split what you share
-							</h1>
-							<p className="text-sm text-text-muted leading-relaxed mb-8">
-								Your daily budget and the bills you share with friends, in one place
-							</p>
-							<div className="flex-1" />
-							<button
-								type="button"
-								onClick={() => handleSwitchMode('signup')}
-								className="w-full h-[52px] rounded-full bg-ink hover:bg-ink-soft active:scale-[0.98] text-white font-medium text-sm transition-[background-color,transform] cursor-pointer flex items-center justify-center mb-2"
-							>
-								Create account
-							</button>
-							<button
-								type="button"
-								onClick={() => handleSwitchMode('login')}
-								className="w-full h-11 rounded-full text-text font-medium text-sm hover:bg-surface transition-colors cursor-pointer"
-							>
-								I already have an account
-							</button>
-						</div>
-					</div>
-				) : (
-					/* ========================================================= */
-					/* MODE 2 & 3: FORM SCREENS (Sign In, Sign Up, & OTP Flow)   */
-					/* ========================================================= */
-					<div className="flex-1 flex flex-col relative z-10">
-						{/* Plain top bar: back on the left, small logo and wordmark on the right */}
-						<div className="h-12 mt-2 px-6 flex items-center justify-between">
-							<button
-								type="button"
-								onClick={() => {
-									if (otpState === 'requested') {
-										setOtpState('idle');
-										clearError();
-									} else {
-										handleSwitchMode('welcome');
-									}
-								}}
-								className="w-12 h-12 -ml-3.5 rounded-full flex items-center justify-center text-text hover:bg-surface transition-colors cursor-pointer"
-								aria-label="Go back"
-							>
-								<ArrowLeft className="w-5 h-5" strokeWidth={1.5} />
-							</button>
-							<div className="flex items-center gap-2">
-								<AnimatedLogo state={error ? 'error' : 'idle'} size={20} title="divvit" />
-								<span className="text-sm font-medium text-text">divvit</span>
-							</div>
-						</div>
-
-						{/* Form Content Container */}
-						<div className="flex-1 px-6 pt-6 pb-6 flex flex-col justify-between">
-							<div>
-								{/* Header Text */}
-								<div className="mb-6">
-									<h1 className="text-[24px] leading-tight font-medium text-text">
-										{otpState === 'requested'
-											? 'Check your email'
-											: mode === 'signup'
-												? 'Create your account'
-												: 'Sign in'}
-									</h1>
-									<p className="text-sm text-text-muted mt-2 leading-relaxed">
-										{otpState === 'requested'
-											? `We sent a 6-digit code to ${email || 'your email'}`
-											: mode === 'signup'
-												? 'Join divvit to track your budget and split bills'
-												: loginMethod === 'otp'
-													? 'Sign in password-free with a secure email code'
-													: 'Sign in to access your budget and split balances'}
-									</p>
-								</div>
-
-								{/* Error Notification */}
-								{error && (
-									<div role="alert" className="mb-4 p-3 rounded-2xl bg-danger-soft text-danger text-[13px] flex items-center gap-2">
-										<AlertCircle className="w-4 h-4 shrink-0" />
-										<span className="flex-1">{error}</span>
-									</div>
-								)}
-
-								{/* Main Form Fields */}
-								<form onSubmit={handleSubmit} className="space-y-4">
-									{/* SIGNUP FIELDS */}
-									{mode === 'signup' && otpState === 'idle' && (
-										<>
-											{/* Full Name */}
-											<div>
-												<label className={LABEL_CLASS}>
-													Full name
-												</label>
-												<div className="relative">
-													<UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" strokeWidth={1.5} />
-													<input
-														type="text"
-														required
-														value={name}
-														onChange={(e) => handleNameChange(e.target.value)}
-														placeholder="e.g. Yash Raj"
-														className={INPUT_CLASS}
-													/>
-												</div>
-											</div>
-
-											{/* Username */}
-											<div>
-												<label className={LABEL_CLASS}>
-													Username
-												</label>
-												<div className="relative">
-													<AtSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" strokeWidth={1.5} />
-													<input
-														type="text"
-														required
-														value={username}
-														onChange={(e) => {
-															setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''));
-															setIsUsernameTouched(true);
-															if (error) clearError();
-														}}
-														placeholder="yashraj"
-														className={INPUT_CLASS}
-													/>
-												</div>
-												{usernameStatus.state !== 'idle' && (
-													<p className={`mt-1 ml-4 text-[12px] ${usernameStatus.state === 'bad' ? 'text-danger' : usernameStatus.state === 'ok' ? 'text-mint-deep' : 'text-text-muted'}`}>
-														{usernameStatus.state === 'checking' && 'Checking availability…'}
-														{usernameStatus.state === 'ok' && `@${username} is available`}
-														{usernameStatus.state === 'bad' && usernameStatus.reason}
-													</p>
-												)}
-											</div>
-										</>
-									)}
-
-									{/* EMAIL FIELD (Hidden when OTP digits are active) */}
-									{otpState === 'idle' && (
-										<div>
-											<label className={LABEL_CLASS}>
-												Email
-											</label>
-											<div className="relative">
-												<Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" strokeWidth={1.5} />
-												<input
-													type="email"
-													required
-													value={email}
-													onChange={(e) => {
-														setEmail(e.target.value);
-														if (error) clearError();
-													}}
-													placeholder="name@example.com"
-													className={INPUT_CLASS}
-												/>
-											</div>
-											{/* Option to return to password login if currently in OTP mode */}
-											{mode === 'login' && loginMethod === 'otp' && otpState === 'idle' && (
-												<div className="flex justify-end pt-1.5">
-													<button
-														type="button"
-														onClick={() => {
-															setLoginMethod('password');
-															clearError();
-														}}
-														className="text-[12px] font-medium text-text-muted hover:text-text flex items-center gap-1 cursor-pointer transition-colors"
-													>
-														<Lock size={12} strokeWidth={1.5} />
-														<span>Sign in with password instead</span>
-													</button>
-												</div>
-											)}
-										</div>
-									)}
-
-									{/* PASSWORD FIELD (For Signup or Password Login) */}
-									{(mode === 'signup' || (mode === 'login' && loginMethod === 'password')) && otpState === 'idle' && (
-										<div>
-											<label className={LABEL_CLASS}>
-												Password
-											</label>
-											<div className="relative">
-												<Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" strokeWidth={1.5} />
-												<input
-													type={showPassword ? 'text' : 'password'}
-													required
-													value={password}
-													onChange={(e) => {
-														setPassword(e.target.value);
-														if (error) clearError();
-													}}
-													placeholder="••••••••"
-													className={`${INPUT_CLASS} !pr-12`}
-												/>
-												<button
-													type="button"
-													onClick={() => setShowPassword(!showPassword)}
-													aria-label={showPassword ? 'Hide password' : 'Show password'}
-													className="absolute right-1 w-10 h-10 flex items-center justify-center top-1/2 -translate-y-1/2 text-text-muted hover:text-text transition-colors cursor-pointer"
-												>
-													{showPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.5} /> : <Eye className="w-4 h-4" strokeWidth={1.5} />}
-												</button>
-											</div>
-
-											{/* Optional one-tap switch to OTP once password has failed */}
-											{hasPasswordFailed && mode === 'login' && loginMethod === 'password' && (
-												<div className="flex justify-end pt-1">
-													<button
-														type="button"
-														onClick={() => {
-															setLoginMethod('otp');
-															clearError();
-														}}
-														className="text-[12px] font-medium text-mint-deep hover:text-fg flex items-center gap-1 cursor-pointer transition-colors"
-													>
-														<KeyRound size={12} strokeWidth={1.5} />
-														<span>Forgot password? Sign in with Email OTP</span>
-													</button>
-												</div>
-											)}
-										</div>
-									)}
-
-									{/* PHONE FIELD (Optional on Signup) */}
-									{mode === 'signup' && otpState === 'idle' && (
-										<div>
-											<label className="flex justify-between text-[12px] text-text-muted mb-1 mx-1">
-												<span>Phone Number</span>
-												<span>(optional)</span>
-											</label>
-											<div className="relative">
-												<Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" strokeWidth={1.5} />
-												<input
-													type="tel"
-													value={phone}
-													onChange={(e) => setPhone(e.target.value)}
-													placeholder="+91 98765 43210"
-													className={INPUT_CLASS}
-												/>
-											</div>
-										</div>
-									)}
-
-									{/* CODE STEP: envelope, six boxes, change and resend links */}
-									{otpState === 'requested' && (
-										<div>
-											<img
-												src="/illustrations/onboarding_email.png"
-												alt=""
-												className="h-40 w-40 object-contain mx-auto mb-6"
-											/>
-
-											{/* 6 Discrete Numeric Inputs */}
-											<div className="flex justify-between gap-2" onPaste={handleOtpPaste}>
-												{otpDigits.map((digit, index) => (
-													<input
-														key={index}
-														ref={(el) => {
-															otpInputRefs.current[index] = el;
-														}}
-														type="text"
-														inputMode="numeric"
-														maxLength={1}
-														value={digit}
-														onChange={(e) => handleOtpChange(index, e.target.value)}
-														onKeyDown={(e) => handleOtpKeyDown(index, e)}
-														aria-label={`Digit ${index + 1} of 6`}
-														className={`w-11 h-13 min-w-0 text-center text-xl font-medium tabular-nums rounded-[18px] text-text border transition-colors focus:outline-none ${
-															digit
-																? 'border-fg bg-card ring-2 ring-mint/60'
-																: 'border-fg/10 bg-surface focus:border-fg focus:bg-card focus:ring-2 focus:ring-mint'
-														}`}
-													/>
-												))}
-											</div>
-
-											{/* Resend & Change Email Controls */}
-											<div className="flex justify-between items-center mt-4 text-xs">
-												<button
-													type="button"
-													onClick={() => {
-														setOtpState('idle');
-														setOtpDigits(['', '', '', '', '', '']);
-														clearError();
-													}}
-													className="text-text-muted hover:text-text flex items-center gap-1 cursor-pointer transition-colors"
-												>
-													<ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
-													<span>{mode === 'signup' ? 'Change details' : 'Change email'}</span>
-												</button>
-
-												<button
-													type="button"
-													disabled={resendCooldown > 0}
-													onClick={async () => {
-														clearError();
-														if (mode === 'signup') {
-															await requestSignupOtp(email.trim(), username.trim());
-														} else {
-															await requestOtp(email.trim());
-														}
-														setResendCooldown(30);
-													}}
-													className="text-mint-deep hover:text-fg font-medium flex items-center gap-1 disabled:text-text-muted/50 disabled:cursor-not-allowed cursor-pointer transition-colors"
-												>
-													<RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />
-													<span>{resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend code'}</span>
-												</button>
-											</div>
-										</div>
-									)}
-
-									{/* Primary Action Button */}
-									<div className="pt-2">
-										<button
-											type="submit"
-											disabled={
-												isLoading ||
-												(otpState === 'requested' &&
-													otpDigits.some((d) => d === ''))
-											}
-											className="w-full h-[52px] rounded-full bg-ink hover:bg-ink-soft active:scale-[0.98] text-white font-medium text-sm transition-[background-color,transform,opacity] cursor-pointer flex items-center justify-center disabled:opacity-50 disabled:pointer-events-none"
-										>
-											{isLoading
-												? 'Processing…'
-												: mode === 'signup'
-													? otpState === 'idle'
-														? 'Continue to Verification'
-														: 'Verify and create account'
-													: loginMethod === 'password'
-														? 'Sign in'
-														: otpState === 'idle'
-															? 'Send Verification Code'
-															: 'Verify and sign in'}
-										</button>
-									</div>
-								</form>
-							</div>
-
-							{/* Footer link */}
-							<div className="mt-6 text-center">
-								<div className="text-sm text-text-muted">
-									{mode === 'signup' ? (
-										<>
-											Already have an account?{' '}
-											<button
-												type="button"
-												onClick={() => handleSwitchMode('login')}
-												className="text-sm text-text font-medium hover:underline py-2 cursor-pointer"
-											>
-												Sign in
-											</button>
-										</>
-									) : (
-										<>
-											Don't have an account?{' '}
-											<button
-												type="button"
-												onClick={() => handleSwitchMode('signup')}
-												className="text-sm text-text font-medium hover:underline py-2 cursor-pointer"
-											>
-												Create account
-											</button>
-										</>
-									)}
-								</div>
-							</div>
-						</div>
-					</div>
-				)}
-		</div>
+		<AuthScene
+			scene="card"
+			color={SIGN_UP_COLORS[signUpStep]}
+			card={{ name: form.name.trim(), username: form.username, email, budget: readStarterAmount() }}
+			typed={typed}
+			eyes={eyes}
+			stepKey={`signup-${signUpStep}`}
+			progress={`${SIGN_UP_STEPS.indexOf(signUpStep) + 1} of ${SIGN_UP_STEPS.length}`}
+			title={copy.title}
+			note={copy.note}
+			error={message}
+			onBack={back}
+			onSubmit={submitSignUp}
+			actions={
+				<>
+					<button type="submit" disabled={isLoading} className={PRIMARY}>
+						{signUpStep === 'password' ? (isLoading ? 'Sending…' : 'Send my code') : 'Continue'}
+					</button>
+					{(signUpStep === 'name' || (signUpStep === 'email' && error)) && (
+						<button type="button" onClick={() => go('/login')} className={QUIET}>
+							{signUpStep === 'name' ? 'I already have an account' : 'Sign in instead'}
+						</button>
+					)}
+				</>
+			}
+		>
+			{signUpStep === 'name' && (
+				<>
+					<Field label="Full name" hideLabel autoComplete="name" autoCapitalize="words" value={form.name} onChange={editName} onFocus={() => setTyped(form.name)} />
+					{ownUsername ? (
+						<Field
+							label="Username"
+							prefix="@"
+							autoComplete="off"
+							autoCapitalize="none"
+							spellCheck={false}
+							value={form.username}
+							onChange={editUsername}
+							onFocus={() => setTyped(form.username)}
+						/>
+					) : null}
+					<p aria-live="polite" className={`text-[14px] leading-6 text-text-muted ${message ? 'hidden' : ''}`}>
+						{form.username.length < 3 ? null : usernameStatus.state === 'bad' ? (
+							<span className="text-danger">{usernameStatus.reason ?? `@${form.username} is taken`}</span>
+						) : (
+							<>
+								{ownUsername ? (usernameStatus.state === 'ok' ? `@${form.username} is free` : 'Checking…') : `You'll be @${form.username}`}
+							</>
+						)}
+						{!ownUsername && form.username.length >= 3 && (
+							<>
+								{' '}
+								<button type="button" onClick={() => setOwnUsername(true)} className={LINK}>
+									Change
+								</button>
+							</>
+						)}
+					</p>
+				</>
+			)}
+			{signUpStep === 'email' && (
+				<>
+					{emailField(true)}
+					{withPhone ? (
+						<Field label="Phone number (optional)" type="tel" autoComplete="tel" value={form.phone} onChange={(phone) => edit({ phone }, phone)} onFocus={() => setTyped(form.phone)} />
+					) : (
+						<p className="text-[14px] leading-6">
+							<button type="button" onClick={() => setWithPhone(true)} className={LINK}>
+								Add a phone number
+							</button>{' '}
+							<span className="text-text-muted">if you like</span>
+						</p>
+					)}
+				</>
+			)}
+			{signUpStep === 'password' && (
+				<>
+					{/* Lets password managers save the password with the right account */}
+					<input type="email" name="email" autoComplete="username" value={email} readOnly tabIndex={-1} aria-hidden className="sr-only" />
+					<PasswordField {...passwordProps} hideLabel autoComplete="new-password" />
+				</>
+			)}
+		</AuthScene>
 	);
 }

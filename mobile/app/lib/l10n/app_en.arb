@@ -1,52 +1,24 @@
 {
   "@@locale": "en",
-  "appTitle": "Divvit",
-  "brandName": "divvit",
+  "appTitle": "Dekh Kar",
+  "brandName": "Dekh Kar",
   "brandTagline": "budget • track • split",
-  "welcomeTitle": "Track what you spend. Split what you share",
+  "welcomeTitle": "Track what you spend.\nSplit what you share",
   "welcomeDescription": "Your daily budget and the bills you share with friends, in one place",
   "createAccount": "Create account",
   "haveAccountLink": "I already have an account",
   "authLoadingSignIn": "Signing you in",
-  "authLoadingSetup": "Setting up your budget",
+  "authLoadingSetup": "Setting up your account",
   "authLoadingHint": "This takes a few seconds",
   "signIn": "Sign in",
   "loginTitle": "Sign in",
-  "loginSubtitlePassword": "Sign in to access your budget and split balances",
-  "loginSubtitleCode": "Sign in password-free with a secure email code",
-  "loginCodeTitle": "Check your email",
-  "loginCodeSubtitle": "We sent a 6-digit code to {email}",
-  "@loginCodeSubtitle": {
-    "placeholders": {
-      "email": {
-        "type": "String"
-      }
-    }
-  },
-  "signupTitle": "Create your account",
-  "signupSubtitle": "Join divvit to track your budget and split bills",
-  "signupCodeTitle": "Check your email",
-  "signupCodeSubtitle": "We sent a 6-digit code to {email}",
-  "@signupCodeSubtitle": {
-    "placeholders": {
-      "email": {
-        "type": "String"
-      }
-    }
-  },
   "fullNameLabel": "Full name",
-  "fullNameHint": "e.g. Yash Raj",
   "usernameLabel": "Username",
-  "usernameHint": "yashraj",
   "emailLabel": "Email",
   "emailHint": "name@example.com",
   "passwordLabel": "Password",
-  "passwordHint": "••••••••",
-  "phoneLabel": "Phone Number",
-  "optionalLabel": "(optional)",
-  "phoneHint": "+91 98765 43210",
-  "usernameChecking": "Checking availability…",
-  "usernameAvailable": "@{username} is available",
+  "usernameChecking": "Checking…",
+  "usernameAvailable": "@{username} is free",
   "@usernameAvailable": {
     "placeholders": {
       "username": {
@@ -54,19 +26,10 @@
       }
     }
   },
-  "usernameUnavailable": "Username is not available",
-  "signInWithPasswordInstead": "Sign in with password instead",
-  "forgotPasswordUseCode": "Forgot password? Sign in with Email OTP",
-  "continueToVerification": "Continue to Verification",
-  "verifyAndCreateAccount": "Verify and create account",
-  "sendVerificationCode": "Send Verification Code",
-  "verifyAndSignIn": "Verify and sign in",
+  "usernameUnavailable": "That username is taken",
   "processing": "Processing…",
-  "codeSentTo": "Code sent to",
-  "changeDetails": "Change details",
-  "changeEmail": "Change email",
-  "resendCode": "Resend code",
-  "resendCodeIn": "Resend in {seconds}s",
+  "resendCode": "Send again",
+  "resendCodeIn": "Send again in {seconds}s",
   "@resendCodeIn": {
     "placeholders": {
       "seconds": {
@@ -74,18 +37,15 @@
       }
     }
   },
-  "noAccountPrompt": "Don't have an account?",
-  "haveAccountPrompt": "Already have an account?",
+  "noAccountPrompt": "New here?",
   "goBack": "Go back",
-  "showPassword": "Show password",
-  "hidePassword": "Hide password",
   "verificationCodeLabel": "6-digit verification code",
-  "errorNameRequired": "Please enter your full name",
+  "errorNameRequired": "Enter your name",
   "errorUsernameRequired": "Please enter a username",
-  "errorUsernameInvalid": "Username must be 3-20 characters: letters, numbers or underscore",
-  "errorEmailRequired": "Please enter your email address",
-  "errorPasswordRequired": "Please enter your password",
-  "errorPasswordTooShort": "Password must be at least 6 characters",
+  "errorUsernameInvalid": "Usernames need 3 to 20 letters, numbers or underscores",
+  "errorEmailRequired": "Enter your email",
+  "errorPasswordRequired": "Enter your password",
+  "errorPasswordTooShort": "Use at least 6 characters",
   "errorCodeIncomplete": "Enter the 6-digit code",
   "errorNetwork": "Cannot reach the server. Check your connection.",
   "errorTimeout": "The server took too long to answer. Please try again.",
@@ -314,6 +274,23 @@
   "datePick": "Pick date",
   "categoryLabel": "Category",
   "countInBudget": "Count in budget",
+  "countShareInBudget": "Count my share ({amount}) in budget",
+  "@countShareInBudget": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "countShareHint": "Only changes your budget. It stays in your total spending.",
+  "lentNotSpending": "The {amount} you lend is never counted as spending.",
+  "@lentNotSpending": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "saveChanges": "Save changes",
   "addExpenseButton": "Add expense",
   "addIncomeButton": "Add income",
@@ -1279,6 +1256,178 @@
   "settledTitle": "Settled!",
   "settledMessage": "{amount} marked as settled for this expense",
   "@settledMessage": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "introGetStarted": "Get started",
+  "introSkip": "Skip",
+  "introStepOf": "{step} of {total}",
+  "@introStepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "introBudgetTitle": "What can you spend in the next 30 days?",
+  "introBudgetBody": "Drag, or tap the amount to type it.",
+  "introAmountLabel": "Budget for the next 30 days, in rupees",
+  "introPerDay": "{amount} a day",
+  "@introPerDay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "introSetAmount": "Set {amount}",
+  "@introSetAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "introEnterAmount": "Enter an amount",
+  "introStackHint": "Budget for the next 30 days",
+  "introSpendTitle": "Go on, buy something",
+  "introSpendIdle": "This is practice, so nothing is saved.",
+  "introSpendUnder": "Stop here and tomorrow gives you {amount}.",
+  "@introSpendUnder": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "introSpendOver": "You went over, so tomorrow drops to {amount}.",
+  "@introSpendOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "introSpendAll": "That is the whole budget. Nothing is left for the other 29 days.",
+  "introLeftToday": "Left for today",
+  "introOverToday": "Over for today",
+  "introItemChai": "Chai",
+  "introItemAuto": "Auto",
+  "introItemLunch": "Lunch",
+  "introItemMovie": "Movie",
+  "introItemShoes": "Shoes",
+  "introSplitTitle": "Dinner was {amount}.\nWho joined you?",
+  "@introSplitTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "introSplitIdle": "You paid the bill. Tap the friends who ate with you.",
+  "introOwesOne": "{first} owes you {amount}.",
+  "@introOwesOne": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "introOwesTwo": "{first} and {second} each owe you {amount}.",
+  "@introOwesTwo": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "introOwesThree": "{first}, {second} and {third} each owe you {amount}.",
+  "@introOwesThree": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "third": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "introFriendMeera": "Meera",
+  "introFriendKabir": "Kabir",
+  "introFriendZoya": "Zoya",
+  "introContinue": "Continue",
+  "introReadyTitle": "Your budget is ready",
+  "introReadyBody": "Create an account and this card will be on your home screen.",
+  "introChangeAmount": "Change the amount",
+  "errorEmailInvalid": "Enter an email like name@example.com",
+  "signupNameTitle": "What's your name?",
+  "signupNameNote": "Friends see it on the bills you share.",
+  "usernameWillBe": "You'll be @{username}",
+  "@usernameWillBe": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "signupEmailTitle": "What's your email?",
+  "signupEmailNote": "We send a 6-digit code to check it is yours.",
+  "addPhone": "Add a phone number",
+  "phoneOptionalLabel": "Phone number (optional)",
+  "signupPasswordTitle": "Choose a password",
+  "passwordAtLeast": "At least {count} characters.",
+  "@passwordAtLeast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "passwordMoreToGo": "{count} more to go.",
+  "@passwordMoreToGo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "passwordLongEnough": "That is long enough.",
+  "sendMyCode": "Send my code",
+  "signInInstead": "Sign in instead",
+  "codeTitle": "Check your email",
+  "codeNote": "Enter the 6 digits we sent to",
+  "codeNothingYet": "Nothing yet?",
+  "change": "Change",
+  "show": "Show",
+  "hide": "Hide",
+  "loginByCodeTitle": "Sign in with a code",
+  "loginByCodeNote": "We email you 6 digits, no password needed.",
+  "loginUseCode": "Email me a code instead",
+  "loginUsePassword": "Use my password",
+  "createAnAccount": "Create an account",
+  "memberCardBudget": "{amount} for your first 30 days",
+  "@memberCardBudget": {
     "placeholders": {
       "amount": {
         "type": "String"

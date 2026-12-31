@@ -33,6 +33,7 @@ class LedgerSyncHandler implements SyncHandler {
     SyncOperation.updateExpense,
     SyncOperation.deleteExpense,
     SyncOperation.settleShare,
+    SyncOperation.setShareInBudget,
     SyncOperation.createGroup,
     SyncOperation.addGroupMember,
     SyncOperation.setSimplifyDebts,
@@ -48,6 +49,7 @@ class LedgerSyncHandler implements SyncHandler {
       SyncOperation.updateExpense => _updateExpense(item, payload),
       SyncOperation.deleteExpense => _deleteExpense(item),
       SyncOperation.settleShare => _settleShare(item, payload),
+      SyncOperation.setShareInBudget => _setShareInBudget(item, payload),
       SyncOperation.createGroup => _createGroup(item, payload),
       SyncOperation.addGroupMember => _addMember(item, payload),
       SyncOperation.setSimplifyDebts => _setSimplify(item, payload),
@@ -71,6 +73,18 @@ class LedgerSyncHandler implements SyncHandler {
             expenseId: item.entityId,
             userId: userId,
             isPaid: false,
+          );
+        }
+        await _failExpense(item.entityId, message);
+      case SyncOperation.setShareInBudget:
+        final payload = _decode(item.payloadJson);
+        final userId = payload[LedgerPayload.userId];
+        final value = payload[LedgerPayload.value];
+        if (userId is String && value is bool) {
+          await _local.setShareInBudget(
+            expenseId: item.entityId,
+            userId: userId,
+            includeInBudget: !value,
           );
         }
         await _failExpense(item.entityId, message);
@@ -109,7 +123,10 @@ class LedgerSyncHandler implements SyncHandler {
         (item.outcomeUnknown
             ? await _findSentExpense(item, row, serverGroupId)
             : null) ??
-        await _remote.createExpense(request.withGroup(serverGroupId));
+        await _remote.createExpense({
+          ...request.withGroup(serverGroupId),
+          'id': _idForServer(row.id),
+        });
     if (await _hasLaterWrites(item)) {
       await _local.linkExpense(row.id, created.id);
       await _local.adoptServerSplitIds(row.id, created);
@@ -226,6 +243,25 @@ class LedgerSyncHandler implements SyncHandler {
     }
   }
 
+  Future<void> _setShareInBudget(
+    SyncQueueRow item,
+    Map<String, Object?> payload,
+  ) async {
+    final row = await _local.findExpense(item.entityId);
+    final value = payload[LedgerPayload.value];
+    if (row == null || value is! bool) {
+      return;
+    }
+    final serverId = row.serverId;
+    if (serverId == null) {
+      throw const SyncDependencyException();
+    }
+    await _remote.setShareInBudget(serverId, include: value);
+    if (!await _hasLaterWrites(item)) {
+      await _local.setExpenseState(row.id, SyncState.synced);
+    }
+  }
+
   Future<void> _failExpense(
     String id,
     String? message, {
@@ -261,6 +297,7 @@ class LedgerSyncHandler implements SyncHandler {
             ? await _findSentGroup(item, row, memberIds)
             : null) ??
         await _remote.createGroup(
+          id: _idForServer(row.id),
           name: row.name,
           description: description is String ? description : null,
           memberIds: memberIds,
@@ -405,6 +442,14 @@ class LedgerSyncHandler implements SyncHandler {
   }
 
   // Helpers.
+
+  /// The ID sent with a create, so that sending it again saves it once. It is the
+  /// same every time for one record. The `local-` marker stays out of it: it is
+  /// how this app tells records the server does not know yet.
+  static String _idForServer(String localId) =>
+      localId.startsWith(LedgerRepositoryImpl.localPrefix)
+      ? localId.substring(LedgerRepositoryImpl.localPrefix.length)
+      : localId;
 
   /// Server ID of a local group, or null when the group row is gone.
   /// Throws when the group has not reached the server.

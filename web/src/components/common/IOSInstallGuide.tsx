@@ -9,6 +9,8 @@ interface IOSInstallGuideProps {
   /** If provided, overrides auto-popup logic (e.g. triggered manually from settings or a banner) */
   isOpen?: boolean;
   onClose?: () => void;
+  /** Holds the auto-popup back, for example during the intro and sign-in. */
+  paused?: boolean;
 }
 
 interface Step {
@@ -46,6 +48,7 @@ const STEPS: Step[] = [
 export const IOSInstallGuide: React.FC<IOSInstallGuideProps> = ({
   isOpen: externalIsOpen,
   onClose: externalOnClose,
+  paused = false,
 }) => {
   const { platform, isInstalled } = usePWAInstall();
   const [internalOpen, setInternalOpen] = useState(false);
@@ -53,7 +56,7 @@ export const IOSInstallGuide: React.FC<IOSInstallGuideProps> = ({
 
   // Auto-prompt first-time iOS visitors who haven't installed or dismissed yet
   useEffect(() => {
-    if (externalIsOpen !== undefined) return;
+    if (externalIsOpen !== undefined || paused) return;
 
     if (platform === 'ios' && !isInstalled) {
       const isDismissed = localStorage.getItem(DISMISS_KEY) === 'true';
@@ -64,7 +67,7 @@ export const IOSInstallGuide: React.FC<IOSInstallGuideProps> = ({
         return () => clearTimeout(timer);
       }
     }
-  }, [platform, isInstalled, externalIsOpen]);
+  }, [platform, isInstalled, externalIsOpen, paused]);
 
   const isOpen = externalIsOpen !== undefined ? externalIsOpen : internalOpen;
 
@@ -110,7 +113,7 @@ export const IOSInstallGuide: React.FC<IOSInstallGuideProps> = ({
           <div className="flex items-center gap-2.5">
             <img
               src="/budget-tracker-icon.svg"
-              alt="Budget Tracker App"
+              alt="Dekh Kar App"
               className="w-8 h-8 rounded-xl shrink-0 shadow-xs"
             />
             <div>

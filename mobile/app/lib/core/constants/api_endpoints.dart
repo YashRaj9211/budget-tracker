@@ -16,8 +16,10 @@ abstract final class ApiEndpoints {
 
   // Private.
   static const String categories = '$privatePrefix/categories';
+  static const String labelsSync = '$privatePrefix/labels/sync';
   static const String expenses = '$privatePrefix/expenses';
   static String expense(String id) => '$expenses/$id';
+  static String expenseBudget(String id) => '$expenses/$id/budget';
   static String settleSplit(String splitId) => '$expenses/settle/$splitId';
   static const String splitOverview = '$privatePrefix/split/overview';
   static const String groups = '$privatePrefix/groups';

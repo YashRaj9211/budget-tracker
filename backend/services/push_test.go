@@ -2,14 +2,19 @@ package services
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
 
 	"splitwise-go/models"
 	"splitwise-go/testutil"
+
+	webpush "github.com/SherClockHolmes/webpush-go"
 )
 
 func TestNotifyUsersFanOutAndCleanup(t *testing.T) {
@@ -59,5 +64,62 @@ func TestNotifyUsersFanOutAndCleanup(t *testing.T) {
 	db.Model(&models.PushSubscription{}).Where("id IN ?", []string{"s1", "s3"}).Count(&left)
 	if left != 2 {
 		t.Errorf("healthy subscriptions must remain, got %d", left)
+	}
+}
+
+// The library adds "mailto:" itself, so whichever way VAPID_SUBJECT is written, the signed
+// token must carry it exactly once. Apple rejects anything else.
+func TestPushTokenSubject(t *testing.T) {
+	priv, pub, err := webpush.GenerateVAPIDKeys()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("VAPID_PUBLIC_KEY", pub)
+	t.Setenv("VAPID_PRIVATE_KEY", priv)
+
+	var auth string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth = r.Header.Get("Authorization")
+		w.WriteHeader(http.StatusCreated)
+	}))
+	defer srv.Close()
+
+	// A valid P-256 point and a 16-byte secret, as a browser would supply.
+	_, p256dh, err := webpush.GenerateVAPIDKeys()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub := &models.PushSubscription{Endpoint: srv.URL, P256dh: p256dh, Auth: base64.RawURLEncoding.EncodeToString(make([]byte, 16))}
+
+	for env, want := range map[string]string{
+		"mailto:me@site.com": "mailto:me@site.com",
+		"me@site.com":        "mailto:me@site.com",
+		"https://site.com":   "https://site.com",
+		"":                   "mailto:admin@example.com",
+	} {
+		t.Setenv("VAPID_SUBJECT", env)
+		resp, err := sendFunc(context.Background(), []byte("{}"), sub)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		token, _, _ := strings.Cut(strings.TrimPrefix(auth, "vapid t="), ",")
+		parts := strings.Split(token, ".")
+		if len(parts) != 3 {
+			t.Fatalf("unexpected Authorization header %q", auth)
+		}
+		raw, err := base64.RawURLEncoding.DecodeString(parts[1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		var claims struct {
+			Sub string `json:"sub"`
+		}
+		if err := json.Unmarshal(raw, &claims); err != nil {
+			t.Fatal(err)
+		}
+		if claims.Sub != want {
+			t.Errorf("VAPID_SUBJECT %q: sub = %q, want %q", env, claims.Sub, want)
+		}
 	}
 }

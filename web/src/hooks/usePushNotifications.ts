@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ApiError } from '../api/client';
 import {
-	disablePush,
 	enablePush,
 	getCurrentSubscription,
 	getPermission,
 	getPushSupport,
+	turnOffPush,
 	type PushPermission,
 	type PushSupport,
 } from '../services/pushService';
@@ -36,7 +37,11 @@ export function usePushNotifications() {
 			setSubscribed(result === 'granted' && Boolean(await getCurrentSubscription()));
 		} catch (err) {
 			console.error('[push] enable failed', err);
-			setError('Could not turn on notifications. Please try again.');
+			setError(
+				err instanceof ApiError && err.status === 503
+					? "The server can't send notifications right now. Please try again later."
+					: 'Could not turn on notifications. Please try again.',
+			);
 		} finally {
 			setBusy(false);
 		}
@@ -46,7 +51,7 @@ export function usePushNotifications() {
 		setBusy(true);
 		setError(null);
 		try {
-			await disablePush();
+			await turnOffPush();
 			setSubscribed(false);
 		} catch (err) {
 			console.error('[push] disable failed', err);

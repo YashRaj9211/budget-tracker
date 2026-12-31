@@ -8,11 +8,14 @@ import {
 	saveSplit,
 	deleteSplit as dbDeleteSplit,
 	addTransaction,
+	getAllTransactions,
 } from '../db';
 import { groupApi, expenseApi, type Group as ApiGroup, type Expense as ApiExpense } from '../api/financeHubApi';
 import { useAuthStore } from './authStore';
 import { calculateGroupBalances } from '../utils/debtSimplification';
+import { getSharesPaise } from '../utils/splitShares';
 import { syncService } from '../services/syncService';
+import { readSince, saveCursor } from '../utils/syncCursor';
 import type { Transaction } from '../types';
 
 interface SplitState {
@@ -179,7 +182,9 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 		if (auth.isAuthenticated && auth.user) {
 			try {
 				const userId = auth.user.id;
-				const overview = await groupApi.getOverview();
+				const hasCache = (await getAllSplits()).some((s) => s.serverId);
+				const since = readSince('overview', userId, hasCache);
+				const overview = await groupApi.getOverview(since);
 				const groups = (overview.groups || []).map((g) => transformApiGroup(g, userId));
 				const groupById = new Map(groups.map((g) => [g.id, g]));
 				const splits = (overview.expenses || []).map((e) =>
@@ -187,7 +192,8 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 				);
 
 				const serverGroupIds = new Set(groups.map((g) => g.id));
-				const serverSplitIds = new Set(splits.map((s) => s.id));
+				// `splits` holds only what changed; `ids` is everything that still exists
+				const serverSplitIds = new Set(overview.ids ?? splits.map((s) => s.id));
 
 				// Prune local groups and splits that were deleted remotely
 				const [localGroups, localSplits] = await Promise.all([getAllGroups(), getAllSplits()]);
@@ -218,7 +224,16 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 					await saveSplit({ ...s, syncStatus: 'synced', serverId: s.id });
 				}
 
-				set({ groups, splits, isLoading: false });
+				saveCursor('overview', userId, overview.cursor, since === '');
+
+				// After a partial download the full list is the one on this device
+				const shown = since === ''
+					? splits
+					: (await getAllSplits())
+							.filter((s) => serverSplitIds.has(s.serverId || s.id))
+							.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+
+				set({ groups, splits: shown, isLoading: false });
 				return;
 			} catch (err) {
 				console.warn('Could not load from server, falling back to local offline data:', err);
@@ -251,10 +266,13 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 
 	addGroup: async ({ name, description = '', memberIds = [], avatarColor = 'pastel-pink' }) => {
 		const auth = useAuthStore.getState();
+		// Chosen before the first try, so a retry after a lost answer is not a second group
+		const groupId = crypto.randomUUID();
 
 		if (auth.isAuthenticated && auth.user && navigator.onLine) {
 			try {
 				const created = await groupApi.create({
+					id: groupId,
 					name,
 					description,
 					simplifyDebts: true,
@@ -277,7 +295,7 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 
 		// Local / Offline group creation
 		const newGroup: Group = {
-			id: crypto.randomUUID(),
+			id: groupId,
 			name,
 			description,
 			members: ['You'],
@@ -382,6 +400,16 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 		const updated: SplitExpense = { ...split, splitPaid };
 		await saveSplit(updated);
 		set((state) => ({ splits: state.splits.map((x) => (x.id === expenseId ? updated : x)) }));
+
+		// The share is paid back, so it is no longer lent on the home screen either
+		const copy = (await getAllTransactions()).find((t) => t.id === expenseId || t.serverId === expenseId);
+		if (copy?.paidByMe) {
+			const shares = getSharesPaise(split);
+			const lentPaise = shares.reduce((sum, p, i) => (split.splitAmong[i] === 'You' || splitPaid[i] ? sum : sum + p), 0);
+			await addTransaction({ ...copy, lentAmount: lentPaise / 100 });
+			const { useTransactionStore } = await import('./transactionStore');
+			await useTransactionStore.getState().reloadAll();
+		}
 	},
 
 	addSplit: async (splitData) => {
@@ -420,7 +448,10 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 			};
 		});
 
+		// Chosen before the first try, so a retry after a lost answer is not a second expense
+		const splitId = crypto.randomUUID();
 		const expensePayload = {
+			id: splitId,
 			groupId: splitData.groupId,
 			description: splitData.title,
 			amount: splitData.amount,
@@ -480,7 +511,7 @@ export const useSplitStore = create<SplitState>((set, get) => ({
 
 		// Fallback: local IndexedDB + sync queue
 		const localSplit: SplitExpense = {
-			id: crypto.randomUUID(),
+			id: splitId,
 			groupId: splitData.groupId,
 			title: splitData.title,
 			amount: splitData.amount,

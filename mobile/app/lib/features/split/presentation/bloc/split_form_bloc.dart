@@ -154,6 +154,11 @@ final class ChangeSplitEntry extends SplitFormEvent {
   ];
 }
 
+/// Counts my own share in my budget, or leaves it out.
+final class ToggleSplitBudget extends SplitFormEvent {
+  const ToggleSplitBudget();
+}
+
 final class SubmitSplit extends SplitFormEvent {
   const SubmitSplit();
 }
@@ -178,6 +183,7 @@ final class SplitFormState extends Equatable {
     this.categoryName,
     this.customCategory,
     this.account,
+    this.includeInBudget = true,
     this.editing,
     this.showProblems = false,
     this.failure,
@@ -201,6 +207,9 @@ final class SplitFormState extends Equatable {
   final String? categoryName;
   final String? customCategory;
   final String? account;
+
+  /// Whether my own share counts in my budget.
+  final bool includeInBudget;
 
   /// The split expense being edited, if any.
   final ExpenseEntity? editing;
@@ -250,6 +259,15 @@ final class SplitFormState extends Equatable {
     inputs: inputs,
   );
 
+  /// What I spend on this bill: my own share, 0 while it is incomplete.
+  int get myShareMinor => calculation.shares[me?.id] ?? 0;
+
+  /// What I pay for the others. It is lent, so it is never spending.
+  int get lentMinor =>
+      payerId == me?.id && calculation.isValid && participantIds.isNotEmpty
+      ? amountMinor - myShareMinor
+      : 0;
+
   SplitFormState copyWith({
     SplitFormStatus? status,
     PersonRef? me,
@@ -269,6 +287,7 @@ final class SplitFormState extends Equatable {
     String? categoryName,
     String? customCategory,
     String? account,
+    bool? includeInBudget,
     bool clearEntry = false,
     ExpenseEntity? editing,
     bool? showProblems,
@@ -293,6 +312,7 @@ final class SplitFormState extends Equatable {
     categoryName: clearEntry ? null : categoryName ?? this.categoryName,
     customCategory: clearEntry ? null : customCategory ?? this.customCategory,
     account: account ?? this.account,
+    includeInBudget: includeInBudget ?? this.includeInBudget,
     editing: editing ?? this.editing,
     showProblems: showProblems ?? this.showProblems,
     failure: clearFailure ? null : failure ?? this.failure,
@@ -318,6 +338,7 @@ final class SplitFormState extends Equatable {
     categoryName,
     customCategory,
     account,
+    includeInBudget,
     editing,
     showProblems,
     failure,
@@ -370,6 +391,10 @@ class SplitFormBloc extends Bloc<SplitFormEvent, SplitFormState> {
           account: event.account,
         ),
       ),
+    );
+    on<ToggleSplitBudget>(
+      (event, emit) =>
+          emit(state.copyWith(includeInBudget: !state.includeInBudget)),
     );
     on<SubmitSplit>(_onSubmit, transformer: droppable());
   }
@@ -444,6 +469,7 @@ class SplitFormBloc extends Bloc<SplitFormEvent, SplitFormState> {
       amountText: MoneyFormat.editable(expense.amountMinor),
       description: expense.description,
       categoryId: expense.categoryId,
+      includeInBudget: expense.splitOf(me.id)?.includeInBudget ?? true,
       editing: expense,
     );
   }
@@ -554,7 +580,6 @@ class SplitFormBloc extends Bloc<SplitFormEvent, SplitFormState> {
         payer: payer,
         groupId: friendsMode ? null : state.groupId,
         categoryId: state.categoryId,
-        includeInBudget: true,
         splits: [
           for (final id in ids)
             if (byId[id] case final person?)
@@ -563,6 +588,9 @@ class SplitFormBloc extends Bloc<SplitFormEvent, SplitFormState> {
                 amountMinor: calculation.shares[id] ?? 0,
                 splitType: state.type,
                 isPaid: id == payer.id || _stillPaid(id, payer.id),
+                includeInBudget: id == me.id
+                    ? state.includeInBudget
+                    : state.editing?.splitOf(id)?.includeInBudget ?? true,
                 percentageBasisPoints: state.type == SplitType.percentage
                     ? SplitMath.parseScaled(state.inputs[id] ?? '')
                     : null,

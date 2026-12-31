@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -28,7 +29,7 @@ type PushPayload struct {
 
 // pushSendTimeout bounds each send. The API is a long-running server (Render), so
 // callers run NotifyUser(s) in a goroutine and the HTTP response never waits on it.
-const pushSendTimeout = 2 * time.Second
+const pushSendTimeout = 10 * time.Second
 
 func VAPIDPublicKey() string { return os.Getenv("VAPID_PUBLIC_KEY") }
 
@@ -36,17 +37,31 @@ func pushConfigured() bool {
 	return os.Getenv("VAPID_PUBLIC_KEY") != "" && os.Getenv("VAPID_PRIVATE_KEY") != ""
 }
 
+// WarnIfPushUnconfigured logs once at startup, because without keys every push is
+// skipped silently.
+func WarnIfPushUnconfigured() {
+	if !pushConfigured() {
+		log.Println("WARNING: VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY are not set, so push notifications are off")
+	}
+}
+
+// vapidSubscriber returns the contact address the way webpush-go wants it: the library
+// adds "mailto:" itself, and a doubled "mailto:mailto:" makes Apple reject every push.
+func vapidSubscriber() string {
+	subject := strings.TrimPrefix(strings.TrimSpace(os.Getenv("VAPID_SUBJECT")), "mailto:")
+	if subject == "" {
+		return "admin@example.com"
+	}
+	return subject
+}
+
 // sendFunc is swapped in tests.
 var sendFunc = func(ctx context.Context, body []byte, sub *models.PushSubscription) (*http.Response, error) {
-	subject := os.Getenv("VAPID_SUBJECT")
-	if subject == "" {
-		subject = "mailto:admin@example.com"
-	}
 	return webpush.SendNotificationWithContext(ctx, body, &webpush.Subscription{
 		Endpoint: sub.Endpoint,
 		Keys:     webpush.Keys{P256dh: sub.P256dh, Auth: sub.Auth},
 	}, &webpush.Options{
-		Subscriber:      subject,
+		Subscriber:      vapidSubscriber(),
 		VAPIDPublicKey:  os.Getenv("VAPID_PUBLIC_KEY"),
 		VAPIDPrivateKey: os.Getenv("VAPID_PRIVATE_KEY"),
 		TTL:             60 * 60 * 24,
@@ -92,7 +107,8 @@ func NotifyUsers(userIDs []string, p PushPayload) {
 				return
 			}
 			defer resp.Body.Close()
-			_, _ = io.Copy(io.Discard, resp.Body)
+			// Push services explain a rejection in a short body, e.g. BadJwtToken.
+			reason, _ := io.ReadAll(io.LimitReader(resp.Body, 300))
 			switch {
 			case resp.StatusCode == http.StatusGone || resp.StatusCode == http.StatusNotFound:
 				database.DB.Delete(&models.PushSubscription{}, "id = ?", sub.ID)
@@ -100,7 +116,7 @@ func NotifyUsers(userIDs []string, p PushPayload) {
 				now := time.Now()
 				database.DB.Model(&models.PushSubscription{}).Where("id = ?", sub.ID).Update("last_used_at", now)
 			default:
-				log.Printf("push: %s returned %d", sub.ID, resp.StatusCode)
+				log.Printf("push: %s returned %d: %s", sub.ID, resp.StatusCode, reason)
 			}
 		}(&subs[i])
 	}

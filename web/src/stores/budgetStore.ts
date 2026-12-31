@@ -6,6 +6,7 @@ import { budgetsInitialState } from './initialState';
 import { budgetApi } from '../api/financeHubApi';
 import { useAuthStore } from './authStore';
 import { syncService } from '../services/syncService';
+import { scheduleLabelSync } from '../services/labelSync';
 
 // ── State Shape ──
 
@@ -163,11 +164,13 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
 		const trimmed = name.trim();
 		if (!trimmed || get().categories.includes(trimmed)) return;
 		await db.addCategory(trimmed);
+		scheduleLabelSync();
 		set((s) => ({ categories: [...s.categories, trimmed] }));
 	},
 
 	async deleteCategory(name) {
 		await db.deleteCategory(name);
+		scheduleLabelSync();
 		set((s) => ({ categories: s.categories.filter((c) => c !== name) }));
 	},
 
@@ -180,11 +183,13 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
 		const trimmed = name.trim();
 		if (!trimmed || get().accounts.includes(trimmed)) return;
 		await db.addAccount(trimmed);
+		scheduleLabelSync();
 		set((s) => ({ accounts: [...s.accounts, trimmed] }));
 	},
 
 	async deleteAccount(name) {
 		await db.deleteAccount(name);
+		scheduleLabelSync();
 		set((s) => ({ accounts: s.accounts.filter((a) => a !== name) }));
 	},
 }));

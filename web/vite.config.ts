@@ -15,8 +15,8 @@ export default defineConfig({
       filename: 'sw.ts',
       includeAssets: ['budget-tracker-icon.svg', 'budget-tracker-icon.png'],
       manifest: {
-        name: 'Budget Tracker',
-        short_name: 'Budget',
+        name: 'Dekh Kar',
+        short_name: 'Dekh Kar',
         description: 'Offline-first personal budget tracker',
         theme_color: '#000000',
         background_color: '#ffffff',
@@ -39,7 +39,7 @@ export default defineConfig({
       },
       injectManifest: {
         maximumFileSizeToCacheInBytes: 10485760, // 10 MB
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
       },
     }),
   ],

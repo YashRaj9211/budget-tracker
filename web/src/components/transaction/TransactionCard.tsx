@@ -36,6 +36,8 @@ function TransactionCard({ transaction }: TransactionCardProps) {
 	if (transaction.isSplit) {
 		if (transaction.paidByMe && transaction.lentAmount) {
 			subAmount = { text: `Lent ₹${fmt(transaction.lentAmount)}`, className: 'text-lavender-deep font-medium' };
+		} else if (transaction.paidByMe && (transaction.totalAmount ?? 0) > transaction.amount) {
+			subAmount = { text: 'Settled', className: 'text-text-muted' };
 		} else if (!transaction.paidByMe) {
 			subAmount = { text: 'You owe', className: 'text-danger font-medium' };
 		}

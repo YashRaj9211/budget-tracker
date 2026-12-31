@@ -6,6 +6,12 @@ export type PushSupport =
 	| 'unsupported' // browser has no Push API
 	| 'needs-install'; // iOS only delivers push to a PWA added to the Home Screen
 
+/** Long, because the first install downloads the whole offline bundle before it is ready. */
+const SW_READY_TIMEOUT_MS = 60_000;
+
+/** Set when the user turns notifications off here, so the next app start keeps them off. */
+const PUSH_OFF_KEY = 'push_turned_off';
+
 export type PushPermission = NotificationPermission | 'unsupported';
 
 export function getPushSupport(): PushSupport {
@@ -28,8 +34,23 @@ function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
 	return out;
 }
 
+/** `ready` never settles when no worker is registered (e.g. `npm run dev`), so cap the wait. */
 async function getRegistration(): Promise<ServiceWorkerRegistration> {
-	return navigator.serviceWorker.ready;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<never>((_, reject) => {
+		timer = setTimeout(() => reject(new Error('Service worker is not ready')), SW_READY_TIMEOUT_MS);
+	});
+	try {
+		return await Promise.race([navigator.serviceWorker.ready, timeout]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+function sameKey(current: ArrayBuffer | null, wanted: Uint8Array): boolean {
+	if (!current) return false;
+	const bytes = new Uint8Array(current);
+	return bytes.length === wanted.length && bytes.every((b, i) => b === wanted[i]);
 }
 
 export async function getCurrentSubscription(): Promise<PushSubscription | null> {
@@ -48,6 +69,7 @@ export async function enablePush(): Promise<PushPermission> {
 	const permission = await Notification.requestPermission();
 	if (permission !== 'granted') return permission;
 
+	localStorage.removeItem(PUSH_OFF_KEY);
 	await syncSubscription();
 	return permission;
 }
@@ -55,21 +77,32 @@ export async function enablePush(): Promise<PushPermission> {
 /**
  * Makes sure this device has a live subscription registered for the signed-in user.
  * Safe to call on every login/app start: it never prompts, and does nothing unless the
- * user has already granted permission. Endpoints can change, so we always re-send it.
+ * user has already granted permission and has not turned notifications off here.
+ * Endpoints can change, so we always re-send it.
  */
 export async function syncSubscription(): Promise<boolean> {
 	if (getPushSupport() !== 'supported' || getPermission() !== 'granted') return false;
+	if (localStorage.getItem(PUSH_OFF_KEY)) return false;
 	const reg = await getRegistration();
+	const key = urlBase64ToUint8Array(await getVapidPublicKeyApi());
 	let sub = await reg.pushManager.getSubscription();
+	// A subscription only accepts pushes signed with the key it was created with, so one
+	// made before the server's key changed is dead and has to be replaced.
+	if (sub && !sameKey(sub.options.applicationServerKey, key)) {
+		await sub.unsubscribe();
+		sub = null;
+	}
 	if (!sub) {
-		const key = await getVapidPublicKeyApi();
-		sub = await reg.pushManager.subscribe({
-			userVisibleOnly: true,
-			applicationServerKey: urlBase64ToUint8Array(key),
-		});
+		sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
 	}
 	await subscribePushApi(sub.toJSON());
 	return true;
+}
+
+/** The user's own "off" switch. Unlike logout, it is remembered on this device. */
+export async function turnOffPush(): Promise<void> {
+	localStorage.setItem(PUSH_OFF_KEY, '1');
+	await disablePush();
 }
 
 /** Removes this device from the server and the browser. `token` is needed during logout. */

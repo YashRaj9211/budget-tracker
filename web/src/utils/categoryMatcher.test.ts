@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { matchCategoryToApi } from './categoryMatcher';
+import { matchCategoryToApi, matchBackfillCategory } from './categoryMatcher';
 import type { ApiCategory } from '../api/financeHubApi';
 
 describe('matchCategoryToApi', () => {
@@ -39,5 +39,21 @@ describe('matchCategoryToApi', () => {
 	it('returns null for empty string or empty categories', () => {
 		expect(matchCategoryToApi('', sampleCategories)).toBeNull();
 		expect(matchCategoryToApi('Food', [])).toBeNull();
+	});
+});
+
+describe('matchBackfillCategory', () => {
+	const categories = [
+		{ id: 'cat-1', name: 'Food' },
+		{ id: 'cat-5', name: 'Other' },
+	] as Parameters<typeof matchBackfillCategory>[1];
+
+	it('returns a real match', () => {
+		expect(matchBackfillCategory('Dining', categories)).toBe('cat-1');
+	});
+
+	it('never returns Other', () => {
+		expect(matchBackfillCategory('Unicorn', categories)).toBeNull();
+		expect(matchBackfillCategory('Other', categories)).toBeNull();
 	});
 });

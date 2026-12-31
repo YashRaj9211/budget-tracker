@@ -73,6 +73,7 @@ enum ValidationReason {
   usernameInvalid,
   usernameUnavailable,
   emailRequired,
+  emailInvalid,
   passwordRequired,
   passwordTooShort,
   codeIncomplete,

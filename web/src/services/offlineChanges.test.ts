@@ -42,12 +42,13 @@ vi.mock('../db', () => {
 
 vi.mock('../api/financeHubApi', () => ({
 	groupApi: { create: vi.fn(), deleteGroup: vi.fn(), getOverview: vi.fn() },
-	expenseApi: { create: vi.fn(), update: vi.fn(), delete: vi.fn(), getUserExpenses: vi.fn() },
+	expenseApi: { create: vi.fn(), update: vi.fn(), delete: vi.fn(), getChanges: vi.fn(), setShareInBudget: vi.fn() },
 	budgetApi: { getAll: vi.fn() },
 	categoryApi: { list: vi.fn() },
 }));
 
 import { expenseApi, groupApi, budgetApi, categoryApi } from '../api/financeHubApi';
+import { ApiError } from '../api/client';
 import { useAuthStore } from '../stores/authStore';
 import { useSplitStore } from '../stores/splitStore';
 import { useTransactionStore } from '../stores/transactionStore';
@@ -74,7 +75,7 @@ beforeEach(() => {
 	Object.values(mem).forEach((t) => t.clear());
 	vi.resetAllMocks();
 	vi.mocked(expenseApi.create).mockResolvedValue({ id: 'server-1' } as Created);
-	vi.mocked(expenseApi.getUserExpenses).mockResolvedValue([]);
+	vi.mocked(expenseApi.getChanges).mockResolvedValue({ ids: [], expenses: [] });
 	vi.mocked(groupApi.getOverview).mockResolvedValue({ groups: [], expenses: [] });
 	vi.mocked(budgetApi.getAll).mockResolvedValue([]);
 	vi.mocked(categoryApi.list).mockResolvedValue([]);
@@ -173,5 +174,79 @@ describe('changes around an upload', () => {
 		await useTransactionStore.getState().deleteTransaction('a');
 		await reconnect();
 		expect(expenseApi.delete).toHaveBeenCalledWith('server-7');
+	});
+});
+
+describe('counting my share of a split in my budget', () => {
+	const bill = (over: object = {}) => ({
+		id: 'e1', type: 'SPLIT', amount: '200', description: 'Dinner', userId: 'u2', expenseDate: '2026-10-02T00:00:00Z', createdAt: '2026-10-02T00:00:00Z',
+		splits: [
+			{ userId: 'u1', amount: '100', isPaid: false, includeInBudget: true },
+			{ userId: 'u2', amount: '100', isPaid: true, includeInBudget: false },
+		],
+		...over,
+	});
+	const download = (expense: object) =>
+		vi.mocked(expenseApi.getChanges).mockResolvedValue({ ids: ['e1'], expenses: [expense] } as Awaited<ReturnType<typeof expenseApi.getChanges>>);
+
+	it("reads my own choice, not the payer's", async () => {
+		download(bill());
+		await reconnect();
+		expect(mem.tx.get('e1')).toMatchObject({ amount: 100, paidByMe: false, includeInBudget: true, lentAmount: 0 });
+	});
+
+	it('sends a choice made offline once, with the last value', async () => {
+		download(bill());
+		await reconnect();
+		setOnline(false);
+		await useTransactionStore.getState().setShareInBudget('e1', false);
+		await useTransactionStore.getState().setShareInBudget('e1', true);
+		await useTransactionStore.getState().setShareInBudget('e1', false);
+		expect(mem.tx.get('e1').includeInBudget).toBe(false);
+		await reconnect();
+		expect(expenseApi.setShareInBudget).toHaveBeenCalledTimes(1);
+		expect(expenseApi.setShareInBudget).toHaveBeenCalledWith('e1', false);
+		expect(expenseApi.update).not.toHaveBeenCalled();
+		expect(mem.queue.size).toBe(0);
+	});
+
+	it('keeps a choice that could not be uploaded yet', async () => {
+		mem.tx.set('e1', { ...tea, id: 'e1', serverId: 'e1', createdAt: 1, syncStatus: 'synced', isSplit: true });
+		await useTransactionStore.getState().setShareInBudget('e1', false);
+		vi.mocked(expenseApi.setShareInBudget).mockRejectedValue(new Error('refused'));
+		download(bill());
+		await reconnect();
+		expect(mem.tx.get('e1').includeInBudget).toBe(false);
+	});
+
+	it('forgets the choice when the bill is gone', async () => {
+		mem.tx.set('e1', { ...tea, id: 'e1', serverId: 'e1', createdAt: 1, syncStatus: 'synced', isSplit: true });
+		await useTransactionStore.getState().setShareInBudget('e1', false);
+		vi.mocked(expenseApi.setShareInBudget).mockRejectedValue(new ApiError('Not found', 404));
+		await reconnect();
+		expect(mem.queue.size).toBe(0);
+	});
+
+	it('uploads a split made offline before the choice about it', async () => {
+		await useSplitStore.getState().addSplit(dinner);
+		const id = [...mem.tx.keys()][0];
+		await useTransactionStore.getState().setShareInBudget(id, false);
+		await reconnect();
+		expect(vi.mocked(expenseApi.create).mock.invocationCallOrder[0])
+			.toBeLessThan(vi.mocked(expenseApi.setShareInBudget).mock.invocationCallOrder[0]);
+		expect(expenseApi.setShareInBudget).toHaveBeenCalledWith(id, false);
+	});
+
+	it('shows only what is still lent', async () => {
+		const shares = (paid: boolean) => [
+			{ userId: 'u1', amount: '100', isPaid: true },
+			{ userId: 'u2', amount: '100', isPaid: paid },
+		];
+		download(bill({ userId: 'u1', splits: shares(false) }));
+		await reconnect();
+		expect(mem.tx.get('e1')).toMatchObject({ amount: 100, lentAmount: 100 });
+		download(bill({ userId: 'u1', splits: shares(true) }));
+		await reconnect();
+		expect(mem.tx.get('e1')).toMatchObject({ amount: 100, lentAmount: 0 });
 	});
 });

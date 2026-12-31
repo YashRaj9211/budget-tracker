@@ -127,10 +127,21 @@ func ComputeFinanceOverview(db *gorm.DB, userID string, monthStr string, windowM
 	var expRows []overviewExpenseRow
 	if err := db.Table("expenses").
 		Select("expense_date, type, amount, include_in_budget").
-		Where("user_id = ? AND deleted_at IS NULL AND expense_date < ?", userID, nextAfterTo).
+		Where("user_id = ? AND type <> ? AND deleted_at IS NULL AND expense_date < ?", userID, models.ExpenseTypeSplit, nextAfterTo).
 		Find(&expRows).Error; err != nil {
 		return nil, fmt.Errorf("failed to load expenses: %w", err)
 	}
+	// My shares of split expenses are spending too, whoever paid. What I lent is not.
+	var shareRows []overviewExpenseRow
+	if err := db.Table("expense_splits").
+		Select("expenses.expense_date, expenses.type, expense_splits.amount, expense_splits.include_in_budget").
+		Joins("JOIN expenses ON expenses.id = expense_splits.expense_id").
+		Where("expense_splits.user_id = ? AND expenses.is_settlement = false AND expenses.deleted_at IS NULL AND expenses.expense_date < ?", userID, nextAfterTo).
+		Find(&shareRows).Error; err != nil {
+		return nil, fmt.Errorf("failed to load split shares: %w", err)
+	}
+
+	expRows = append(expRows, shareRows...)
 
 	var txnRows []overviewTxnRow
 	if err := db.Table("savings_transactions").
@@ -195,7 +206,7 @@ func ComputeFinanceOverview(db *gorm.DB, userID string, monthStr string, windowM
 		switch e.Type {
 		case string(models.ExpenseTypeIncome):
 			agg.otherIncome = agg.otherIncome.Add(e.Amount)
-		case string(models.ExpenseTypePersonal):
+		case string(models.ExpenseTypePersonal), string(models.ExpenseTypeSplit):
 			agg.totalSpent = agg.totalSpent.Add(e.Amount)
 			if e.IncludeInBudget == nil || *e.IncludeInBudget {
 				agg.budgetSpent = agg.budgetSpent.Add(e.Amount)

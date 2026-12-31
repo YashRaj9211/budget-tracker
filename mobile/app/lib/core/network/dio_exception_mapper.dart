@@ -9,6 +9,8 @@ const int _forbidden = 403;
 const int _notFound = 404;
 const int _clientErrorMin = 400;
 const int _serverErrorMin = 500;
+const int _requestTimeout = 408;
+const int _tooManyRequests = 429;
 
 /// Runs a Dio call and turns every failure into a typed [AppException].
 /// Remote data sources wrap each request in this.
@@ -60,7 +62,10 @@ AppException mapDioException(DioException error) {
 AppException _mapStatus(Response<dynamic>? response) {
   final status = response?.statusCode ?? _serverErrorMin;
   final message = extractServerMessage(response?.data);
-  if (status >= _serverErrorMin) {
+  // Busy or slow server: the request was fine, so it is tried again later like a 5xx.
+  if (status >= _serverErrorMin ||
+      status == _requestTimeout ||
+      status == _tooManyRequests) {
     return ServerException(statusCode: status);
   }
   if (status == _unauthorized || status == _forbidden) {

@@ -31,6 +31,14 @@ abstract interface class LedgerRepository {
     required String userId,
   });
 
+  /// Counts [userId]'s own share of a split in their budget, or leaves it
+  /// out. The bill and everyone else's budget stay as they are.
+  Future<Result<void>> setShareInBudget({
+    required String expenseId,
+    required String userId,
+    required bool includeInBudget,
+  });
+
   /// Drops a change the server refused and restores the server's copy.
   Future<Result<void>> discardExpenseChange(String id);
 

@@ -58,7 +58,7 @@ self.addEventListener('push', (event) => {
 	// Always show something: browsers (iOS especially) revoke the subscription of
 	// sites that receive a push without displaying a notification.
 	event.waitUntil(
-		self.registration.showNotification(data.title || 'Divvit', {
+		self.registration.showNotification(data.title || 'Dekh Kar', {
 			body: data.body || '',
 			icon: '/budget-tracker-icon.png',
 			badge: '/budget-tracker-icon.png',

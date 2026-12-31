@@ -14,6 +14,7 @@ class ExpenseSplitModel {
     required this.amountMinor,
     required this.splitType,
     required this.isPaid,
+    required this.includeInBudget,
     this.percentageBasisPoints,
   });
 
@@ -25,6 +26,10 @@ class ExpenseSplitModel {
       amountMinor: JsonReader.paise(json[_amount]),
       splitType: JsonReader.string(json[_splitType]),
       isPaid: JsonReader.boolean(json[_isPaid]),
+      includeInBudget: JsonReader.boolean(
+        json[_includeInBudget],
+        fallback: true,
+      ),
       percentageBasisPoints: JsonReader.optionalPaise(json[_percentage]),
     );
   }
@@ -35,6 +40,7 @@ class ExpenseSplitModel {
   static const String _amount = 'amount';
   static const String _splitType = 'splitType';
   static const String _isPaid = 'isPaid';
+  static const String _includeInBudget = 'includeInBudget';
   static const String _percentage = 'percentage';
 
   final String id;
@@ -42,6 +48,7 @@ class ExpenseSplitModel {
   final int amountMinor;
   final String splitType;
   final bool isPaid;
+  final bool includeInBudget;
   final int? percentageBasisPoints;
 
   ExpenseSplitsCompanion toCompanion(String expenseId) =>
@@ -55,6 +62,7 @@ class ExpenseSplitModel {
         splitType: splitType,
         percentageBasisPoints: Value(percentageBasisPoints),
         isPaid: isPaid,
+        includeInBudget: Value(includeInBudget),
       );
 }
 

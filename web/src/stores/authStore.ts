@@ -5,6 +5,8 @@ import { socketService } from '../api/socketService';
 import { isBeyondGracePeriod } from '../utils/jwt';
 import { toast } from './toastStore';
 import { clearUserData } from '../db';
+import { clearLabelData } from '../services/labelSync';
+import { budgetsInitialState } from './initialState';
 import { disablePush } from '../services/pushService';
 
 async function resetAllStores(): Promise<void> {
@@ -13,13 +15,14 @@ async function resetAllStores(): Promise<void> {
 	} catch (e) {
 		console.warn('Failed to clear user data from IndexedDB:', e);
 	}
+	await clearLabelData();
 	try {
 		const { useTransactionStore } = await import('./transactionStore');
 		useTransactionStore.setState({ transactions: [], allTransactions: [] });
 	} catch {}
 	try {
 		const { useBudgetStore } = await import('./budgetStore');
-		useBudgetStore.setState({ activeBudget: null, allBudgets: [] });
+		useBudgetStore.setState(budgetsInitialState);
 	} catch {}
 	try {
 		const { useSplitStore } = await import('./splitStore');
@@ -124,7 +127,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 		} catch (err: unknown) {
 			const errorMessage = err instanceof Error ? err.message : 'Login failed';
 			set({ error: errorMessage, isLoading: false });
-			toast.error(errorMessage, { title: 'Sign In Failed' });
 			throw err;
 		}
 	},
@@ -143,7 +145,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 					isAuthenticated: true,
 					isLoading: false,
 				});
-				toast.success('Your account has been created!', { title: 'Welcome to Divvit' });
+				toast.success('Your account has been created!', { title: 'Welcome to Dekh Kar' });
 			} else {
 				// Auto login after signup fallback
 				await get().login({ email: userData.email, password: userData.password });
@@ -151,7 +153,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 		} catch (err: unknown) {
 			const errorMessage = err instanceof Error ? err.message : 'Sign up failed';
 			set({ error: errorMessage, isLoading: false });
-			toast.error(errorMessage, { title: 'Sign Up Failed' });
 			throw err;
 		}
 	},
@@ -161,11 +162,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 		try {
 			await requestSignupOtpApi({ email, username });
 			set({ isLoading: false });
-			toast.info('A 6-digit verification code has been sent to your email.', { title: 'Code Sent' });
 		} catch (err: unknown) {
 			const errorMessage = err instanceof Error ? err.message : 'Failed to send verification code';
 			set({ error: errorMessage, isLoading: false });
-			toast.error(errorMessage, { title: 'Verification Failed' });
 			throw err;
 		}
 	},
@@ -175,11 +174,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 		try {
 			await requestOtpApi(email);
 			set({ isLoading: false });
-			toast.info('A 6-digit OTP code has been sent to your email.', { title: 'Code Sent' });
 		} catch (err: unknown) {
 			const errorMessage = err instanceof Error ? err.message : 'Failed to request OTP';
 			set({ error: errorMessage, isLoading: false });
-			toast.error(errorMessage, { title: 'OTP Request Failed' });
 			throw err;
 		}
 	},
@@ -201,7 +198,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 		} catch (err: unknown) {
 			const errorMessage = err instanceof Error ? err.message : 'Failed to verify OTP';
 			set({ error: errorMessage, isLoading: false });
-			toast.error(errorMessage, { title: 'Verification Failed' });
 			throw err;
 		}
 	},

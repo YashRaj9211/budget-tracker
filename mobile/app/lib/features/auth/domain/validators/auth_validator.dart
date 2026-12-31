@@ -8,6 +8,7 @@ abstract final class AuthValidator {
   static const int maxUsernameLength = 20;
 
   static final RegExp _usernamePattern = RegExp(r'^[a-z0-9_]{3,20}$');
+  static final RegExp _emailPattern = RegExp(r'^\S+@\S+\.\S+$');
   static final RegExp _notUsernameChar = RegExp('[^a-z0-9_]');
   static final RegExp _notSuggestionChar = RegExp('[^a-z0-9]');
   static final RegExp _notDigit = RegExp(r'\D');
@@ -49,13 +50,31 @@ abstract final class AuthValidator {
     return null;
   }
 
-  static ValidationReason? validateEmail(String email) =>
-      email.trim().isEmpty ? ValidationReason.emailRequired : null;
+  static ValidationReason? validateEmail(String email) {
+    final trimmed = email.trim();
+    if (trimmed.isEmpty) {
+      return ValidationReason.emailRequired;
+    }
+    return _emailPattern.hasMatch(trimmed)
+        ? null
+        : ValidationReason.emailInvalid;
+  }
+
+  static ValidationReason? validateNewPassword(String password) =>
+      password.length < minPasswordLength
+      ? ValidationReason.passwordTooShort
+      : null;
 
   static ValidationReason? validateCode(String code) =>
       code.length == codeLength ? null : ValidationReason.codeIncomplete;
 
-  static ValidationReason? validateSignup(SignupDetails details) {
+  static ValidationReason? validateSignup(SignupDetails details) =>
+      validateSignupName(details) ??
+      validateEmail(details.email) ??
+      validateNewPassword(details.password);
+
+  /// Name and username.
+  static ValidationReason? validateSignupName(SignupDetails details) {
     if (details.name.trim().isEmpty) {
       return ValidationReason.nameRequired;
     }
@@ -65,12 +84,6 @@ abstract final class AuthValidator {
     }
     if (!isValidUsername(username)) {
       return ValidationReason.usernameInvalid;
-    }
-    if (details.email.trim().isEmpty) {
-      return ValidationReason.emailRequired;
-    }
-    if (details.password.length < minPasswordLength) {
-      return ValidationReason.passwordTooShort;
     }
     return null;
   }

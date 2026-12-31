@@ -77,6 +77,7 @@ func main() {
 		database.Connect()
 		database.MigrateOnStartIfEnabled()
 		services.InitBloomFilter()
+		services.WarnIfPushUnconfigured()
 		go func() {
 			for {
 				time.Sleep(time.Duration(50+rand.Intn(11)) * time.Second)

@@ -12,6 +12,28 @@ export const apiClient = axios.create({
 	timeout: 15000,
 });
 
+/**
+ * An API failure. `status` is the HTTP status, or undefined when no answer came back
+ * (no connection, or the server did not reply in time).
+ */
+export class ApiError extends Error {
+	readonly status?: number;
+	constructor(message: string, status?: number) {
+		super(message);
+		this.name = 'ApiError';
+		this.status = status;
+	}
+}
+
+/**
+ * True when the same request may well work later: no answer came back, or the server said it
+ * is busy or starting up. The request itself was fine, so it must not count against the record.
+ */
+export function isTransientError(err: unknown): boolean {
+	if (!(err instanceof ApiError)) return false;
+	return err.status === undefined || [408, 429, 502, 503, 504].includes(err.status);
+}
+
 let isRefreshing = false;
 let failedQueue: Array<{
 	resolve: (token: string) => void;
@@ -159,9 +181,9 @@ apiClient.interceptors.response.use(
 			}
 
 			const errorMessage = data?.error || data?.message || `Request failed with status ${status}`;
-			return Promise.reject(new Error(errorMessage));
+			return Promise.reject(new ApiError(errorMessage, status));
 		} else if (error.request) {
-			return Promise.reject(new Error('Cannot reach the server. Please check your backend connection.'));
+			return Promise.reject(new ApiError('Cannot reach the server. Please check your backend connection.'));
 		}
 		return Promise.reject(error);
 	}

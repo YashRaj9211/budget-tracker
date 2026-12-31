@@ -7,7 +7,7 @@ import {
 	Check,
 	Loader2,
 	Trash2,
-	RotateCcw,
+	ArrowUp,
 	Sparkles,
 	Calendar as CalendarIcon,
 	ChevronDown,
@@ -52,11 +52,13 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 
 	const [phase, setPhase] = useState<Phase>('listening');
 	const [items, setItems] = useState<VoiceTransaction[]>([]);
-	const [aiRefining, setAiRefining] = useState(false);
+	const [pending, setPending] = useState(0); // AI requests still running
+	const aiRefining = pending > 0;
 	const [saving, setSaving] = useState(false);
 	const [typed, setTyped] = useState('');
-	const userEditedRef = useRef(false);
-	const requestIdRef = useRef(0);
+	const [lastText, setLastText] = useState('');
+	// Bumped on close/save so that late AI replies are ignored
+	const sessionRef = useRef(0);
 
 	const today = dateContext || todayStr();
 
@@ -140,34 +142,40 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 		});
 	}, [categories]);
 
-	// Runs when the user stops talking
+	// Runs when the user stops talking or sends a typed message. New rows are added to the ones already there.
 	const processText = async (text: string) => {
-		const reqId = ++requestIdRef.current;
-		userEditedRef.current = false;
+		const session = sessionRef.current;
 
 		// 1) Instant result from the local parser, so the user sees rows right away
-		setItems(parseVoiceLocally(text, categories, allPaymentMethodNames, today));
+		const local = parseVoiceLocally(text, categories, allPaymentMethodNames, today);
+		setLastText(text);
+		setItems((prev) => [...prev, ...local]);
 		setPhase('review');
 
 		// 2) LLM refines it (better descriptions/categories, Hindi, "yesterday" etc.)
 		if (!isAuthenticated || !navigator.onLine) return;
-		setAiRefining(true);
+		setPending((n) => n + 1);
 		try {
 			const ai = await voiceApi.parse(text, categories, allPaymentMethodNames, today);
-			if (reqId !== requestIdRef.current || userEditedRef.current || ai.length === 0) return;
+			if (session !== sessionRef.current || ai.length === 0) return;
 			const fallbackCat = categories.includes('Other') ? 'Other' : categories[0] ?? 'Other';
-			setItems(
-				ai.map((t) => ({
-					...t,
-					rawCategory: t.category,
-					category: matchFrom(categories, t.category, fallbackCat),
-					account: matchFrom(allPaymentMethodNames, t.account, allPaymentMethodNames[0] ?? 'Cash'),
-				}))
-			);
+			const refined = ai.map((t) => ({
+				...t,
+				rawCategory: t.category,
+				category: matchFrom(categories, t.category, fallbackCat),
+				account: matchFrom(allPaymentMethodNames, t.account, allPaymentMethodNames[0] ?? 'Cash'),
+			}));
+			setItems((prev) => {
+				// Leave this message's rows alone if the user has already edited or removed one
+				if (!local.every((row) => prev.includes(row))) return prev;
+				const at = local.length ? prev.indexOf(local[0]) : prev.length;
+				const others = prev.filter((row) => !local.includes(row));
+				return [...others.slice(0, at), ...refined, ...others.slice(at)];
+			});
 		} catch (err) {
 			console.warn('[voice] AI parse failed, keeping local result', err);
 		} finally {
-			if (reqId === requestIdRef.current) setAiRefining(false);
+			if (session === sessionRef.current) setPending((n) => n - 1);
 		}
 	};
 
@@ -190,21 +198,33 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 	}, [isSupported, start, cancel]);
 
 	const close = () => {
-		requestIdRef.current++; // ignore any late AI reply
+		sessionRef.current++;
 		cancel();
 		onClose();
 	};
 
-	const speakAgain = () => {
-		requestIdRef.current++;
-		setAiRefining(false);
-		setItems([]);
+	const speakMore = () => {
 		setPhase('listening');
 		start();
 	};
 
+	const sendTyped = (e: React.FormEvent) => {
+		e.preventDefault();
+		const text = typed.trim();
+		if (!text || saving) return;
+		cancel();
+		setTyped('');
+		processText(text);
+	};
+
+	// Tapping the text box stops the mic; anything already heard moves into the box to be fixed
+	const startTyping = () => {
+		if (!isListening) return;
+		cancel();
+		if (transcript) setTyped((current) => current || transcript);
+	};
+
 	const updateItem = (i: number, patch: Partial<VoiceTransaction>) => {
-		userEditedRef.current = true;
 		setItems((prev) =>
 			prev.map((t, idx) =>
 				idx === i ? { ...t, ...patch, ...(patch.category !== undefined ? { rawCategory: undefined } : {}) } : t,
@@ -212,7 +232,6 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 		);
 	};
 	const removeItem = (i: number) => {
-		userEditedRef.current = true;
 		setItems((prev) => prev.filter((_, idx) => idx !== i));
 	};
 
@@ -221,7 +240,7 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 
 	const editInForm = (t: VoiceTransaction) => {
 		if (!onEditInForm) return;
-		requestIdRef.current++;
+		sessionRef.current++;
 		cancel();
 		onEditInForm({ ...t, category: t.rawCategory?.trim() || t.category, date: t.date || today });
 	};
@@ -229,8 +248,8 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 	const saveAll = async () => {
 		if (!valid.length) return;
 		setSaving(true);
-		requestIdRef.current++; // a late AI reply must not bring back rows we are saving
-		setAiRefining(false);
+		sessionRef.current++; // a late AI reply must not bring back rows we are saving
+		setPending(0);
 		try {
 			for (const t of valid) {
 				const entry = { ...t, description: t.description.trim(), date: t.date || today };
@@ -269,12 +288,12 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 			{/* Header */}
 			<div className="flex items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
 				<span className="text-sm font-medium text-text-on-ink-muted">
-					{group ? `Split equally with ${group.name}` : phase === 'listening' ? 'Voice entry' : 'Review transactions'}
+					{group ? `Split equally with ${group.name}` : phase === 'listening' ? 'Speak or type' : 'Review transactions'}
 				</span>
 				<button
 					onClick={close}
 					className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center cursor-pointer"
-					aria-label="Close voice entry"
+					aria-label="Close"
 				>
 					<X size={20} />
 				</button>
@@ -284,20 +303,23 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 				{phase === 'listening' && (
 					<div className="flex flex-col items-center pt-8">
 						{/* Mic orb */}
-						<button
-							onClick={isListening ? stop : start}
-							disabled={!isSupported}
-							className="relative w-28 h-28 rounded-full bg-mint text-ink flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
-							aria-label={isListening ? 'Stop listening' : 'Start listening'}
-						>
-							{isListening && (
-								<span className="absolute inset-0 rounded-full bg-mint/40 animate-ping" />
-							)}
-							<Mic size={40} strokeWidth={2} className="relative" />
-						</button>
-						<p className="mt-5 text-sm text-text-on-ink-muted">
-							{isListening ? 'Listening… tap the mic when done' : isSupported ? 'Tap the mic to speak' : ''}
-						</p>
+						{isSupported && (
+							<>
+								<button
+									onClick={isListening ? stop : start}
+									className="relative w-28 h-28 rounded-full bg-mint text-ink flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+									aria-label={isListening ? 'Stop listening' : 'Start listening'}
+								>
+									{isListening && (
+										<span className="absolute inset-0 rounded-full bg-mint/40 animate-ping" />
+									)}
+									<Mic size={40} strokeWidth={2} className="relative" />
+								</button>
+								<p className="mt-5 text-sm text-text-on-ink-muted">
+									{isListening ? 'Listening… tap the mic when done' : 'Tap the mic to speak, or type below'}
+								</p>
+							</>
+						)}
 
 						{/* Live transcript */}
 						<p className="mt-8 min-h-[4rem] text-center text-2xl font-medium leading-snug">
@@ -325,30 +347,20 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 							</p>
 						)}
 
-						{/* Typing fallback (no mic support / permission denied) */}
-						{(!isSupported || error) && (
-							<form
-								className="mt-6 w-full flex gap-2"
-								onSubmit={(e) => {
-									e.preventDefault();
-									if (typed.trim()) processText(typed.trim());
-								}}
+						{!isListening && items.length > 0 && (
+							<button
+								onClick={() => setPhase('review')}
+								className="mt-6 px-4 py-2 rounded-full bg-white/10 text-sm cursor-pointer"
 							>
-								<input
-									value={typed}
-									onChange={(e) => setTyped(e.target.value)}
-									placeholder="Type: 20 snacks 400 dinner"
-									className="flex-1 rounded-xl bg-white/10 px-4 py-3 outline-none placeholder:text-text-on-ink-muted"
-								/>
-								<button className="px-4 rounded-xl bg-mint text-ink font-medium cursor-pointer">Go</button>
-							</form>
+								Back to {items.length} {items.length > 1 ? 'entries' : 'entry'}
+							</button>
 						)}
 					</div>
 				)}
 
 				{phase === 'review' && (
 					<div className="pt-2">
-						<p className="text-sm text-text-on-ink-muted italic mb-3">“{transcript || typed}”</p>
+						<p className="text-sm text-text-on-ink-muted italic mb-3">“{lastText}”</p>
 						<div className="flex items-center justify-between gap-2 mb-3 h-5 text-xs text-text-on-ink-muted">
 							{aiRefining ? (
 								<span className="flex items-center gap-1.5 text-mint">
@@ -366,7 +378,7 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 
 						{items.length === 0 && !aiRefining && (
 							<p className="text-center py-10 text-text-on-ink-muted">
-								No amounts found. Try saying “200 for lunch”.
+								No amounts found. Try “200 for lunch”.
 							</p>
 						)}
 
@@ -518,25 +530,54 @@ export const VoiceCaptureOverlay: React.FC<Props> = ({ onClose, dateContext, onE
 				)}
 			</div>
 
-			{/* Footer actions */}
-			{phase === 'review' && (
-				<div className="flex gap-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10">
-					<button
-						onClick={speakAgain}
-						className="h-12 px-4 rounded-full bg-white/10 flex items-center gap-2 cursor-pointer"
-					>
-						<RotateCcw size={18} /> Again
-					</button>
+			{/* Footer: chat bar, plus the save button while reviewing */}
+			<div className="flex flex-col gap-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10">
+				<form onSubmit={sendTyped} className="flex gap-2">
+					<input
+						value={typed}
+						onChange={(e) => setTyped(e.target.value)}
+						onFocus={startTyping}
+						autoFocus={!isSupported}
+						disabled={saving}
+						maxLength={1000}
+						enterKeyHint="send"
+						aria-label="Type your transactions"
+						placeholder={items.length > 0 ? 'Add more…' : 'Type: 20 snacks 400 dinner'}
+						className="flex-1 min-w-0 h-12 rounded-full bg-white/10 px-5 outline-none focus:bg-white/15 placeholder:text-text-on-ink-muted"
+					/>
+					{phase === 'review' && isSupported && !typed.trim() ? (
+						<button
+							type="button"
+							onClick={speakMore}
+							disabled={saving}
+							className="w-12 h-12 shrink-0 rounded-full bg-white/10 flex items-center justify-center cursor-pointer"
+							aria-label="Add more by voice"
+						>
+							<Mic size={20} />
+						</button>
+					) : (
+						<button
+							type="submit"
+							disabled={!typed.trim() || saving}
+							className="w-12 h-12 shrink-0 rounded-full bg-mint text-ink flex items-center justify-center cursor-pointer disabled:opacity-40"
+							aria-label="Send"
+						>
+							<ArrowUp size={20} />
+						</button>
+					)}
+				</form>
+
+				{phase === 'review' && (
 					<button
 						onClick={saveAll}
 						disabled={!valid.length || saving}
-						className="flex-1 h-12 rounded-full bg-mint text-ink font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+						className="h-12 shrink-0 rounded-full bg-mint text-ink font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
 					>
 						{saving ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
 						Add {valid.length || ''} {total > 0 && `· ₹${total.toLocaleString()}`}
 					</button>
-				</div>
-			)}
+				)}
+			</div>
 		</div>,
 		document.body
 	);

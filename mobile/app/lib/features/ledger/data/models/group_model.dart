@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_app/core/database/app_database.dart';
 import 'package:flutter_app/core/database/daos/groups_dao.dart';
 import 'package:flutter_app/core/utils/json_reader.dart';
+import 'package:flutter_app/features/ledger/data/models/expense_changes_model.dart';
 import 'package:flutter_app/features/ledger/data/models/expense_model.dart';
 import 'package:flutter_app/features/ledger/data/models/person_model.dart';
 
@@ -94,7 +95,11 @@ class GroupModel {
 
 /// `GET /split/overview`.
 class SplitOverviewModel {
-  const SplitOverviewModel({required this.groups, required this.expenses});
+  const SplitOverviewModel({
+    required this.groups,
+    required this.expenses,
+    this.ids,
+  });
 
   factory SplitOverviewModel.fromJson(Map<String, dynamic> json) =>
       SplitOverviewModel(
@@ -104,7 +109,12 @@ class SplitOverviewModel {
         expenses: JsonReader.mapList(json[_expenses])
             .map(ExpenseModel.fromJson)
             .toList(),
+        ids: ExpenseChangesModel.idsFrom(json[ExpenseChangesModel.idsKey]),
       );
+
+  /// Every expense the user can see, when [expenses] holds only what
+  /// changed. Null when [expenses] is the whole list.
+  final Set<String>? ids;
 
   static const String _groups = 'groups';
   static const String _expenses = 'expenses';

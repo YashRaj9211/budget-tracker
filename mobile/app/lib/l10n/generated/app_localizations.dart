@@ -94,13 +94,13 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Divvit'**
+  /// **'Dekh Kar'**
   String get appTitle;
 
   /// No description provided for @brandName.
   ///
   /// In en, this message translates to:
-  /// **'divvit'**
+  /// **'Dekh Kar'**
   String get brandName;
 
   /// No description provided for @brandTagline.
@@ -112,7 +112,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Track what you spend. Split what you share'**
+  /// **'Track what you spend.\nSplit what you share'**
   String get welcomeTitle;
 
   /// No description provided for @welcomeDescription.
@@ -142,7 +142,7 @@ abstract class AppLocalizations {
   /// No description provided for @authLoadingSetup.
   ///
   /// In en, this message translates to:
-  /// **'Setting up your budget'**
+  /// **'Setting up your account'**
   String get authLoadingSetup;
 
   /// No description provided for @authLoadingHint.
@@ -163,77 +163,17 @@ abstract class AppLocalizations {
   /// **'Sign in'**
   String get loginTitle;
 
-  /// No description provided for @loginSubtitlePassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in to access your budget and split balances'**
-  String get loginSubtitlePassword;
-
-  /// No description provided for @loginSubtitleCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in password-free with a secure email code'**
-  String get loginSubtitleCode;
-
-  /// No description provided for @loginCodeTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Check your email'**
-  String get loginCodeTitle;
-
-  /// No description provided for @loginCodeSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'We sent a 6-digit code to {email}'**
-  String loginCodeSubtitle(String email);
-
-  /// No description provided for @signupTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Create your account'**
-  String get signupTitle;
-
-  /// No description provided for @signupSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Join divvit to track your budget and split bills'**
-  String get signupSubtitle;
-
-  /// No description provided for @signupCodeTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Check your email'**
-  String get signupCodeTitle;
-
-  /// No description provided for @signupCodeSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'We sent a 6-digit code to {email}'**
-  String signupCodeSubtitle(String email);
-
   /// No description provided for @fullNameLabel.
   ///
   /// In en, this message translates to:
   /// **'Full name'**
   String get fullNameLabel;
 
-  /// No description provided for @fullNameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'e.g. Yash Raj'**
-  String get fullNameHint;
-
   /// No description provided for @usernameLabel.
   ///
   /// In en, this message translates to:
   /// **'Username'**
   String get usernameLabel;
-
-  /// No description provided for @usernameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'yashraj'**
-  String get usernameHint;
 
   /// No description provided for @emailLabel.
   ///
@@ -253,83 +193,23 @@ abstract class AppLocalizations {
   /// **'Password'**
   String get passwordLabel;
 
-  /// No description provided for @passwordHint.
-  ///
-  /// In en, this message translates to:
-  /// **'••••••••'**
-  String get passwordHint;
-
-  /// No description provided for @phoneLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Phone Number'**
-  String get phoneLabel;
-
-  /// No description provided for @optionalLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'(optional)'**
-  String get optionalLabel;
-
-  /// No description provided for @phoneHint.
-  ///
-  /// In en, this message translates to:
-  /// **'+91 98765 43210'**
-  String get phoneHint;
-
   /// No description provided for @usernameChecking.
   ///
   /// In en, this message translates to:
-  /// **'Checking availability…'**
+  /// **'Checking…'**
   String get usernameChecking;
 
   /// No description provided for @usernameAvailable.
   ///
   /// In en, this message translates to:
-  /// **'@{username} is available'**
+  /// **'@{username} is free'**
   String usernameAvailable(String username);
 
   /// No description provided for @usernameUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Username is not available'**
+  /// **'That username is taken'**
   String get usernameUnavailable;
-
-  /// No description provided for @signInWithPasswordInstead.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in with password instead'**
-  String get signInWithPasswordInstead;
-
-  /// No description provided for @forgotPasswordUseCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Forgot password? Sign in with Email OTP'**
-  String get forgotPasswordUseCode;
-
-  /// No description provided for @continueToVerification.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue to Verification'**
-  String get continueToVerification;
-
-  /// No description provided for @verifyAndCreateAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Verify and create account'**
-  String get verifyAndCreateAccount;
-
-  /// No description provided for @sendVerificationCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Send Verification Code'**
-  String get sendVerificationCode;
-
-  /// No description provided for @verifyAndSignIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Verify and sign in'**
-  String get verifyAndSignIn;
 
   /// No description provided for @processing.
   ///
@@ -337,65 +217,29 @@ abstract class AppLocalizations {
   /// **'Processing…'**
   String get processing;
 
-  /// No description provided for @codeSentTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Code sent to'**
-  String get codeSentTo;
-
-  /// No description provided for @changeDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'Change details'**
-  String get changeDetails;
-
-  /// No description provided for @changeEmail.
-  ///
-  /// In en, this message translates to:
-  /// **'Change email'**
-  String get changeEmail;
-
   /// No description provided for @resendCode.
   ///
   /// In en, this message translates to:
-  /// **'Resend code'**
+  /// **'Send again'**
   String get resendCode;
 
   /// No description provided for @resendCodeIn.
   ///
   /// In en, this message translates to:
-  /// **'Resend in {seconds}s'**
+  /// **'Send again in {seconds}s'**
   String resendCodeIn(int seconds);
 
   /// No description provided for @noAccountPrompt.
   ///
   /// In en, this message translates to:
-  /// **'Don\'t have an account?'**
+  /// **'New here?'**
   String get noAccountPrompt;
-
-  /// No description provided for @haveAccountPrompt.
-  ///
-  /// In en, this message translates to:
-  /// **'Already have an account?'**
-  String get haveAccountPrompt;
 
   /// No description provided for @goBack.
   ///
   /// In en, this message translates to:
   /// **'Go back'**
   String get goBack;
-
-  /// No description provided for @showPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Show password'**
-  String get showPassword;
-
-  /// No description provided for @hidePassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide password'**
-  String get hidePassword;
 
   /// No description provided for @verificationCodeLabel.
   ///
@@ -406,7 +250,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorNameRequired.
   ///
   /// In en, this message translates to:
-  /// **'Please enter your full name'**
+  /// **'Enter your name'**
   String get errorNameRequired;
 
   /// No description provided for @errorUsernameRequired.
@@ -418,25 +262,25 @@ abstract class AppLocalizations {
   /// No description provided for @errorUsernameInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Username must be 3-20 characters: letters, numbers or underscore'**
+  /// **'Usernames need 3 to 20 letters, numbers or underscores'**
   String get errorUsernameInvalid;
 
   /// No description provided for @errorEmailRequired.
   ///
   /// In en, this message translates to:
-  /// **'Please enter your email address'**
+  /// **'Enter your email'**
   String get errorEmailRequired;
 
   /// No description provided for @errorPasswordRequired.
   ///
   /// In en, this message translates to:
-  /// **'Please enter your password'**
+  /// **'Enter your password'**
   String get errorPasswordRequired;
 
   /// No description provided for @errorPasswordTooShort.
   ///
   /// In en, this message translates to:
-  /// **'Password must be at least 6 characters'**
+  /// **'Use at least 6 characters'**
   String get errorPasswordTooShort;
 
   /// No description provided for @errorCodeIncomplete.
@@ -1074,6 +918,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Count in budget'**
   String get countInBudget;
+
+  /// No description provided for @countShareInBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Count my share ({amount}) in budget'**
+  String countShareInBudget(String amount);
+
+  /// No description provided for @countShareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only changes your budget. It stays in your total spending.'**
+  String get countShareHint;
+
+  /// No description provided for @lentNotSpending.
+  ///
+  /// In en, this message translates to:
+  /// **'The {amount} you lend is never counted as spending.'**
+  String lentNotSpending(String amount);
 
   /// No description provided for @saveChanges.
   ///
@@ -3474,6 +3336,371 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{amount} marked as settled for this expense'**
   String settledMessage(String amount);
+
+  /// No description provided for @introGetStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get introGetStarted;
+
+  /// No description provided for @introSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get introSkip;
+
+  /// No description provided for @introStepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{step} of {total}'**
+  String introStepOf(int step, int total);
+
+  /// No description provided for @introBudgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What can you spend in the next 30 days?'**
+  String get introBudgetTitle;
+
+  /// No description provided for @introBudgetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag, or tap the amount to type it.'**
+  String get introBudgetBody;
+
+  /// No description provided for @introAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget for the next 30 days, in rupees'**
+  String get introAmountLabel;
+
+  /// No description provided for @introPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a day'**
+  String introPerDay(String amount);
+
+  /// No description provided for @introSetAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {amount}'**
+  String introSetAmount(String amount);
+
+  /// No description provided for @introEnterAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount'**
+  String get introEnterAmount;
+
+  /// No description provided for @introStackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget for the next 30 days'**
+  String get introStackHint;
+
+  /// No description provided for @introSpendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on, buy something'**
+  String get introSpendTitle;
+
+  /// No description provided for @introSpendIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'This is practice, so nothing is saved.'**
+  String get introSpendIdle;
+
+  /// No description provided for @introSpendUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop here and tomorrow gives you {amount}.'**
+  String introSpendUnder(String amount);
+
+  /// No description provided for @introSpendOver.
+  ///
+  /// In en, this message translates to:
+  /// **'You went over, so tomorrow drops to {amount}.'**
+  String introSpendOver(String amount);
+
+  /// No description provided for @introSpendAll.
+  ///
+  /// In en, this message translates to:
+  /// **'That is the whole budget. Nothing is left for the other 29 days.'**
+  String get introSpendAll;
+
+  /// No description provided for @introLeftToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Left for today'**
+  String get introLeftToday;
+
+  /// No description provided for @introOverToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Over for today'**
+  String get introOverToday;
+
+  /// No description provided for @introItemChai.
+  ///
+  /// In en, this message translates to:
+  /// **'Chai'**
+  String get introItemChai;
+
+  /// No description provided for @introItemAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get introItemAuto;
+
+  /// No description provided for @introItemLunch.
+  ///
+  /// In en, this message translates to:
+  /// **'Lunch'**
+  String get introItemLunch;
+
+  /// No description provided for @introItemMovie.
+  ///
+  /// In en, this message translates to:
+  /// **'Movie'**
+  String get introItemMovie;
+
+  /// No description provided for @introItemShoes.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoes'**
+  String get introItemShoes;
+
+  /// No description provided for @introSplitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dinner was {amount}.\nWho joined you?'**
+  String introSplitTitle(String amount);
+
+  /// No description provided for @introSplitIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'You paid the bill. Tap the friends who ate with you.'**
+  String get introSplitIdle;
+
+  /// No description provided for @introOwesOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} owes you {amount}.'**
+  String introOwesOne(String first, String amount);
+
+  /// No description provided for @introOwesTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second} each owe you {amount}.'**
+  String introOwesTwo(String first, String second, String amount);
+
+  /// No description provided for @introOwesThree.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, {second} and {third} each owe you {amount}.'**
+  String introOwesThree(
+    String first,
+    String second,
+    String third,
+    String amount,
+  );
+
+  /// No description provided for @introFriendMeera.
+  ///
+  /// In en, this message translates to:
+  /// **'Meera'**
+  String get introFriendMeera;
+
+  /// No description provided for @introFriendKabir.
+  ///
+  /// In en, this message translates to:
+  /// **'Kabir'**
+  String get introFriendKabir;
+
+  /// No description provided for @introFriendZoya.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoya'**
+  String get introFriendZoya;
+
+  /// No description provided for @introContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get introContinue;
+
+  /// No description provided for @introReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your budget is ready'**
+  String get introReadyTitle;
+
+  /// No description provided for @introReadyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account and this card will be on your home screen.'**
+  String get introReadyBody;
+
+  /// No description provided for @introChangeAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the amount'**
+  String get introChangeAmount;
+
+  /// No description provided for @errorEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an email like name@example.com'**
+  String get errorEmailInvalid;
+
+  /// No description provided for @signupNameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s your name?'**
+  String get signupNameTitle;
+
+  /// No description provided for @signupNameNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends see it on the bills you share.'**
+  String get signupNameNote;
+
+  /// No description provided for @usernameWillBe.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll be @{username}'**
+  String usernameWillBe(String username);
+
+  /// No description provided for @signupEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s your email?'**
+  String get signupEmailTitle;
+
+  /// No description provided for @signupEmailNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We send a 6-digit code to check it is yours.'**
+  String get signupEmailNote;
+
+  /// No description provided for @addPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a phone number'**
+  String get addPhone;
+
+  /// No description provided for @phoneOptionalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number (optional)'**
+  String get phoneOptionalLabel;
+
+  /// No description provided for @signupPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password'**
+  String get signupPasswordTitle;
+
+  /// No description provided for @passwordAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {count} characters.'**
+  String passwordAtLeast(int count);
+
+  /// No description provided for @passwordMoreToGo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more to go.'**
+  String passwordMoreToGo(int count);
+
+  /// No description provided for @passwordLongEnough.
+  ///
+  /// In en, this message translates to:
+  /// **'That is long enough.'**
+  String get passwordLongEnough;
+
+  /// No description provided for @sendMyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send my code'**
+  String get sendMyCode;
+
+  /// No description provided for @signInInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in instead'**
+  String get signInInstead;
+
+  /// No description provided for @codeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email'**
+  String get codeTitle;
+
+  /// No description provided for @codeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6 digits we sent to'**
+  String get codeNote;
+
+  /// No description provided for @codeNothingYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet?'**
+  String get codeNothingYet;
+
+  /// No description provided for @change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get change;
+
+  /// No description provided for @show.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get show;
+
+  /// No description provided for @hide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get hide;
+
+  /// No description provided for @loginByCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with a code'**
+  String get loginByCodeTitle;
+
+  /// No description provided for @loginByCodeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We email you 6 digits, no password needed.'**
+  String get loginByCodeNote;
+
+  /// No description provided for @loginUseCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Email me a code instead'**
+  String get loginUseCode;
+
+  /// No description provided for @loginUsePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Use my password'**
+  String get loginUsePassword;
+
+  /// No description provided for @createAnAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account'**
+  String get createAnAccount;
+
+  /// No description provided for @memberCardBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} for your first 30 days'**
+  String memberCardBudget(String amount);
 }
 
 class _AppLocalizationsDelegate

@@ -2,9 +2,11 @@ import 'package:bloc/bloc.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 
 import 'package:flutter_app/core/data/entry_preferences_store.dart';
+import 'package:flutter_app/core/error/result.dart';
 import 'package:flutter_app/core/utils/stream_combine.dart';
 import 'package:flutter_app/features/ledger/domain/usecases/delete_expense_use_case.dart';
 import 'package:flutter_app/features/ledger/domain/usecases/settle_share_use_case.dart';
+import 'package:flutter_app/features/ledger/domain/usecases/set_share_in_budget_use_case.dart';
 import 'package:flutter_app/features/ledger/domain/usecases/watch_categories_use_case.dart';
 import 'package:flutter_app/features/ledger/domain/usecases/watch_expenses_use_case.dart';
 import 'package:flutter_app/features/transactions/presentation/bloc/transaction_details_event.dart';
@@ -17,10 +19,12 @@ class TransactionDetailsBloc
     required this._watchCategoriesUseCase,
     required this._deleteExpenseUseCase,
     required this._settleShareUseCase,
+    required this._setShareInBudgetUseCase,
     required this._entryPreferences,
   }) : super(const TransactionDetailsState()) {
     on<WatchTransaction>(_onWatch, transformer: restartable());
     on<DeleteTransaction>(_onDelete, transformer: droppable());
+    on<ChangeShareInBudget>(_onChangeBudget, transformer: sequential());
     on<SettleShare>(_onSettle, transformer: droppable());
   }
 
@@ -28,6 +32,7 @@ class TransactionDetailsBloc
   final WatchCategoriesUseCase _watchCategoriesUseCase;
   final DeleteExpenseUseCase _deleteExpenseUseCase;
   final SettleShareUseCase _settleShareUseCase;
+  final SetShareInBudgetUseCase _setShareInBudgetUseCase;
   final EntryPreferencesStore _entryPreferences;
 
   Future<void> _onWatch(
@@ -91,6 +96,30 @@ class TransactionDetailsBloc
         (_) => state.copyWith(status: TransactionDetailsStatus.deleted),
       ),
     );
+  }
+
+  /// The new value comes back through the watched expense.
+  Future<void> _onChangeBudget(
+    ChangeShareInBudget event,
+    Emitter<TransactionDetailsState> emit,
+  ) async {
+    final expense = state.expense;
+    if (expense == null) {
+      return;
+    }
+    final result = await _setShareInBudgetUseCase(
+      expenseId: expense.id,
+      userId: event.userId,
+      includeInBudget: event.includeInBudget,
+    );
+    if (result case Failed<void>(:final failure)) {
+      emit(
+        state.copyWith(
+          status: TransactionDetailsStatus.failure,
+          failure: failure,
+        ),
+      );
+    }
   }
 
   Future<void> _onSettle(

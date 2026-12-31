@@ -7,7 +7,7 @@ import 'package:flutter_app/features/auth/presentation/bloc/auth_form_types.dart
 final class SignupState extends Equatable {
   const SignupState({
     this.status = AuthFormStatus.initial,
-    this.step = AuthFormStep.details,
+    this.step = SignupStep.name,
     this.name = '',
     this.username = '',
     this.isUsernameEdited = false,
@@ -20,11 +20,12 @@ final class SignupState extends Equatable {
     this.code = '',
     this.resendSecondsLeft = 0,
     this.usernameFocusRequest = 0,
+    this.starterAmountMinor,
     this.failure,
   });
 
   final AuthFormStatus status;
-  final AuthFormStep step;
+  final SignupStep step;
   final String name;
   final String username;
 
@@ -43,6 +44,9 @@ final class SignupState extends Equatable {
   /// Incremented when the username field should take focus (409 from the
   /// server: the name was taken).
   final int usernameFocusRequest;
+
+  /// Budget from the intro that this account starts with.
+  final int? starterAmountMinor;
   final Failure? failure;
 
   bool get isSubmitting => status == AuthFormStatus.submitting;
@@ -57,7 +61,7 @@ final class SignupState extends Equatable {
 
   SignupState copyWith({
     AuthFormStatus? status,
-    AuthFormStep? step,
+    SignupStep? step,
     String? name,
     String? username,
     bool? isUsernameEdited,
@@ -70,6 +74,7 @@ final class SignupState extends Equatable {
     String? code,
     int? resendSecondsLeft,
     int? usernameFocusRequest,
+    int? starterAmountMinor,
     Failure? failure,
     bool clearFailure = false,
   }) {
@@ -91,6 +96,7 @@ final class SignupState extends Equatable {
       code: code ?? this.code,
       resendSecondsLeft: resendSecondsLeft ?? this.resendSecondsLeft,
       usernameFocusRequest: usernameFocusRequest ?? this.usernameFocusRequest,
+      starterAmountMinor: starterAmountMinor ?? this.starterAmountMinor,
       failure: clearFailure ? null : (failure ?? this.failure),
     );
   }
@@ -111,6 +117,7 @@ final class SignupState extends Equatable {
     code,
     resendSecondsLeft,
     usernameFocusRequest,
+    starterAmountMinor,
     failure,
   ];
 }

@@ -51,6 +51,7 @@ final class ExpenseSplitEntity extends Equatable {
     required this.amountMinor,
     required this.splitType,
     required this.isPaid,
+    this.includeInBudget = true,
     this.percentageBasisPoints,
   });
 
@@ -59,6 +60,9 @@ final class ExpenseSplitEntity extends Equatable {
   final int amountMinor;
   final SplitType splitType;
   final bool isPaid;
+
+  /// Whether this person counts the share in their own budget.
+  final bool includeInBudget;
 
   /// 33.33 % → 3333.
   final int? percentageBasisPoints;
@@ -72,6 +76,7 @@ final class ExpenseSplitEntity extends Equatable {
     amountMinor,
     splitType,
     isPaid,
+    includeInBudget,
     percentageBasisPoints,
   ];
 }
@@ -110,6 +115,8 @@ final class ExpenseEntity extends Equatable {
   final String? note;
   final ExpenseType type;
   final bool isSettlement;
+
+  /// For personal records. On a split, each [ExpenseSplitEntity] has its own.
   final bool includeInBudget;
   final CalendarDate expenseDate;
   final DateTime createdAt;

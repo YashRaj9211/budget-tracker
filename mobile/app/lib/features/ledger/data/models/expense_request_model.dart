@@ -30,6 +30,8 @@ class ExpenseRequestModel {
               _amount: Money.toApiAmount(split.amountMinor),
               _splitType: split.splitType.value,
               _isPaid: split.isPaid,
+              // The server reads it on my own share only.
+              _includeInBudget: split.includeInBudget,
               if (split.percentageBasisPoints case final percentage?)
                 _percentage: Money.toApiAmount(percentage),
             },

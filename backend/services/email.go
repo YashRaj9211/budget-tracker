@@ -42,7 +42,7 @@ func SendOTP(email, otp, templateName, subject string) error {
 	}
 
 	params := &resend.SendEmailRequest{
-		From:    "Divvit <hello@dekhkar.prjly.org>", // Updated to include friendly name
+		From:    "Dekh Kar <hello@dekhkar.prjly.org>", // Updated to include friendly name
 		To:      []string{email},
 		Subject: subject,
 		Html:    body.String(),
@@ -107,9 +107,9 @@ func SendFriendRequestEmail(toEmail, recipientName, senderName, senderEmail stri
 		return err
 	}
 
-	subject := fmt.Sprintf("%s sent you a friend request on Divvit", displayName)
+	subject := fmt.Sprintf("%s sent you a friend request on Dekh Kar", displayName)
 	params := &resend.SendEmailRequest{
-		From:    "Divvit <hello@dekhkar.prjly.org>",
+		From:    "Dekh Kar <hello@dekhkar.prjly.org>",
 		To:      []string{toEmail},
 		Subject: subject,
 		Html:    body.String(),

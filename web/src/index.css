@@ -76,6 +76,10 @@ button {
 	/* Type */
 	--font-sans: "Poppins", "Plus Jakarta Sans", system-ui, sans-serif;
 
+	/* Intro stages: the same in both themes */
+	--color-stage-sage: #D6DDD3;
+	--color-stage-butter: #FFF3C4;
+
 	/* Old Brutalist Tokens (kept temporarily to avoid breaking changes) */
 	--color-pastel-pink: #fecaca;
 	--color-pastel-blue: #bde2ff;
@@ -218,7 +222,7 @@ button {
 	scrollbar-width: none;
 }
 /* Pastel accent surfaces stay light in dark mode, so text on them keeps light-theme contrast */
-.dark :is([class~="bg-mint"], [class~="bg-lavender"], [class~="bg-pastel-pink"], [class~="bg-pastel-blue"], [class~="bg-pastel-purple"], [class~="bg-pastel-yellow"], [class~="bg-pastel-green"]) {
+.dark :is([class~="bg-mint"], [class~="bg-lavender"], [class~="bg-stage-sage"], [class~="bg-stage-butter"], [class~="bg-pastel-pink"], [class~="bg-pastel-blue"], [class~="bg-pastel-purple"], [class~="bg-pastel-yellow"], [class~="bg-pastel-green"]) {
 	--color-text: #1C1C1C;
 	--color-text-muted: #4E544C;
 	--color-mint-deep: #2E7D32;

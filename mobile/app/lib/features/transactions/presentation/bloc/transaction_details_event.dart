@@ -20,6 +20,20 @@ final class DeleteTransaction extends TransactionDetailsEvent {
   const DeleteTransaction();
 }
 
+/// Counts [userId]'s own share of a split in their budget, or leaves it out.
+final class ChangeShareInBudget extends TransactionDetailsEvent {
+  const ChangeShareInBudget({
+    required this.userId,
+    required this.includeInBudget,
+  });
+
+  final String userId;
+  final bool includeInBudget;
+
+  @override
+  List<Object?> get props => [userId, includeInBudget];
+}
+
 /// Marks [userId]'s share of a split as paid.
 final class SettleShare extends TransactionDetailsEvent {
   const SettleShare(this.userId);

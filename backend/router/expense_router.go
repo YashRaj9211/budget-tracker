@@ -13,6 +13,8 @@ func ExpenseRouter(r *gin.RouterGroup) {
 	r.POST("/expenses", handlers.CreateExpense)
 	r.GET("/expenses", handlers.GetUserExpenses)
 	r.PUT("/expenses/:expenseId", handlers.UpdateExpense)
+	r.PATCH("/expenses/:expenseId/category", handlers.SetExpenseCategory)
+	r.PATCH("/expenses/:expenseId/budget", handlers.SetShareInBudget)
 	r.PUT("/expenses/settle/:splitId", handlers.SettleExpense)
 	r.DELETE("/expenses/:expenseId", handlers.DeleteExpense)
 }

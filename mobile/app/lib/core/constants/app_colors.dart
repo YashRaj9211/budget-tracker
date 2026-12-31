@@ -44,6 +44,46 @@ abstract final class AppColors {
   static const Color textOnAccent = Color(0xFF1C1C1C);
   static const Color textOnAccentMuted = Color(0xFF4E544C);
 
+  /// Ink 25% (`border-ink/25`): underline of the intro amount.
+  static const Color underlineOnAccent = Color(0x401E1E1E);
+
+  // Clay of the intro characters (`onboarding/blobs.ts`).
+  static const Color clayYouLeftFrom = Color(0xFF5C5C5A);
+  static const Color clayYouLeftTo = Color(0xFF4A4B47);
+  static const Color clayYouRightFrom = Color(0xFF2A2B27);
+  static const Color clayYouRightTo = Color(0xFF262823);
+  static const Color clayYouLid = Color(0xFF3C3D39);
+  static const Color clayYouCrease = Color(0xFF8D8E88);
+  static const Color clayMeeraLeftFrom = Color(0xFF6AA56C);
+  static const Color clayMeeraLeftTo = Color(0xFF437A46);
+  static const Color clayMeeraRightFrom = Color(0xFF42713D);
+  static const Color clayMeeraRightTo = Color(0xFF3A6339);
+  static const Color clayMeeraLid = Color(0xFF4B8A4E);
+  static const Color clayMeeraCrease = Color(0xFF1F4A24);
+  static const Color clayKabirLeftFrom = Color(0xFFACA1D2);
+  static const Color clayKabirLeftTo = Color(0xFF8F80BD);
+  static const Color clayKabirRightFrom = Color(0xFF8373A6);
+  static const Color clayKabirRightTo = Color(0xFF6F5F95);
+  static const Color clayKabirLid = Color(0xFF9486C4);
+  static const Color clayKabirCrease = Color(0xFF4B3F78);
+  static const Color clayZoyaLid = Color(0xFFD8CBB3);
+  static const Color clayZoyaCrease = Color(0xFFB5A78C);
+  static const Color clayHolderLeftFrom = Color(0xFF575855);
+  static const Color clayHolderLeftTo = Color(0xFF45463F);
+  static const Color clayHolderRightFrom = Color(0xFF282925);
+  static const Color clayHolderRightTo = Color(0xFF2D2E2A);
+  static const Color clayHolderLid = Color(0xFF3C3D39);
+  static const Color clayHolderCrease = Color(0xFF8D8E88);
+  static const Color clayMailLeftFrom = Color(0xFF545552);
+  static const Color clayMailLeftTo = Color(0xFF40413D);
+  static const Color clayMailRightFrom = Color(0xFF282925);
+  static const Color clayMailRightTo = Color(0xFF252622);
+  static const Color clayMailLid = Color(0xFF3C3D39);
+  static const Color clayMailCrease = Color(0xFF8D8E88);
+  static const Color pupilShine = Color(0xFF55564F);
+  static const Color pupil = Color(0xFF2B2B28);
+  static const Color pupilEdge = Color(0xFF1C1C1A);
+
   // Status.
   static const Color dangerLight = Color(0xFFC62828);
   static const Color dangerSoftLight = Color(0xFFFBE3E3);
@@ -133,6 +173,9 @@ abstract final class AppColors {
   static const Color white10 = Color(0x1AFFFFFF);
 
   static const Color white100 = Color(0xFFFFFFFF);
+
+  /// Empty line of the member card (`bg-black/[0.07]`).
+  static const Color blankLine = Color(0x12000000);
   static const Color white70 = Color(0xB3FFFFFF);
   static const Color white60 = Color(0x99FFFFFF);
   static const Color white40 = Color(0x66FFFFFF);

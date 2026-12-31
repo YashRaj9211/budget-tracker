@@ -1715,6 +1715,21 @@ class $ExpenseSplitsTable extends ExpenseSplits
       'CHECK ("is_paid" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _includeInBudgetMeta = const VerificationMeta(
+    'includeInBudget',
+  );
+  @override
+  late final GeneratedColumn<bool> includeInBudget = GeneratedColumn<bool>(
+    'include_in_budget',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("include_in_budget" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1726,6 +1741,7 @@ class $ExpenseSplitsTable extends ExpenseSplits
     splitType,
     percentageBasisPoints,
     isPaid,
+    includeInBudget,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1808,6 +1824,15 @@ class $ExpenseSplitsTable extends ExpenseSplits
     } else if (isInserting) {
       context.missing(_isPaidMeta);
     }
+    if (data.containsKey('include_in_budget')) {
+      context.handle(
+        _includeInBudgetMeta,
+        includeInBudget.isAcceptableOrUnknown(
+          data['include_in_budget']!,
+          _includeInBudgetMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1853,6 +1878,10 @@ class $ExpenseSplitsTable extends ExpenseSplits
         DriftSqlType.bool,
         data['${effectivePrefix}is_paid'],
       )!,
+      includeInBudget: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}include_in_budget'],
+      )!,
     );
   }
 
@@ -1874,6 +1903,9 @@ class ExpenseSplitRow extends DataClass implements Insertable<ExpenseSplitRow> {
   final String splitType;
   final int? percentageBasisPoints;
   final bool isPaid;
+
+  /// Whether this person counts the share in their own budget.
+  final bool includeInBudget;
   const ExpenseSplitRow({
     required this.id,
     required this.expenseId,
@@ -1884,6 +1916,7 @@ class ExpenseSplitRow extends DataClass implements Insertable<ExpenseSplitRow> {
     required this.splitType,
     this.percentageBasisPoints,
     required this.isPaid,
+    required this.includeInBudget,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1899,6 +1932,7 @@ class ExpenseSplitRow extends DataClass implements Insertable<ExpenseSplitRow> {
       map['percentage_basis_points'] = Variable<int>(percentageBasisPoints);
     }
     map['is_paid'] = Variable<bool>(isPaid);
+    map['include_in_budget'] = Variable<bool>(includeInBudget);
     return map;
   }
 
@@ -1915,6 +1949,7 @@ class ExpenseSplitRow extends DataClass implements Insertable<ExpenseSplitRow> {
           ? const Value.absent()
           : Value(percentageBasisPoints),
       isPaid: Value(isPaid),
+      includeInBudget: Value(includeInBudget),
     );
   }
 
@@ -1935,6 +1970,7 @@ class ExpenseSplitRow extends DataClass implements Insertable<ExpenseSplitRow> {
         json['percentageBasisPoints'],
       ),
       isPaid: serializer.fromJson<bool>(json['isPaid']),
+      includeInBudget: serializer.fromJson<bool>(json['includeInBudget']),
     );
   }
   @override
@@ -1950,6 +1986,7 @@ class ExpenseSplitRow extends DataClass implements Insertable<ExpenseSplitRow> {
       'splitType': serializer.toJson<String>(splitType),
       'percentageBasisPoints': serializer.toJson<int?>(percentageBasisPoints),
       'isPaid': serializer.toJson<bool>(isPaid),
+      'includeInBudget': serializer.toJson<bool>(includeInBudget),
     };
   }
 
@@ -1963,6 +2000,7 @@ class ExpenseSplitRow extends DataClass implements Insertable<ExpenseSplitRow> {
     String? splitType,
     Value<int?> percentageBasisPoints = const Value.absent(),
     bool? isPaid,
+    bool? includeInBudget,
   }) => ExpenseSplitRow(
     id: id ?? this.id,
     expenseId: expenseId ?? this.expenseId,
@@ -1975,6 +2013,7 @@ class ExpenseSplitRow extends DataClass implements Insertable<ExpenseSplitRow> {
         ? percentageBasisPoints.value
         : this.percentageBasisPoints,
     isPaid: isPaid ?? this.isPaid,
+    includeInBudget: includeInBudget ?? this.includeInBudget,
   );
   ExpenseSplitRow copyWithCompanion(ExpenseSplitsCompanion data) {
     return ExpenseSplitRow(
@@ -1991,6 +2030,9 @@ class ExpenseSplitRow extends DataClass implements Insertable<ExpenseSplitRow> {
           ? data.percentageBasisPoints.value
           : this.percentageBasisPoints,
       isPaid: data.isPaid.present ? data.isPaid.value : this.isPaid,
+      includeInBudget: data.includeInBudget.present
+          ? data.includeInBudget.value
+          : this.includeInBudget,
     );
   }
 
@@ -2005,7 +2047,8 @@ class ExpenseSplitRow extends DataClass implements Insertable<ExpenseSplitRow> {
           ..write('amountMinor: $amountMinor, ')
           ..write('splitType: $splitType, ')
           ..write('percentageBasisPoints: $percentageBasisPoints, ')
-          ..write('isPaid: $isPaid')
+          ..write('isPaid: $isPaid, ')
+          ..write('includeInBudget: $includeInBudget')
           ..write(')'))
         .toString();
   }
@@ -2021,6 +2064,7 @@ class ExpenseSplitRow extends DataClass implements Insertable<ExpenseSplitRow> {
     splitType,
     percentageBasisPoints,
     isPaid,
+    includeInBudget,
   );
   @override
   bool operator ==(Object other) =>
@@ -2034,7 +2078,8 @@ class ExpenseSplitRow extends DataClass implements Insertable<ExpenseSplitRow> {
           other.amountMinor == this.amountMinor &&
           other.splitType == this.splitType &&
           other.percentageBasisPoints == this.percentageBasisPoints &&
-          other.isPaid == this.isPaid);
+          other.isPaid == this.isPaid &&
+          other.includeInBudget == this.includeInBudget);
 }
 
 class ExpenseSplitsCompanion extends UpdateCompanion<ExpenseSplitRow> {
@@ -2047,6 +2092,7 @@ class ExpenseSplitsCompanion extends UpdateCompanion<ExpenseSplitRow> {
   final Value<String> splitType;
   final Value<int?> percentageBasisPoints;
   final Value<bool> isPaid;
+  final Value<bool> includeInBudget;
   final Value<int> rowid;
   const ExpenseSplitsCompanion({
     this.id = const Value.absent(),
@@ -2058,6 +2104,7 @@ class ExpenseSplitsCompanion extends UpdateCompanion<ExpenseSplitRow> {
     this.splitType = const Value.absent(),
     this.percentageBasisPoints = const Value.absent(),
     this.isPaid = const Value.absent(),
+    this.includeInBudget = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ExpenseSplitsCompanion.insert({
@@ -2070,6 +2117,7 @@ class ExpenseSplitsCompanion extends UpdateCompanion<ExpenseSplitRow> {
     required String splitType,
     this.percentageBasisPoints = const Value.absent(),
     required bool isPaid,
+    this.includeInBudget = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        expenseId = Value(expenseId),
@@ -2087,6 +2135,7 @@ class ExpenseSplitsCompanion extends UpdateCompanion<ExpenseSplitRow> {
     Expression<String>? splitType,
     Expression<int>? percentageBasisPoints,
     Expression<bool>? isPaid,
+    Expression<bool>? includeInBudget,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2100,6 +2149,7 @@ class ExpenseSplitsCompanion extends UpdateCompanion<ExpenseSplitRow> {
       if (percentageBasisPoints != null)
         'percentage_basis_points': percentageBasisPoints,
       if (isPaid != null) 'is_paid': isPaid,
+      if (includeInBudget != null) 'include_in_budget': includeInBudget,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2114,6 +2164,7 @@ class ExpenseSplitsCompanion extends UpdateCompanion<ExpenseSplitRow> {
     Value<String>? splitType,
     Value<int?>? percentageBasisPoints,
     Value<bool>? isPaid,
+    Value<bool>? includeInBudget,
     Value<int>? rowid,
   }) {
     return ExpenseSplitsCompanion(
@@ -2127,6 +2178,7 @@ class ExpenseSplitsCompanion extends UpdateCompanion<ExpenseSplitRow> {
       percentageBasisPoints:
           percentageBasisPoints ?? this.percentageBasisPoints,
       isPaid: isPaid ?? this.isPaid,
+      includeInBudget: includeInBudget ?? this.includeInBudget,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2163,6 +2215,9 @@ class ExpenseSplitsCompanion extends UpdateCompanion<ExpenseSplitRow> {
     if (isPaid.present) {
       map['is_paid'] = Variable<bool>(isPaid.value);
     }
+    if (includeInBudget.present) {
+      map['include_in_budget'] = Variable<bool>(includeInBudget.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2181,6 +2236,7 @@ class ExpenseSplitsCompanion extends UpdateCompanion<ExpenseSplitRow> {
           ..write('splitType: $splitType, ')
           ..write('percentageBasisPoints: $percentageBasisPoints, ')
           ..write('isPaid: $isPaid, ')
+          ..write('includeInBudget: $includeInBudget, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6580,6 +6636,7 @@ typedef $$ExpenseSplitsTableCreateCompanionBuilder =
       required String splitType,
       Value<int?> percentageBasisPoints,
       required bool isPaid,
+      Value<bool> includeInBudget,
       Value<int> rowid,
     });
 typedef $$ExpenseSplitsTableUpdateCompanionBuilder =
@@ -6593,6 +6650,7 @@ typedef $$ExpenseSplitsTableUpdateCompanionBuilder =
       Value<String> splitType,
       Value<int?> percentageBasisPoints,
       Value<bool> isPaid,
+      Value<bool> includeInBudget,
       Value<int> rowid,
     });
 
@@ -6672,6 +6730,11 @@ class $$ExpenseSplitsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get includeInBudget => $composableBuilder(
+    column: $table.includeInBudget,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ExpensesTableFilterComposer get expenseId {
     final $$ExpensesTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -6745,6 +6808,11 @@ class $$ExpenseSplitsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get includeInBudget => $composableBuilder(
+    column: $table.includeInBudget,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ExpensesTableOrderingComposer get expenseId {
     final $$ExpensesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -6805,6 +6873,11 @@ class $$ExpenseSplitsTableAnnotationComposer
 
   GeneratedColumn<bool> get isPaid =>
       $composableBuilder(column: $table.isPaid, builder: (column) => column);
+
+  GeneratedColumn<bool> get includeInBudget => $composableBuilder(
+    column: $table.includeInBudget,
+    builder: (column) => column,
+  );
 
   $$ExpensesTableAnnotationComposer get expenseId {
     final $$ExpensesTableAnnotationComposer composer = $composerBuilder(
@@ -6867,6 +6940,7 @@ class $$ExpenseSplitsTableTableManager
                 Value<String> splitType = const Value.absent(),
                 Value<int?> percentageBasisPoints = const Value.absent(),
                 Value<bool> isPaid = const Value.absent(),
+                Value<bool> includeInBudget = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ExpenseSplitsCompanion(
                 id: id,
@@ -6878,6 +6952,7 @@ class $$ExpenseSplitsTableTableManager
                 splitType: splitType,
                 percentageBasisPoints: percentageBasisPoints,
                 isPaid: isPaid,
+                includeInBudget: includeInBudget,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6891,6 +6966,7 @@ class $$ExpenseSplitsTableTableManager
                 required String splitType,
                 Value<int?> percentageBasisPoints = const Value.absent(),
                 required bool isPaid,
+                Value<bool> includeInBudget = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ExpenseSplitsCompanion.insert(
                 id: id,
@@ -6902,6 +6978,7 @@ class $$ExpenseSplitsTableTableManager
                 splitType: splitType,
                 percentageBasisPoints: percentageBasisPoints,
                 isPaid: isPaid,
+                includeInBudget: includeInBudget,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

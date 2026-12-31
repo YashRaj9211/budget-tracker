@@ -1,0 +1,28 @@
+meta {
+  name: Set Share In Budget
+  type: http
+  seq: 11
+}
+
+patch {
+  url: {{baseUrl}}/api/_private/v1/expenses/:expenseId/budget
+  body: json
+  auth: inherit
+}
+
+params:path {
+  expenseId: {{expenseId}}
+}
+
+body:json {
+  {
+    "includeInBudget": false
+  }
+}
+
+docs {
+  # Set Share In Budget
+
+  Counts my own share of a split in my budget, or leaves it out. Nobody else's share changes.
+  An excluded share is still part of total spending. Returns 404 if I have no share in it.
+}

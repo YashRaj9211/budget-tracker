@@ -4,13 +4,20 @@ import 'package:flutter_app/core/constants/api_endpoints.dart';
 import 'package:flutter_app/core/network/dio_exception_mapper.dart';
 import 'package:flutter_app/core/utils/json_reader.dart';
 import 'package:flutter_app/features/ledger/data/models/category_model.dart';
+import 'package:flutter_app/features/ledger/data/models/expense_changes_model.dart';
 import 'package:flutter_app/features/ledger/data/models/expense_model.dart';
 import 'package:flutter_app/features/ledger/data/models/group_model.dart';
 
 abstract interface class LedgerRemoteDataSource {
   Future<List<ExpenseModel>> fetchExpenses();
 
-  Future<SplitOverviewModel> fetchOverview();
+  /// Expenses added or changed since [since], the cursor of the last answer.
+  /// Empty asks for everything.
+  Future<ExpenseChangesModel> fetchExpenseChanges(String since);
+
+  /// With [since], only the changed expenses come back (see
+  /// [SplitOverviewModel.ids]).
+  Future<SplitOverviewModel> fetchOverview({String? since});
 
   Future<List<CategoryModel>> fetchCategories();
 
@@ -22,7 +29,13 @@ abstract interface class LedgerRemoteDataSource {
 
   Future<void> settleSplit(String splitId);
 
+  /// Counts my own share of a split in my budget, or leaves it out.
+  Future<void> setShareInBudget(String expenseId, {required bool include});
+
+  /// [id] is the ID this device gave the group. Sending it again after a lost
+  /// answer returns the saved group instead of making a second one.
   Future<GroupModel> createGroup({
+    required String id,
     required String name,
     required String? description,
     required List<String> memberIds,
@@ -43,6 +56,9 @@ abstract interface class LedgerRemoteDataSource {
 class LedgerRemoteDataSourceImpl implements LedgerRemoteDataSource {
   const LedgerRemoteDataSourceImpl(this._dio);
 
+  static const String _id = 'id';
+  static const String _since = 'since';
+  static const String _includeInBudget = 'includeInBudget';
   static const String _name = 'name';
   static const String _description = 'description';
   static const String _simplifyDebts = 'simplifyDebts';
@@ -59,10 +75,24 @@ class LedgerRemoteDataSourceImpl implements LedgerRemoteDataSource {
   });
 
   @override
-  Future<SplitOverviewModel> fetchOverview() => runApiCall(() async {
-    final response = await _dio.get<Object?>(ApiEndpoints.splitOverview);
-    return SplitOverviewModel.fromJson(JsonReader.map(response.data));
-  });
+  Future<ExpenseChangesModel> fetchExpenseChanges(String since) =>
+      runApiCall(() async {
+        final response = await _dio.get<Object?>(
+          ApiEndpoints.expenses,
+          queryParameters: {_since: since},
+        );
+        return ExpenseChangesModel.fromResponse(response.data);
+      });
+
+  @override
+  Future<SplitOverviewModel> fetchOverview({String? since}) =>
+      runApiCall(() async {
+        final response = await _dio.get<Object?>(
+          ApiEndpoints.splitOverview,
+          queryParameters: {_since: ?since},
+        );
+        return SplitOverviewModel.fromJson(JsonReader.map(response.data));
+      });
 
   @override
   Future<List<CategoryModel>> fetchCategories() => runApiCall(() async {
@@ -103,7 +133,17 @@ class LedgerRemoteDataSourceImpl implements LedgerRemoteDataSource {
   });
 
   @override
+  Future<void> setShareInBudget(String expenseId, {required bool include}) =>
+      runApiCall(() async {
+        await _dio.patch<Object?>(
+          ApiEndpoints.expenseBudget(expenseId),
+          data: {_includeInBudget: include},
+        );
+      });
+
+  @override
   Future<GroupModel> createGroup({
+    required String id,
     required String name,
     required String? description,
     required List<String> memberIds,
@@ -111,6 +151,7 @@ class LedgerRemoteDataSourceImpl implements LedgerRemoteDataSource {
     final response = await _dio.post<Object?>(
       ApiEndpoints.groups,
       data: {
+        _id: id,
         _name: name,
         _description: ?description,
         _simplifyDebts: true,

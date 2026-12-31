@@ -17,6 +17,7 @@ import { syncService, useSyncStore } from './syncService';
 import * as db from '../db';
 import { groupApi, expenseApi, budgetApi } from '../api/financeHubApi';
 import { useAuthStore } from '../stores/authStore';
+import { ApiError } from '../api/client';
 
 vi.mock('../db', () => ({
 	addToSyncQueue: vi.fn().mockResolvedValue(undefined),
@@ -56,8 +57,9 @@ vi.mock('../api/financeHubApi', () => ({
 	expenseApi: {
 		create: vi.fn(),
 		update: vi.fn().mockResolvedValue({ id: 'updated' }),
+		setCategory: vi.fn().mockResolvedValue(undefined),
 		delete: vi.fn(),
-		getUserExpenses: vi.fn().mockResolvedValue([]),
+		getChanges: vi.fn().mockResolvedValue({ ids: [], expenses: [] }),
 	},
 	budgetApi: {
 		create: vi.fn().mockResolvedValue({ id: 'server-budget-1', amount: 5000, startDate: '2026-10-01', endDate: '2026-10-31' }),
@@ -305,7 +307,7 @@ describe('syncService', () => {
 		// 1. tx-active (exists on server)
 		// 2. tx-deleted (deleted on another device, no longer in server expenses)
 		// 3. tx-offline-pending (created offline locally, not yet synced)
-		vi.mocked(db.getAllTransactions).mockResolvedValueOnce([
+		vi.mocked(db.getAllTransactions).mockResolvedValue([
 			{
 				id: 'local-1',
 				serverId: 'server-tx-active',
@@ -344,7 +346,9 @@ describe('syncService', () => {
 		]);
 
 		// Server only returns server-tx-active (server-tx-deleted-remotely was deleted!)
-		vi.mocked(expenseApi.getUserExpenses).mockResolvedValueOnce([
+		vi.mocked(expenseApi.getChanges).mockResolvedValueOnce({
+			ids: ['server-tx-active'],
+			expenses: [
 			{
 				id: 'server-tx-active',
 				amount: '100',
@@ -356,7 +360,8 @@ describe('syncService', () => {
 				createdAt: '2026-10-01T00:00:00.000Z',
 				updatedAt: '2026-10-01T00:00:00.000Z',
 			},
-		]);
+		],
+		});
 
 		const res = await syncService.syncAll();
 		expect(res.errors).toEqual([]);
@@ -367,6 +372,25 @@ describe('syncService', () => {
 		expect(db.deleteTransaction).not.toHaveBeenCalledWith('local-1');
 		// The offline pending one is not purged
 		expect(db.deleteTransaction).not.toHaveBeenCalledWith('local-3');
+	});
+	it('keeps an unchanged record that is still listed in a partial download', async () => {
+		useAuthStore.setState({
+			isAuthenticated: true,
+			user: { id: 'u1', name: 'Test', email: 'a@b.c' } as never,
+			token: 't',
+		});
+		vi.mocked(db.getAllTransactions).mockResolvedValue([
+			{ id: 'local-1', serverId: 'unchanged', syncStatus: 'synced' },
+			{ id: 'local-2', serverId: 'gone', syncStatus: 'synced' },
+		] as never);
+		vi.mocked(expenseApi.getChanges).mockResolvedValueOnce({ cursor: 'c1', ids: ['unchanged'], expenses: [] });
+
+		await syncService.syncAll({ force: true });
+
+		expect(db.deleteTransaction).toHaveBeenCalledWith('local-2');
+		expect(db.deleteTransaction).not.toHaveBeenCalledWith('local-1');
+		expect(db.addTransaction).not.toHaveBeenCalled();
+		vi.mocked(db.getAllTransactions).mockResolvedValue([]);
 	});
 });
 
@@ -464,5 +488,56 @@ describe('syncing without duplicates', () => {
 		});
 		expect(db.markTransactionSynced).toHaveBeenCalledWith('local-1', 'server-1');
 		expect(db.removeSyncQueueItem).toHaveBeenCalledWith('q-1');
+	});
+
+	it('sends the id the device gave a record, so a repeated upload is saved once', async () => {
+		useAuthStore.setState({
+			isAuthenticated: true,
+			user: { id: 'u1', name: 'Test', email: 'a@b.c' } as never,
+			token: 't',
+		});
+		vi.mocked(db.getSyncQueue).mockReset().mockResolvedValue([
+			{
+				id: 'q-1',
+				entityType: 'transaction',
+				action: 'create',
+				recordId: 'local-tx-9',
+				payload: { type: 'expense', amount: 10, description: 'Tea', date: '2026-10-02' },
+				createdAt: 1,
+				attempts: 0,
+			},
+		] as never);
+		vi.mocked(expenseApi.create).mockResolvedValueOnce({ id: 'local-tx-9' } as never);
+
+		await syncService.syncAll({ force: true });
+
+		expect(vi.mocked(expenseApi.create).mock.calls[0][0]).toMatchObject({ id: 'local-tx-9' });
+		vi.mocked(db.getSyncQueue).mockReset().mockResolvedValue([]);
+	});
+
+	it('does not use up an item\'s attempts when the server is busy, and stops the queue', async () => {
+		useAuthStore.setState({
+			isAuthenticated: true,
+			user: { id: 'u1', name: 'Test', email: 'a@b.c' } as never,
+			token: 't',
+		});
+		const item = (id: string) => ({
+			id,
+			entityType: 'transaction',
+			action: 'create',
+			recordId: 'rec-' + id,
+			payload: { type: 'expense', amount: 10, description: 'Tea', date: '2026-10-02' },
+			createdAt: 1,
+			attempts: 0,
+		});
+		vi.mocked(db.getSyncQueue).mockReset().mockResolvedValue([item('q-1'), item('q-2')] as never);
+		vi.mocked(expenseApi.create).mockRejectedValueOnce(new ApiError('Service Unavailable', 503));
+
+		const res = await syncService.syncAll({ force: true });
+
+		expect(expenseApi.create).toHaveBeenCalledTimes(1); // q-2 waits
+		expect(db.updateSyncQueueItem).not.toHaveBeenCalled(); // attempts untouched
+		expect(res.errors.length).toBeGreaterThan(0);
+		vi.mocked(db.getSyncQueue).mockReset().mockResolvedValue([]);
 	});
 });

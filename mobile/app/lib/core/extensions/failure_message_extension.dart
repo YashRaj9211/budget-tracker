@@ -30,6 +30,7 @@ extension FailureMessageX on Failure {
     ValidationReason.usernameInvalid => l10n.errorUsernameInvalid,
     ValidationReason.usernameUnavailable => l10n.usernameUnavailable,
     ValidationReason.emailRequired => l10n.errorEmailRequired,
+    ValidationReason.emailInvalid => l10n.errorEmailInvalid,
     ValidationReason.passwordRequired => l10n.errorPasswordRequired,
     ValidationReason.passwordTooShort => l10n.errorPasswordTooShort,
     ValidationReason.codeIncomplete => l10n.errorCodeIncomplete,

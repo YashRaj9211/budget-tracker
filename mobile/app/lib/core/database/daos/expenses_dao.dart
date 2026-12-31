@@ -146,28 +146,37 @@ class ExpensesDao extends DatabaseAccessor<AppDatabase>
 
   /// Makes the cache match the server. Rows with unsynced changes and
   /// phone-made rows not yet on the server are kept as they are.
-  Future<void> replaceFromServer(List<ExpenseRecord> records) =>
-      transaction(() async {
-        final local = await select(expenses).get();
-        final byServerId = {for (final row in local) ?row.serverId: row};
-        final seen = <String>{};
-        for (final record in records) {
-          seen.add(record.serverId);
-          final existing = byServerId[record.serverId];
-          if (existing != null && existing.syncStatus != _synced) {
-            continue;
-          }
-          await _store(record, existing?.id);
-        }
-        for (final row in local) {
-          final serverId = row.serverId;
-          if (serverId != null &&
-              !seen.contains(serverId) &&
-              row.syncStatus == _synced) {
-            await deleteRow(row.id);
-          }
-        }
-      });
+  ///
+  /// [records] is the whole list, or only what changed when [serverIds] names
+  /// every expense that still exists. Returns false when a record could not be
+  /// stored over an unsynced row, so it has to be asked for again.
+  Future<bool> replaceFromServer(
+    List<ExpenseRecord> records, {
+    Set<String>? serverIds,
+  }) => transaction(() async {
+    final local = await select(expenses).get();
+    final byServerId = {for (final row in local) ?row.serverId: row};
+    final seen = <String>{...?serverIds};
+    var storedAll = true;
+    for (final record in records) {
+      seen.add(record.serverId);
+      final existing = byServerId[record.serverId];
+      if (existing != null && existing.syncStatus != _synced) {
+        storedAll = false;
+        continue;
+      }
+      await _store(record, existing?.id);
+    }
+    for (final row in local) {
+      final serverId = row.serverId;
+      if (serverId != null &&
+          !seen.contains(serverId) &&
+          row.syncStatus == _synced) {
+        await deleteRow(row.id);
+      }
+    }
+    return storedAll;
+  });
 
   /// Rewrites references to a group whose local ID changed to the server's.
   Future<void> moveGroup(String fromGroupId, String toGroupId) =>

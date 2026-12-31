@@ -39,5 +39,17 @@ func Connect() {
 		log.Fatal("Failed to connect to database: ", err)
 	}
 
+	sqlDB, err := DB.DB()
+	if err != nil {
+		log.Fatal("Failed to access the connection pool: ", err)
+	}
+	// The API runs on a fraction of a CPU, so opening a TLS connection is expensive: keep
+	// them all for reuse, and make extra requests wait for one instead of opening more.
+	sqlDB.SetMaxOpenConns(10)
+	sqlDB.SetMaxIdleConns(10)
+	// Neon suspends after 5 idle minutes and drops its connections, so retire ours first.
+	sqlDB.SetConnMaxIdleTime(4 * time.Minute)
+	sqlDB.SetConnMaxLifetime(30 * time.Minute)
+
 	fmt.Println("🚀 Connected to database successfully")
 }

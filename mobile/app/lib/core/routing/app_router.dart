@@ -12,15 +12,18 @@ import 'package:flutter_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:flutter_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:flutter_app/features/auth/presentation/bloc/login_bloc.dart';
 import 'package:flutter_app/features/auth/presentation/bloc/signup_bloc.dart';
+import 'package:flutter_app/features/auth/presentation/bloc/signup_event.dart';
 import 'package:flutter_app/features/auth/presentation/pages/login_page.dart';
 import 'package:flutter_app/features/auth/presentation/pages/signup_page.dart';
-import 'package:flutter_app/features/auth/presentation/pages/welcome_page.dart';
 import 'package:flutter_app/features/budget/presentation/bloc/budget_settings_bloc.dart';
 import 'package:flutter_app/features/budget/presentation/pages/budget_settings_page.dart';
 import 'package:flutter_app/features/friends/presentation/bloc/friends_bloc.dart';
 import 'package:flutter_app/features/friends/presentation/pages/friends_page.dart';
 import 'package:flutter_app/features/home/presentation/bloc/home_bloc.dart';
 import 'package:flutter_app/features/home/presentation/pages/home_page.dart';
+import 'package:flutter_app/features/onboarding/presentation/bloc/onboarding_bloc.dart';
+import 'package:flutter_app/features/onboarding/presentation/bloc/onboarding_event.dart';
+import 'package:flutter_app/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:flutter_app/features/split/presentation/bloc/group_detail_bloc.dart';
 import 'package:flutter_app/features/split/presentation/bloc/split_bloc.dart';
 import 'package:flutter_app/features/split/presentation/pages/group_detail_page.dart';
@@ -98,7 +101,10 @@ abstract final class AppRouter {
         GoRoute(
           name: welcomeName,
           path: welcomePath,
-          builder: (context, state) => const WelcomePage(),
+          builder: (context, state) => BlocProvider(
+            create: (_) => sl<OnboardingBloc>()..add(const LoadOnboarding()),
+            child: const OnboardingPage(),
+          ),
         ),
         GoRoute(
           name: loginName,
@@ -112,7 +118,7 @@ abstract final class AppRouter {
           name: signupName,
           path: signupPath,
           builder: (context, state) => BlocProvider(
-            create: (_) => sl<SignupBloc>(),
+            create: (_) => sl<SignupBloc>()..add(const LoadStarterAmount()),
             child: const SignupPage(),
           ),
         ),

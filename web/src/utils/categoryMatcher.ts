@@ -46,3 +46,16 @@ export function matchCategoryToApi(
 	const other = categories.find((c) => c.name.toLowerCase() === 'other');
 	return other ? other.id : null;
 }
+
+/**
+ * The category ID worth saving on an expense that has none, or only "Other".
+ * Null when the name matches nothing better, so that "Other" is not written again and again.
+ */
+export function matchBackfillCategory(
+	categoryName: string | undefined | null,
+	categories: ApiCategory[]
+): string | null {
+	const id = matchCategoryToApi(categoryName, categories);
+	const match = categories.find((c) => c.id === id);
+	return match && match.name.toLowerCase() !== 'other' ? match.id : null;
+}

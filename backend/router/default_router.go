@@ -31,4 +31,5 @@ func DefaultRouter(r *gin.RouterGroup) {
 	FinanceOverviewRouter(private)
 	VoiceRouter(private)
 	PushRouter(private)
+	LabelRouter(private)
 }

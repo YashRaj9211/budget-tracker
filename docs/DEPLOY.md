@@ -32,6 +32,9 @@ Push your code to GitHub first.
 | `DATABASE_URL` | the URL from Step 1 (use the **Internal** URL when on Render) |
 | `JWT_SECRET` | any long random text (e.g. 40+ characters) |
 | `AUTO_MIGRATE` | `true` (creates tables on start) |
+| `VAPID_PUBLIC_KEY` | for push notifications: run `go run ./cmd/vapid` in `backend` **once** and copy the value |
+| `VAPID_PRIVATE_KEY` | from the same run (keep it secret, and keep the pair together) |
+| `VAPID_SUBJECT` | a real contact address, e.g. `mailto:you@yourdomain.com` |
 
 Click **Create**. When it's live, open `https://YOUR-SERVICE.onrender.com/ping` → you should see `{"message":"pong"}`.
 

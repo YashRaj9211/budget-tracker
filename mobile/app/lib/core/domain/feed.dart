@@ -13,6 +13,7 @@ final class FeedItem extends Equatable {
     required this.expense,
     required this.amountMinor,
     required this.note,
+    required this.isInBudget,
     this.noteAmountMinor = 0,
   });
 
@@ -22,14 +23,16 @@ final class FeedItem extends Equatable {
   final int amountMinor;
   final FeedNote note;
 
-  /// For [FeedNote.lent]: other people's shares.
+  /// For [FeedNote.lent]: other people's shares that are not settled yet.
   final int noteAmountMinor;
+
+  /// The user's choice: for a split, the one made for my own share.
+  final bool isInBudget;
 
   bool get isIncome => expense.isIncome;
 
-  /// Expenses count in the budget unless switched off; splits always do.
-  bool get countsInBudget =>
-      !isIncome && (expense.isSplit || expense.includeInBudget);
+  /// Expenses, and my shares of splits, count unless switched off.
+  bool get countsInBudget => !isIncome && isInBudget;
 
   CalendarDate get date => expense.expenseDate;
 
@@ -40,7 +43,13 @@ final class FeedItem extends Equatable {
   int get spendMinor => isIncome ? 0 : amountMinor;
 
   @override
-  List<Object?> get props => [expense, amountMinor, note, noteAmountMinor];
+  List<Object?> get props => [
+    expense,
+    amountMinor,
+    note,
+    noteAmountMinor,
+    isInBudget,
+  ];
 }
 
 /// One day of the Home list with its totals.
@@ -83,32 +92,43 @@ abstract final class Feed {
           expense: expense,
           amountMinor: expense.amountMinor,
           note: FeedNote.none,
+          isInBudget: expense.includeInBudget,
         );
       case ExpenseType.split:
         final myShare = expense.splitOf(me);
         final myShareMinor = myShare?.amountMinor ?? 0;
+        final isInBudget = myShare?.includeInBudget ?? true;
         if (expense.payer.id == me) {
           if (expense.splits.isEmpty) {
             return FeedItem(
               expense: expense,
               amountMinor: 0,
               note: FeedNote.notSplit,
+              isInBudget: isInBudget,
             );
           }
-          final lent = expense.splits
-              .where((split) => split.userId != me)
+          // A share that was paid back is no longer lent.
+          final others = expense.splits.where((split) => split.userId != me);
+          final lent = others
+              .where((split) => !split.isPaid)
               .fold<int>(0, (sum, split) => sum + split.amountMinor);
           return FeedItem(
             expense: expense,
             amountMinor: myShareMinor,
-            note: FeedNote.lent,
+            note: others.isEmpty
+                ? FeedNote.none
+                : lent > 0
+                ? FeedNote.lent
+                : FeedNote.settled,
             noteAmountMinor: lent,
+            isInBudget: isInBudget,
           );
         }
         return FeedItem(
           expense: expense,
           amountMinor: myShareMinor,
           note: (myShare?.isPaid ?? false) ? FeedNote.settled : FeedNote.youOwe,
+          isInBudget: isInBudget,
         );
     }
   }

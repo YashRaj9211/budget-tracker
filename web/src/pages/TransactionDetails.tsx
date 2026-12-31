@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { useTransactionStore } from '../stores/transactionStore';
 import { useSplitStore } from '../stores/splitStore';
 import { Card } from '../components/ui/Card';
+import ShareBudgetToggle from '../components/split/ShareBudgetToggle';
 import { getCategoryVisual } from '../utils/indianCategoryIcons';
 
 const fmt = (n: number) =>
@@ -57,6 +58,7 @@ function TransactionDetails() {
 
 	const isIncome = t.type === 'income';
 	const visual = getCategoryVisual(t.category, t.description, isIncome, t.isSplit);
+	const canChooseBudget = !!t.isSplit && t.amount > 0;
 	const created = new Date(t.createdAt);
 	const dateLabel = new Date(`${t.date}T00:00:00`).toLocaleDateString(undefined, {
 		weekday: 'long',
@@ -88,7 +90,7 @@ function TransactionDetails() {
 					label="Added at"
 					value={created.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
 				/>
-				<Row label="Counts in budget" value={t.includeInBudget === false ? 'No' : 'Yes'} />
+				{!canChooseBudget && <Row label="Counts in budget" value={t.includeInBudget === false ? 'No' : 'Yes'} />}
 				{t.isSplit && (
 					<>
 						<Row label="Paid by" value={t.paidByMe ? 'You' : 'Someone else'} />
@@ -102,9 +104,11 @@ function TransactionDetails() {
 				<Row label="Sync" value={t.syncStatus === 'pending' ? 'Not synced yet' : 'Synced'} />
 			</Card>
 
+			{canChooseBudget && <ShareBudgetToggle transaction={t} className="mt-3" />}
+
 			{t.isSplit && (
 				<p className="text-[12px] text-text-muted mt-3 px-1">
-					Split expenses can't be edited yet. To change one, delete it and add it again.
+					The bill can't be edited yet. To change it, delete it and add it again.
 				</p>
 			)}
 

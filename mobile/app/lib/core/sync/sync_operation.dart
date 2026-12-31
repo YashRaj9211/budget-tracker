@@ -4,6 +4,7 @@ enum SyncOperation {
   updateExpense('updateExpense'),
   deleteExpense('deleteExpense'),
   settleShare('settleShare'),
+  setShareInBudget('setShareInBudget'),
   createGroup('createGroup'),
   addGroupMember('addGroupMember'),
   setSimplifyDebts('setSimplifyDebts'),

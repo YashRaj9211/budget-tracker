@@ -10,16 +10,16 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Divvit';
+  String get appTitle => 'Dekh Kar';
 
   @override
-  String get brandName => 'divvit';
+  String get brandName => 'Dekh Kar';
 
   @override
   String get brandTagline => 'budget • track • split';
 
   @override
-  String get welcomeTitle => 'Track what you spend. Split what you share';
+  String get welcomeTitle => 'Track what you spend.\nSplit what you share';
 
   @override
   String get welcomeDescription =>
@@ -35,7 +35,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authLoadingSignIn => 'Signing you in';
 
   @override
-  String get authLoadingSetup => 'Setting up your budget';
+  String get authLoadingSetup => 'Setting up your account';
 
   @override
   String get authLoadingHint => 'This takes a few seconds';
@@ -47,47 +47,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginTitle => 'Sign in';
 
   @override
-  String get loginSubtitlePassword =>
-      'Sign in to access your budget and split balances';
-
-  @override
-  String get loginSubtitleCode =>
-      'Sign in password-free with a secure email code';
-
-  @override
-  String get loginCodeTitle => 'Check your email';
-
-  @override
-  String loginCodeSubtitle(String email) {
-    return 'We sent a 6-digit code to $email';
-  }
-
-  @override
-  String get signupTitle => 'Create your account';
-
-  @override
-  String get signupSubtitle =>
-      'Join divvit to track your budget and split bills';
-
-  @override
-  String get signupCodeTitle => 'Check your email';
-
-  @override
-  String signupCodeSubtitle(String email) {
-    return 'We sent a 6-digit code to $email';
-  }
-
-  @override
   String get fullNameLabel => 'Full name';
 
   @override
-  String get fullNameHint => 'e.g. Yash Raj';
-
-  @override
   String get usernameLabel => 'Username';
-
-  @override
-  String get usernameHint => 'yashraj';
 
   @override
   String get emailLabel => 'Email';
@@ -99,102 +62,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordLabel => 'Password';
 
   @override
-  String get passwordHint => '••••••••';
-
-  @override
-  String get phoneLabel => 'Phone Number';
-
-  @override
-  String get optionalLabel => '(optional)';
-
-  @override
-  String get phoneHint => '+91 98765 43210';
-
-  @override
-  String get usernameChecking => 'Checking availability…';
+  String get usernameChecking => 'Checking…';
 
   @override
   String usernameAvailable(String username) {
-    return '@$username is available';
+    return '@$username is free';
   }
 
   @override
-  String get usernameUnavailable => 'Username is not available';
-
-  @override
-  String get signInWithPasswordInstead => 'Sign in with password instead';
-
-  @override
-  String get forgotPasswordUseCode => 'Forgot password? Sign in with Email OTP';
-
-  @override
-  String get continueToVerification => 'Continue to Verification';
-
-  @override
-  String get verifyAndCreateAccount => 'Verify and create account';
-
-  @override
-  String get sendVerificationCode => 'Send Verification Code';
-
-  @override
-  String get verifyAndSignIn => 'Verify and sign in';
+  String get usernameUnavailable => 'That username is taken';
 
   @override
   String get processing => 'Processing…';
 
   @override
-  String get codeSentTo => 'Code sent to';
-
-  @override
-  String get changeDetails => 'Change details';
-
-  @override
-  String get changeEmail => 'Change email';
-
-  @override
-  String get resendCode => 'Resend code';
+  String get resendCode => 'Send again';
 
   @override
   String resendCodeIn(int seconds) {
-    return 'Resend in ${seconds}s';
+    return 'Send again in ${seconds}s';
   }
 
   @override
-  String get noAccountPrompt => 'Don\'t have an account?';
-
-  @override
-  String get haveAccountPrompt => 'Already have an account?';
+  String get noAccountPrompt => 'New here?';
 
   @override
   String get goBack => 'Go back';
 
   @override
-  String get showPassword => 'Show password';
-
-  @override
-  String get hidePassword => 'Hide password';
-
-  @override
   String get verificationCodeLabel => '6-digit verification code';
 
   @override
-  String get errorNameRequired => 'Please enter your full name';
+  String get errorNameRequired => 'Enter your name';
 
   @override
   String get errorUsernameRequired => 'Please enter a username';
 
   @override
   String get errorUsernameInvalid =>
-      'Username must be 3-20 characters: letters, numbers or underscore';
+      'Usernames need 3 to 20 letters, numbers or underscores';
 
   @override
-  String get errorEmailRequired => 'Please enter your email address';
+  String get errorEmailRequired => 'Enter your email';
 
   @override
-  String get errorPasswordRequired => 'Please enter your password';
+  String get errorPasswordRequired => 'Enter your password';
 
   @override
-  String get errorPasswordTooShort => 'Password must be at least 6 characters';
+  String get errorPasswordTooShort => 'Use at least 6 characters';
 
   @override
   String get errorCodeIncomplete => 'Enter the 6-digit code';
@@ -564,6 +479,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get countInBudget => 'Count in budget';
+
+  @override
+  String countShareInBudget(String amount) {
+    return 'Count my share ($amount) in budget';
+  }
+
+  @override
+  String get countShareHint =>
+      'Only changes your budget. It stays in your total spending.';
+
+  @override
+  String lentNotSpending(String amount) {
+    return 'The $amount you lend is never counted as spending.';
+  }
 
   @override
   String get saveChanges => 'Save changes';
@@ -1952,5 +1881,219 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String settledMessage(String amount) {
     return '$amount marked as settled for this expense';
+  }
+
+  @override
+  String get introGetStarted => 'Get started';
+
+  @override
+  String get introSkip => 'Skip';
+
+  @override
+  String introStepOf(int step, int total) {
+    return '$step of $total';
+  }
+
+  @override
+  String get introBudgetTitle => 'What can you spend in the next 30 days?';
+
+  @override
+  String get introBudgetBody => 'Drag, or tap the amount to type it.';
+
+  @override
+  String get introAmountLabel => 'Budget for the next 30 days, in rupees';
+
+  @override
+  String introPerDay(String amount) {
+    return '$amount a day';
+  }
+
+  @override
+  String introSetAmount(String amount) {
+    return 'Set $amount';
+  }
+
+  @override
+  String get introEnterAmount => 'Enter an amount';
+
+  @override
+  String get introStackHint => 'Budget for the next 30 days';
+
+  @override
+  String get introSpendTitle => 'Go on, buy something';
+
+  @override
+  String get introSpendIdle => 'This is practice, so nothing is saved.';
+
+  @override
+  String introSpendUnder(String amount) {
+    return 'Stop here and tomorrow gives you $amount.';
+  }
+
+  @override
+  String introSpendOver(String amount) {
+    return 'You went over, so tomorrow drops to $amount.';
+  }
+
+  @override
+  String get introSpendAll =>
+      'That is the whole budget. Nothing is left for the other 29 days.';
+
+  @override
+  String get introLeftToday => 'Left for today';
+
+  @override
+  String get introOverToday => 'Over for today';
+
+  @override
+  String get introItemChai => 'Chai';
+
+  @override
+  String get introItemAuto => 'Auto';
+
+  @override
+  String get introItemLunch => 'Lunch';
+
+  @override
+  String get introItemMovie => 'Movie';
+
+  @override
+  String get introItemShoes => 'Shoes';
+
+  @override
+  String introSplitTitle(String amount) {
+    return 'Dinner was $amount.\nWho joined you?';
+  }
+
+  @override
+  String get introSplitIdle =>
+      'You paid the bill. Tap the friends who ate with you.';
+
+  @override
+  String introOwesOne(String first, String amount) {
+    return '$first owes you $amount.';
+  }
+
+  @override
+  String introOwesTwo(String first, String second, String amount) {
+    return '$first and $second each owe you $amount.';
+  }
+
+  @override
+  String introOwesThree(
+    String first,
+    String second,
+    String third,
+    String amount,
+  ) {
+    return '$first, $second and $third each owe you $amount.';
+  }
+
+  @override
+  String get introFriendMeera => 'Meera';
+
+  @override
+  String get introFriendKabir => 'Kabir';
+
+  @override
+  String get introFriendZoya => 'Zoya';
+
+  @override
+  String get introContinue => 'Continue';
+
+  @override
+  String get introReadyTitle => 'Your budget is ready';
+
+  @override
+  String get introReadyBody =>
+      'Create an account and this card will be on your home screen.';
+
+  @override
+  String get introChangeAmount => 'Change the amount';
+
+  @override
+  String get errorEmailInvalid => 'Enter an email like name@example.com';
+
+  @override
+  String get signupNameTitle => 'What\'s your name?';
+
+  @override
+  String get signupNameNote => 'Friends see it on the bills you share.';
+
+  @override
+  String usernameWillBe(String username) {
+    return 'You\'ll be @$username';
+  }
+
+  @override
+  String get signupEmailTitle => 'What\'s your email?';
+
+  @override
+  String get signupEmailNote => 'We send a 6-digit code to check it is yours.';
+
+  @override
+  String get addPhone => 'Add a phone number';
+
+  @override
+  String get phoneOptionalLabel => 'Phone number (optional)';
+
+  @override
+  String get signupPasswordTitle => 'Choose a password';
+
+  @override
+  String passwordAtLeast(int count) {
+    return 'At least $count characters.';
+  }
+
+  @override
+  String passwordMoreToGo(int count) {
+    return '$count more to go.';
+  }
+
+  @override
+  String get passwordLongEnough => 'That is long enough.';
+
+  @override
+  String get sendMyCode => 'Send my code';
+
+  @override
+  String get signInInstead => 'Sign in instead';
+
+  @override
+  String get codeTitle => 'Check your email';
+
+  @override
+  String get codeNote => 'Enter the 6 digits we sent to';
+
+  @override
+  String get codeNothingYet => 'Nothing yet?';
+
+  @override
+  String get change => 'Change';
+
+  @override
+  String get show => 'Show';
+
+  @override
+  String get hide => 'Hide';
+
+  @override
+  String get loginByCodeTitle => 'Sign in with a code';
+
+  @override
+  String get loginByCodeNote => 'We email you 6 digits, no password needed.';
+
+  @override
+  String get loginUseCode => 'Email me a code instead';
+
+  @override
+  String get loginUsePassword => 'Use my password';
+
+  @override
+  String get createAnAccount => 'Create an account';
+
+  @override
+  String memberCardBudget(String amount) {
+    return '$amount for your first 30 days';
   }
 }

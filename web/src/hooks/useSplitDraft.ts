@@ -180,6 +180,10 @@ export function useSplitDraft({
 	const nobodyElse = mode !== 'group' && (selectedIds.length === 0 || (selectedIds.length === 1 && selectedIds[0] === payerId));
 	/** Set when we don't know who to split with yet (nothing to do with the amount). */
 	const targetError = missingTarget ?? (nobodyElse ? 'Choose who to split with' : null);
+	/** What I spend on this bill and what I only lend. */
+	const paidByMe = !!me && payerId === me.id;
+	const myShare = result.ok ? Number(result.splits.find((s) => s.userId === me?.id)?.amount ?? 0) : 0;
+	const lent = result.ok && paidByMe && result.splits.length > 0 ? Math.round((amount - myShare) * 100) / 100 : 0;
 	const error = targetError ?? (result.ok ? null : result.error);
 
 	/** Send the expense to the server and refresh data, or save locally if offline. */
@@ -189,6 +193,8 @@ export function useSplitDraft({
 		amount: number;
 		category?: string;
 		account?: string;
+		/** false leaves my share out of my budget */
+		includeInBudget?: boolean;
 	}) => {
 		// Divide the amount being saved: voice entries are saved without going through the form
 		const { result } = divide(info.amount);
@@ -202,7 +208,11 @@ export function useSplitDraft({
 		const matchedFromInferred = inferredCat ? matchCategoryToApi(inferredCat, categories) : null;
 		const effectiveCatId = matchedFromInfo || matchedFromInferred || null;
 
+		const includeInBudget = info.includeInBudget !== false;
+		// Chosen before the first try, so a retry after a lost answer is not a second expense
+		const localId = crypto.randomUUID();
 		const payload = {
+			id: localId,
 			type: 'SPLIT' as const,
 			amount: info.amount,
 			description: info.description,
@@ -211,7 +221,7 @@ export function useSplitDraft({
 			groupId: mode === 'group' ? groupId : null,
 			categoryId: effectiveCatId || null,
 			userId: payerId,
-			splits: result.splits,
+			splits: result.splits.map((s) => (s.userId === me?.id ? { ...s, includeInBudget } : s)),
 		};
 
 		if (navigator.onLine) {
@@ -251,6 +261,7 @@ export function useSplitDraft({
 					paidByMe,
 					totalAmount,
 					lentAmount,
+					includeInBudget,
 				};
 				await db.addTransaction(newLocal);
 				const { useTransactionStore } = await import('../stores/transactionStore');
@@ -266,7 +277,6 @@ export function useSplitDraft({
 		}
 
 		// Offline fallback: save locally in IndexedDB & queue sync
-		const localId = crypto.randomUUID();
 		const payerPerson = people.find((p) => p.id === payerId);
 		const splitExpense: SplitExpense = {
 			id: localId,
@@ -316,6 +326,7 @@ export function useSplitDraft({
 			paidByMe,
 			totalAmount: info.amount,
 			lentAmount,
+			includeInBudget,
 		};
 		await db.addTransaction(newLocalTx);
 		// Queue it only once both records are saved: syncing can start right away and links them
@@ -344,7 +355,7 @@ export function useSplitDraft({
 		people, selectedIds, toggle, selectAll,
 		payerId, setPayerChoice,
 		splitType, setSplitType, values, setValue, autoFilled,
-		amount, ready, loadError, targetError, error, result, submit, reset,
+		amount, myShare, lent, ready, loadError, targetError, error, result, submit, reset,
 	};
 }
 

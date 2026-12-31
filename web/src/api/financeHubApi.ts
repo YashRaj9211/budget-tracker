@@ -13,6 +13,8 @@ export interface ExpenseSplitInput {
 	splitType: SplitType;
 	percentage?: number;
 	isPaid?: boolean;
+	/** Whether my own share counts in my budget. The server ignores it on other people's shares. */
+	includeInBudget?: boolean;
 }
 
 export interface ExpenseSplit {
@@ -23,6 +25,8 @@ export interface ExpenseSplit {
 	splitType: SplitType;
 	percentage?: string;
 	isPaid: boolean;
+	/** false = this person left the share out of their budget. Missing = included. */
+	includeInBudget?: boolean;
 	user?: {
 		id: string;
 		name: string;
@@ -32,6 +36,8 @@ export interface ExpenseSplit {
 }
 
 export interface CreateExpensePayload {
+	/** The ID this device gave the record. Sending it again after a lost answer saves it once. */
+	id?: string;
 	amount: string | number;
 	currency?: string;
 	description: string;
@@ -167,7 +173,22 @@ export interface GroupMember {
 	};
 }
 
+export interface ExpenseChanges {
+	cursor?: string;
+	ids: string[];
+	expenses: Expense[];
+}
+
+export interface SplitOverview {
+	groups: Group[];
+	expenses: Expense[];
+	cursor?: string;
+	ids?: string[];
+}
+
 export interface CreateGroupPayload {
+	/** The ID this device gave the group. Sending it again after a lost answer saves it once. */
+	id?: string;
 	name: string;
 	description: string;
 	simplifyDebts: boolean;
@@ -259,9 +280,30 @@ export const expenseApi = {
 		return res.data;
 	},
 
+	/**
+	 * Expenses added or changed since the `cursor` of the last answer (everything when `since`
+	 * is empty), and the ids of all expenses the user can see now.
+	 */
+	getChanges: async (since: string): Promise<ExpenseChanges> => {
+		const res = await apiClient.get<ExpenseChanges | Expense[]>('/api/_private/v1/expenses', { params: { since } });
+		// An older server ignores `since` and answers with the plain list
+		if (Array.isArray(res.data)) return { ids: res.data.map((e) => e.id), expenses: res.data };
+		return res.data;
+	},
+
 	update: async (expenseId: string, payload: Partial<CreateExpensePayload>): Promise<Expense> => {
 		const res = await apiClient.put<Expense>(`/api/_private/v1/expenses/${expenseId}`, payload);
 		return res.data;
+	},
+
+	/** Changes only the category. `update` replaces the whole expense, splits included. */
+	setCategory: async (expenseId: string, categoryId: string): Promise<void> => {
+		await apiClient.patch(`/api/_private/v1/expenses/${expenseId}/category`, { categoryId });
+	},
+
+	/** Counts my own share of a split in my budget, or leaves it out. Nobody else is affected. */
+	setShareInBudget: async (expenseId: string, includeInBudget: boolean): Promise<void> => {
+		await apiClient.patch(`/api/_private/v1/expenses/${expenseId}/budget`, { includeInBudget });
 	},
 
 	settleSplit: async (splitId: string): Promise<{ message: string; split: ExpenseSplit }> => {
@@ -330,8 +372,11 @@ export const friendshipApi = {
 
 export const groupApi = {
 	/** One call that returns every group (with members) and all their expenses. */
-	getOverview: async (): Promise<{ groups: Group[]; expenses: Expense[] }> => {
-		const res = await apiClient.get<{ groups: Group[]; expenses: Expense[] }>('/api/_private/v1/split/overview');
+	/** With `since`, `expenses` holds only what changed and `ids` lists every visible one. */
+	getOverview: async (since?: string): Promise<SplitOverview> => {
+		const res = await apiClient.get<SplitOverview>('/api/_private/v1/split/overview', {
+			params: since === undefined ? undefined : { since },
+		});
 		return res.data;
 	},
 

@@ -60,8 +60,8 @@ function App() {
 		>
 			<ToastContainer />
 			<StatusActionSheet />
-			<AndroidInstallGuide />
-			<IOSInstallGuide />
+			<AndroidInstallGuide paused={!isAuthenticated} />
+			<IOSInstallGuide paused={!isAuthenticated} />
 			{isAuthenticated && <SyncStatusBanner />}
 			<main className={`flex-1 w-full ${isAuthenticated ? 'px-3 sm:px-4 pt-3 sm:pt-4 pb-28' : 'p-0 flex flex-col'}`}>
 				<Outlet />

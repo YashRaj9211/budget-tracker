@@ -9,11 +9,14 @@ interface AndroidInstallGuideProps {
 	/** If provided, overrides auto-popup logic (e.g. triggered manually from settings or a banner) */
 	isOpen?: boolean;
 	onClose?: () => void;
+	/** Holds the auto-popup back, for example during the intro and sign-in. */
+	paused?: boolean;
 }
 
 export const AndroidInstallGuide: React.FC<AndroidInstallGuideProps> = ({
 	isOpen: externalIsOpen,
 	onClose: externalOnClose,
+	paused = false,
 }) => {
 	const { platform, isInstalled, canInstallDirectly, triggerInstall } = usePWAInstall();
 	const [internalOpen, setInternalOpen] = useState(false);
@@ -22,7 +25,7 @@ export const AndroidInstallGuide: React.FC<AndroidInstallGuideProps> = ({
 
 	// Auto-prompt first-time Android visitors who haven't installed or dismissed yet
 	useEffect(() => {
-		if (externalIsOpen !== undefined) return;
+		if (externalIsOpen !== undefined || paused) return;
 
 		if (platform === 'android' && !isInstalled) {
 			const isDismissed = localStorage.getItem(DISMISS_KEY) === 'true';
@@ -34,7 +37,7 @@ export const AndroidInstallGuide: React.FC<AndroidInstallGuideProps> = ({
 				return () => clearTimeout(timer);
 			}
 		}
-	}, [platform, isInstalled, externalIsOpen]);
+	}, [platform, isInstalled, externalIsOpen, paused]);
 
 	const isOpen = externalIsOpen !== undefined ? externalIsOpen : internalOpen;
 
@@ -90,7 +93,7 @@ export const AndroidInstallGuide: React.FC<AndroidInstallGuideProps> = ({
 						</div>
 						<h3 className="text-xl font-semibold text-text mb-1">Installed Successfully!</h3>
 						<p className="text-sm text-text-muted">
-							You can now open Budget Tracker right from your home screen.
+							You can now open Dekh Kar right from your home screen.
 						</p>
 					</div>
 				) : (
@@ -100,7 +103,7 @@ export const AndroidInstallGuide: React.FC<AndroidInstallGuideProps> = ({
 							
 								<img
 									src="/budget-tracker-icon.svg"
-									alt="Budget Tracker App"
+									alt="Dekh Kar App"
 									className="w-8 h-8"
 									onError={(e) => {
 										// Fallback to icon if svg path fails
@@ -109,7 +112,7 @@ export const AndroidInstallGuide: React.FC<AndroidInstallGuideProps> = ({
 								/>
 							<div>
 								<h3 className="text-lg font-bold text-text leading-tight">
-									Install Budget Tracker
+									Install Dekh Kar
 								</h3>
 								<p className="text-xs text-text-muted mt-0.5">
 									Fast, offline-ready & instant access

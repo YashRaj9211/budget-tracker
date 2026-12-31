@@ -10,6 +10,8 @@ import 'package:flutter_app/features/auth/domain/validators/auth_validator.dart'
 import 'package:flutter_app/features/auth/presentation/bloc/auth_form_types.dart';
 import 'package:flutter_app/features/auth/presentation/bloc/login_event.dart';
 import 'package:flutter_app/features/auth/presentation/bloc/login_state.dart';
+import 'package:flutter_app/features/onboarding/domain/usecases/clear_starter_amount_use_case.dart';
+import 'package:flutter_app/features/onboarding/domain/usecases/mark_intro_seen_use_case.dart';
 
 /// Password and email-code sign-in. A successful sign-in saves the session,
 /// and the app-wide AuthBloc then moves the user to Home.
@@ -18,6 +20,8 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     required this._logInWithPasswordUseCase,
     required this._requestLoginCodeUseCase,
     required this._verifyLoginCodeUseCase,
+    required this._clearStarterAmountUseCase,
+    required this._markIntroSeenUseCase,
   }) : super(const LoginState()) {
     on<ChangeLoginEmail>(_onChangeEmail);
     on<ChangeLoginPassword>(_onChangePassword);
@@ -36,6 +40,8 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
   final LogInWithPasswordUseCase _logInWithPasswordUseCase;
   final RequestLoginCodeUseCase _requestLoginCodeUseCase;
   final VerifyLoginCodeUseCase _verifyLoginCodeUseCase;
+  final ClearStarterAmountUseCase _clearStarterAmountUseCase;
+  final MarkIntroSeenUseCase _markIntroSeenUseCase;
 
   void _onChangeEmail(ChangeLoginEmail event, Emitter<LoginState> emit) {
     emit(state.copyWith(email: event.email, clearFailure: true));
@@ -148,7 +154,16 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
           failure: failure,
         ),
       );
+      return;
     }
+    await _finishIntro();
+  }
+
+  /// An existing account keeps its own budgets, and does not need the intro
+  /// after signing out.
+  Future<void> _finishIntro() async {
+    await _markIntroSeenUseCase();
+    await _clearStarterAmountUseCase();
   }
 
   Future<void> _requestCode(Emitter<LoginState> emit) async {
@@ -177,6 +192,8 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     );
     if (result case Failed(:final failure)) {
       emit(state.copyWith(status: AuthFormStatus.failure, failure: failure));
+      return;
     }
+    await _finishIntro();
   }
 }

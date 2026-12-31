@@ -11,6 +11,9 @@ import 'package:flutter_app/features/auth/domain/validators/auth_validator.dart'
 import 'package:flutter_app/features/auth/presentation/bloc/auth_form_types.dart';
 import 'package:flutter_app/features/auth/presentation/bloc/signup_event.dart';
 import 'package:flutter_app/features/auth/presentation/bloc/signup_state.dart';
+import 'package:flutter_app/features/onboarding/domain/usecases/get_starter_amount_use_case.dart';
+import 'package:flutter_app/features/onboarding/domain/usecases/mark_intro_seen_use_case.dart';
+import 'package:flutter_app/features/onboarding/domain/usecases/save_starter_budget_use_case.dart';
 
 /// Sign-up in two steps: details, then the emailed code. The account is
 /// created only when the code is sent with the details, so the details stay
@@ -20,7 +23,11 @@ class SignupBloc extends Bloc<SignupEvent, SignupState> {
     required this._checkUsernameUseCase,
     required this._requestSignupCodeUseCase,
     required this._signUpUseCase,
+    required this._getStarterAmountUseCase,
+    required this._saveStarterBudgetUseCase,
+    required this._markIntroSeenUseCase,
   }) : super(const SignupState()) {
+    on<LoadStarterAmount>(_onLoadStarterAmount);
     on<ChangeSignupName>(_onChangeName);
     on<ChangeSignupUsername>(_onChangeUsername);
     on<ChangeSignupEmail>(_onChangeEmail);
@@ -31,7 +38,9 @@ class SignupBloc extends Bloc<SignupEvent, SignupState> {
     on<SubmitSignup>(_onSubmit, transformer: droppable());
     on<ChangeSignupCode>(_onChangeCode, transformer: sequential());
     on<ResendSignupCode>(_onResend, transformer: droppable());
-    on<ReturnToSignupDetails>(_onReturnToDetails);
+    on<ShowPreviousSignupStep>(_onPrevious);
+    on<ReturnToSignupEmail>(_onReturnToEmail);
+    on<EditSignupUsername>(_onEditUsername);
     on<StartSignupResendCountdown>(
       _onStartCountdown,
       transformer: restartable(),
@@ -39,10 +48,22 @@ class SignupBloc extends Bloc<SignupEvent, SignupState> {
   }
 
   static const int _conflict = 409;
+  static const String _emailWord = 'email';
 
   final CheckUsernameUseCase _checkUsernameUseCase;
   final RequestSignupCodeUseCase _requestSignupCodeUseCase;
   final SignUpUseCase _signUpUseCase;
+  final GetStarterAmountUseCase _getStarterAmountUseCase;
+  final SaveStarterBudgetUseCase _saveStarterBudgetUseCase;
+  final MarkIntroSeenUseCase _markIntroSeenUseCase;
+
+  Future<void> _onLoadStarterAmount(
+    LoadStarterAmount event,
+    Emitter<SignupState> emit,
+  ) async {
+    final amountMinor = await _getStarterAmountUseCase();
+    emit(state.copyWith(starterAmountMinor: amountMinor));
+  }
 
   void _onChangeName(ChangeSignupName event, Emitter<SignupState> emit) {
     if (state.isUsernameEdited) {
@@ -139,18 +160,33 @@ class SignupBloc extends Bloc<SignupEvent, SignupState> {
     if (state.isSubmitting) {
       return;
     }
-    if (state.step == AuthFormStep.code) {
+    if (state.step == SignupStep.code) {
       await _signUp(emit);
       return;
     }
-    if (state.usernameCheck == UsernameCheckStatus.unavailable &&
-        AuthValidator.isValidUsername(state.username)) {
+    final reason = _missing();
+    if (reason != null) {
       emit(
         state.copyWith(
+          // A username that needs work gets its own field.
+          isUsernameEdited:
+              state.step == SignupStep.name &&
+                  reason != ValidationReason.nameRequired
+              ? true
+              : null,
           failure: ValidationFailure(
-            reason: ValidationReason.usernameUnavailable,
+            reason: reason,
             serverMessage: state.usernameUnavailableReason,
           ),
+        ),
+      );
+      return;
+    }
+    if (state.step != SignupStep.password) {
+      emit(
+        state.copyWith(
+          step: SignupStep.values[state.step.index + 1],
+          clearFailure: true,
         ),
       );
       return;
@@ -162,7 +198,7 @@ class SignupBloc extends Bloc<SignupEvent, SignupState> {
         emit(
           state.copyWith(
             status: AuthFormStatus.initial,
-            step: AuthFormStep.code,
+            step: SignupStep.code,
             code: '',
           ),
         );
@@ -200,18 +236,40 @@ class SignupBloc extends Bloc<SignupEvent, SignupState> {
     }
   }
 
-  void _onReturnToDetails(
-    ReturnToSignupDetails event,
-    Emitter<SignupState> emit,
-  ) {
+  /// What the current question still needs, or null.
+  ValidationReason? _missing() => switch (state.step) {
+    SignupStep.name =>
+      AuthValidator.validateSignupName(state.details) ??
+          (state.usernameCheck == UsernameCheckStatus.unavailable
+              ? ValidationReason.usernameUnavailable
+              : null),
+    SignupStep.email => AuthValidator.validateEmail(state.email),
+    SignupStep.password => AuthValidator.validateNewPassword(state.password),
+    SignupStep.code => null,
+  };
+
+  void _onPrevious(ShowPreviousSignupStep event, Emitter<SignupState> emit) {
+    if (state.step != SignupStep.name) {
+      _showStep(SignupStep.values[state.step.index - 1], emit);
+    }
+  }
+
+  void _onReturnToEmail(ReturnToSignupEmail event, Emitter<SignupState> emit) =>
+      _showStep(SignupStep.email, emit);
+
+  void _showStep(SignupStep step, Emitter<SignupState> emit) {
     emit(
       state.copyWith(
-        step: AuthFormStep.details,
+        step: step,
         code: '',
         status: AuthFormStatus.initial,
         clearFailure: true,
       ),
     );
+  }
+
+  void _onEditUsername(EditSignupUsername event, Emitter<SignupState> emit) {
+    emit(state.copyWith(isUsernameEdited: true));
   }
 
   Future<void> _onStartCountdown(
@@ -235,18 +293,26 @@ class SignupBloc extends Bloc<SignupEvent, SignupState> {
       details: state.details,
       code: state.code,
     );
-    if (result case Failed(:final failure)) {
-      _emitFailure(failure, emit);
+    switch (result) {
+      case Success(:final value):
+        // The session is saved, so the router is already leaving this page.
+        // This finishes on its own; the budget appears on Home when saved.
+        await _markIntroSeenUseCase();
+        await _saveStarterBudgetUseCase(value.id);
+      case Failed(:final failure):
+        _emitFailure(failure, emit);
     }
   }
 
-  /// A 409 means the username was taken: go back to that field.
+  /// Goes back to the question the server did not accept: a 409 is about the
+  /// username; the other one it names is the email.
   void _emitFailure(Failure failure, Emitter<SignupState> emit) {
     if (failure is ValidationFailure && failure.statusCode == _conflict) {
       emit(
         state.copyWith(
           status: AuthFormStatus.failure,
-          step: AuthFormStep.details,
+          step: SignupStep.name,
+          isUsernameEdited: true,
           code: '',
           usernameCheck: UsernameCheckStatus.unavailable,
           usernameUnavailableReason: failure.serverMessage,
@@ -256,6 +322,18 @@ class SignupBloc extends Bloc<SignupEvent, SignupState> {
       );
       return;
     }
-    emit(state.copyWith(status: AuthFormStatus.failure, failure: failure));
+    final isAboutEmail =
+        failure is ValidationFailure &&
+        state.step == SignupStep.password &&
+        (failure.serverMessage?.toLowerCase().contains(_emailWord) ?? false);
+    emit(
+      state.copyWith(
+        status: AuthFormStatus.failure,
+        step: isAboutEmail ? SignupStep.email : null,
+        // A wrong code is typed again from the start.
+        code: '',
+        failure: failure,
+      ),
+    );
   }
 }

@@ -8,6 +8,10 @@ abstract interface class DataSyncRepository {
   /// first.
   Future<void> start(String userId);
 
+  /// Completes once [start] has made the local data [userId]'s own. Records
+  /// saved earlier could still be removed with an earlier account's data.
+  Future<void> waitUntilReady(String userId);
+
   Future<void> stop();
 
   /// Stops syncing and removes the user's data from the phone.

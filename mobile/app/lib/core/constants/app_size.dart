@@ -69,6 +69,7 @@ abstract final class AppSize {
   static const double fontSize_28 = 28;
   static const double fontSize_32 = 32;
   static const double fontSize_36 = 36;
+  static const double fontSize_40 = 40;
   static const double radius_6 = 6;
   static const double letterSpacing_1 = 1;
   static const double blur_12 = 12;
@@ -223,6 +224,12 @@ abstract final class AppSize {
   static const double opacity_22 = 0.22;
   static const List<int> chartDash = [5, 4];
   static const List<int> chartReferenceDash = [4, 4];
+
+  // Intro (`onboarding.css`).
+  static const double height_300 = 300;
+  static const double sliderTrack = 14;
+  static const double sliderThumb = 19;
+  static const double sliderThumbBorder = 6;
 
   // Status sheet (`StatusActionSheet.tsx`).
   static const double width_88 = 88;

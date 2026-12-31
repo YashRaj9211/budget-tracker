@@ -245,6 +245,73 @@ paths:
         '404':
           description: Not found
 
+  /api/_private/v1/expenses/{expenseId}/category:
+    patch:
+      summary: Change only the category of an expense (payer, split participant or group member)
+      tags: [Expenses]
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: expenseId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [categoryId]
+              properties:
+                categoryId:
+                  type: string
+      responses:
+        '200':
+          description: Updated
+        '400':
+          description: Missing or unknown categoryId
+        '401':
+          description: Missing or invalid token
+        '403':
+          description: Not allowed
+        '404':
+          description: Not found
+
+  /api/_private/v1/expenses/{expenseId}/budget:
+    patch:
+      summary: Count my own share of a split in my budget, or leave it out
+      description: Changes only the caller's share. The share stays part of total spending.
+      tags: [Expenses]
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: expenseId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [includeInBudget]
+              properties:
+                includeInBudget:
+                  type: boolean
+      responses:
+        '200':
+          description: Updated
+        '400':
+          description: Missing includeInBudget
+        '401':
+          description: Missing or invalid token
+        '404':
+          description: The caller has no share in this expense, or it is a settle-up payment
+
   /api/_private/v1/expenses/settle/{splitId}:
     put:
       summary: Mark my own share as paid
@@ -896,6 +963,42 @@ paths:
         '401':
           description: Missing or invalid token
 
+  /api/_private/v1/labels/sync:
+    post:
+      tags: [Labels]
+      summary: Sync the user's payment method and category names
+      description: |
+        Stores the sent changes (last write wins) and returns every name of the caller,
+        removed ones included. Send an empty list to only read. `ifAbsent` marks a device's
+        first upload, which never overrides a stored name.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                changes:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [kind, name]
+                    properties:
+                      kind: { type: string, enum: [CATEGORY, METHOD, METHOD_DETAIL] }
+                      name: { type: string, maxLength: 100 }
+                      details: { type: object, description: Kept when omitted; at most 4 KB }
+                      deleted: { type: boolean }
+                      ifAbsent: { type: boolean }
+      responses:
+        '200':
+          description: "`labels`: every name of the caller with kind, name, details, deleted and updatedAt"
+        '400':
+          description: Unknown kind, bad name, or a limit was exceeded
+        '401':
+          description: Missing or invalid token
 components:
   securitySchemes:
     BearerAuth:
@@ -1052,6 +1155,9 @@ components:
           type: string
         isPaid:
           type: boolean
+        includeInBudget:
+          type: boolean
+          description: Whether this person counts the share in their own budget. On create and update only the caller's own share is read; the others keep their choice.
         createdAt:
           type: string
           format: date-time
@@ -1161,7 +1267,7 @@ components:
           type: boolean
         includeInBudget:
           type: boolean
-          description: Whether this transaction counts toward the budget (PERSONAL and INCOME only, defaults to true)
+          description: Whether this transaction counts toward the budget (PERSONAL and INCOME only, defaults to true). For SPLIT, set it on your own split.
         splits:
           type: array
           description: Only for SPLIT. Amounts must add up to amount; each user once.
@@ -1180,6 +1286,9 @@ components:
                 type: string
               isPaid:
                 type: boolean
+              includeInBudget:
+                type: boolean
+                description: Only read on the caller's own share. Defaults to true.
 
     CreateGroupBody:
       type: object
@@ -1431,10 +1540,10 @@ components:
           description: salary + otherIncome
         totalSpent:
           type: string
-          description: All PERSONAL expenses in the month (included and excluded)
+          description: PERSONAL expenses and my shares of SPLIT expenses in the month (included and excluded). Money lent is not included.
         budgetSpent:
           type: string
-          description: PERSONAL expenses in the month with include_in_budget=true
+          description: The part of totalSpent with include_in_budget=true
         excludedSpent:
           type: string
           description: totalSpent - budgetSpent

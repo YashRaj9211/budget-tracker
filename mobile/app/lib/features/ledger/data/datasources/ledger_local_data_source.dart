@@ -63,6 +63,12 @@ abstract interface class LedgerLocalDataSource {
     required bool isPaid,
   });
 
+  Future<void> setShareInBudget({
+    required String expenseId,
+    required String userId,
+    required bool includeInBudget,
+  });
+
   /// Stores the server's copy on row [localId] (or a new row).
   Future<void> storeServerExpense(ExpenseModel model, {String? localId});
 
@@ -102,11 +108,18 @@ abstract interface class LedgerLocalDataSource {
   Future<Set<String>> linkedGroupServerIds();
 
   /// Replaces the cache with the server's data (pending rows are kept).
-  Future<void> replaceAll({
+  /// See [ExpensesDao.replaceFromServer] for [serverIds] and the result.
+  Future<bool> replaceAll({
     required List<ExpenseModel> expenses,
     required List<GroupModel> groups,
     required List<CategoryModel> categories,
+    Set<String>? serverIds,
   });
+
+  /// What to send as `since` on the next refresh; empty asks for everything.
+  Future<String> readSince();
+
+  Future<void> saveCursor(String cursor, {required bool wasFull});
 
   Future<int> enqueue({
     required SyncOperation operation,
@@ -222,6 +235,7 @@ class LedgerLocalDataSourceImpl implements LedgerLocalDataSource {
             splitType: split.splitType.value,
             percentageBasisPoints: Value(split.percentageBasisPoints),
             isPaid: split.isPaid,
+            includeInBudget: Value(split.includeInBudget),
           ),
       ],
     );
@@ -278,6 +292,20 @@ class LedgerLocalDataSourceImpl implements LedgerLocalDataSource {
       }
     }
   }
+
+  @override
+  Future<void> setShareInBudget({
+    required String expenseId,
+    required String userId,
+    required bool includeInBudget,
+  }) =>
+      (_db.update(_db.expenseSplits)..where(
+            (row) =>
+                row.expenseId.equals(expenseId) & row.userId.equals(userId),
+          ))
+          .write(
+            ExpenseSplitsCompanion(includeInBudget: Value(includeInBudget)),
+          );
 
   @override
   Future<void> storeServerExpense(ExpenseModel model, {String? localId}) async {
@@ -384,10 +412,11 @@ class LedgerLocalDataSourceImpl implements LedgerLocalDataSource {
   Future<Set<String>> linkedGroupServerIds() => _groups.linkedServerIds();
 
   @override
-  Future<void> replaceAll({
+  Future<bool> replaceAll({
     required List<ExpenseModel> expenses,
     required List<GroupModel> groups,
     required List<CategoryModel> categories,
+    Set<String>? serverIds,
   }) => _db.transaction(() async {
     await _db.categoriesDao.replaceAll([
       for (final category in categories) category.toCompanion(),
@@ -396,15 +425,48 @@ class LedgerLocalDataSourceImpl implements LedgerLocalDataSource {
       for (final group in groups) group.toRecord(),
     ]);
     final groupIds = await _groupIdMap();
-    await _expenses.replaceFromServer([
+    return _expenses.replaceFromServer([
       for (final expense in expenses)
         expense.toRecord(
           localGroupId: expense.groupId == null
               ? null
               : groupIds[expense.groupId] ?? expense.groupId,
         ),
-    ]);
+    ], serverIds: serverIds);
   });
+
+  // The cursor lives with the records it describes, so logging out drops both.
+  static const String _cursorKey = '${AppDatabase.userSettingPrefix}cursor';
+  static const String _fullAtKey = '${AppDatabase.userSettingPrefix}fullAt';
+
+  /// A full download still happens this often, in case a change was missed.
+  static const Duration _fullEvery = Duration(days: 1);
+
+  @override
+  Future<String> readSince() async {
+    final cursor = await _db.appSettingsDao.readValue(_cursorKey);
+    final fullAt = DateTime.tryParse(
+      await _db.appSettingsDao.readValue(_fullAtKey) ?? '',
+    );
+    if (cursor == null ||
+        fullAt == null ||
+        DateTime.now().toUtc().difference(fullAt) > _fullEvery) {
+      return '';
+    }
+    return cursor;
+  }
+
+  @override
+  Future<void> saveCursor(String cursor, {required bool wasFull}) =>
+      _db.transaction(() async {
+        await _db.appSettingsDao.writeValue(_cursorKey, cursor);
+        if (wasFull) {
+          await _db.appSettingsDao.writeValue(
+            _fullAtKey,
+            DateTime.now().toUtc().toIso8601String(),
+          );
+        }
+      });
 
   @override
   Future<int> enqueue({
@@ -489,6 +551,7 @@ class LedgerLocalDataSourceImpl implements LedgerLocalDataSource {
             amountMinor: split.amountMinor,
             splitType: SplitType.fromString(split.splitType),
             isPaid: split.isPaid,
+            includeInBudget: split.includeInBudget,
             percentageBasisPoints: split.percentageBasisPoints,
           ),
       ]),

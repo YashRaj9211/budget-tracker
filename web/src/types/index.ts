@@ -19,9 +19,9 @@ export interface Transaction {
 	groupId?: string;
 	paidByMe?: boolean;
 	totalAmount?: number;
-	lentAmount?: number;
+	lentAmount?: number; // what others still owe me on it; settled shares are gone from it
 
-	// Budget inclusion (undefined or true = included, false = excluded)
+	// Budget inclusion (undefined or true = included, false = excluded). On a split: my share.
 	includeInBudget?: boolean;
 }
 

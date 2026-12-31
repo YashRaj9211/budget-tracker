@@ -107,7 +107,7 @@ func RequestSignupOTP(c *gin.Context) {
 	}
 
 	// 4. Send email with signup_verification.html template
-	if err := services.SendOTP(trimmedEmail, code, "signup_verification.html", "Your access code for Divvit Budget"); err != nil {
+	if err := services.SendOTP(trimmedEmail, code, "signup_verification.html", "Your access code for Dekh Kar"); err != nil {
 		c.JSON(500, gin.H{"error": "Failed to send verification email. Please check your email address."})
 		return
 	}
@@ -306,7 +306,7 @@ func RequestOTP(c *gin.Context) {
 	}
 
 	templateName := "otp_email.html"
-	subject := "Your access code for Divvit Budget"
+	subject := "Your access code for Dekh Kar"
 
 	if !allowOTPRequest(c, trimmedEmail) {
 		return

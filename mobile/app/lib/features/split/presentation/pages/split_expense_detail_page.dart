@@ -7,6 +7,7 @@ import 'package:flutter_app/common_components/common_app_bar.dart';
 import 'package:flutter_app/common_components/common_avatar.dart';
 import 'package:flutter_app/common_components/common_button.dart';
 import 'package:flutter_app/common_components/common_card.dart';
+import 'package:flutter_app/common_components/common_checkbox_tile.dart';
 import 'package:flutter_app/common_components/common_chip.dart';
 import 'package:flutter_app/common_components/common_circular_progress_indicator.dart';
 import 'package:flutter_app/common_components/common_confirmation_dialog.dart';
@@ -108,6 +109,24 @@ class _Body extends StatelessWidget {
           children: [
             _Header(expense: expense, myId: myId),
             const SizedBox(height: AppSize.space_16),
+            if (!expense.isSettlement)
+              if (expense.splitOf(myId) case final mine?) ...[
+                CommonCheckboxTile(
+                  label: l10n.countShareInBudget(
+                    MoneyFormat.amount(mine.amountMinor),
+                  ),
+                  description: l10n.countShareHint,
+                  background: context.colors.card,
+                  isOn: mine.includeInBudget,
+                  onTap: () => context.read<TransactionDetailsBloc>().add(
+                    ChangeShareInBudget(
+                      userId: myId,
+                      includeInBudget: !mine.includeInBudget,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSize.space_16),
+              ],
             _PayerCard(expense: expense, myId: myId),
             const SizedBox(height: AppSize.space_16),
             _Shares(expense: expense, myId: myId),

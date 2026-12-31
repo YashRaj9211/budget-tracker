@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:flutter_app/common_components/common_checkbox_tile.dart';
 import 'package:flutter_app/common_components/common_bottom_sheet.dart';
 import 'package:flutter_app/common_components/common_button.dart';
 import 'package:flutter_app/common_components/common_confirmation_dialog.dart';
@@ -285,7 +286,28 @@ class _TransactionFormViewState extends State<_TransactionFormView> {
               _CategoryPicker(state: state),
               if (state.type == ExpenseType.personal) ...[
                 const SizedBox(height: AppSize.space_16),
-                _BudgetCheckbox(isOn: state.includeInBudget),
+                CommonCheckboxTile(
+                  label: l10n.countInBudget,
+                  isOn: state.includeInBudget,
+                  onTap: () => bloc.add(const ToggleFormBudget()),
+                ),
+              ],
+              if (isSplit && split.myShareMinor > 0) ...[
+                const SizedBox(height: AppSize.space_16),
+                CommonCheckboxTile(
+                  label: l10n.countShareInBudget(
+                    MoneyFormat.amount(split.myShareMinor),
+                  ),
+                  description: split.lentMinor > 0
+                      ? l10n.lentNotSpending(
+                          MoneyFormat.amount(split.lentMinor),
+                        )
+                      : null,
+                  isOn: split.includeInBudget,
+                  onTap: () => context.read<SplitFormBloc>().add(
+                    const ToggleSplitBudget(),
+                  ),
+                ),
               ],
             ],
           ),
@@ -730,58 +752,6 @@ class _PillSectionState extends State<_PillSection> {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _BudgetCheckbox extends StatelessWidget {
-  const _BudgetCheckbox({required this.isOn});
-
-  final bool isOn;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final bloc = context.read<TransactionFormBloc>();
-    return Material(
-      color: colors.surface,
-      borderRadius: BorderRadius.circular(AppSize.radius_20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppSize.radius_20),
-        onTap: () => bloc.add(const ToggleFormBudget()),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSize.padding_16,
-            vertical: AppSize.padding_12,
-          ),
-          child: Row(
-            children: [
-              SizedBox.square(
-                dimension: AppSize.icon_20,
-                child: Checkbox(
-                  value: isOn,
-                  activeColor: colors.ink,
-                  checkColor: colors.textOnInk,
-                  side: BorderSide(color: colors.textMuted),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppSize.radius_6),
-                  ),
-                  onChanged: (_) => bloc.add(const ToggleFormBudget()),
-                ),
-              ),
-              const SizedBox(width: AppSize.space_12),
-              Text(
-                context.l10n.countInBudget,
-                style: AppFontStyles.appFont(
-                  fontSize: AppSize.fontSize_14,
-                  fontWeight: FontWeight.w500,
-                  color: colors.text,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

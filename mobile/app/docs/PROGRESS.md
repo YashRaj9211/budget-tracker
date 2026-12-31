@@ -350,3 +350,76 @@ Requested by the user: pictures that show in normal use, not only on empty scree
 - Web: same placement. Created `components/ui/ArtBand.tsx`, `components/split/GroupCover.tsx`; modified `GroupCard`, `GroupDetailView`, `DailyBudgetCard`, `AccountAnalytics`, `LogOutSheet`, `Stats`, `Profile`, `index.css` (`--color-cover-band`).
 
 Status: `dart format`, `flutter analyze`: zero issues. Web `tsc -b` clean; checked in the browser with sample data at 375 and 320 px. App not checked on a device.
+
+## Change log: 2026-12-12 (safe retries and changes-only refresh)
+
+Requested by the user, together with matching backend and web changes: prepare for more users on free hosting.
+
+- Modified `ledger_sync_handler.dart`, `ledger_remote_data_source.dart`: creates of expenses and groups send a device-chosen `id`, so a repeat is saved once.
+- Modified `dio_exception_mapper.dart`: 408 and 429 are retried later, not treated as a rejected record.
+- Created `features/ledger/data/models/expense_changes_model.dart`. Modified `group_model.dart`, `ledger_remote_data_source.dart`, `ledger_local_data_source.dart`, `ledger_repository_impl.dart`, `expenses_dao.dart`: refresh sends `?since=` and downloads only changed expenses; full download once a day. The cursor is kept in `AppSettings` under the signed-in user's prefix.
+
+Needs the backend with these changes deployed first; an older server is still handled (full download).
+Status: `dart format`, `flutter analyze`: zero issues. Not run on a device or against a server.
+
+
+## Change log: 2026-12-31 (onboarding journey)
+
+The welcome screen is now a five-step intro (welcome, budget, spend, split, ready), the same as `web/src/components/onboarding`. Only the budget amount is kept: it becomes the first budget of a new account. Purchases and the dinner are practice.
+
+Created:
+- features/onboarding: domain (steps and practice items, `StarterBudget` rules, repository, six use cases), data (device settings `intro_seen` and `intro_starter_amount`; not under `user.`, so log out keeps them), presentation (OnboardingBloc, OnboardingPage, stage, panel, clay blob with drawn pupils and eyelids, receipt, pizza, amount field and slider, budget card).
+- assets/images: onboarding_you, onboarding_friend_mint / _lavender / _cream, onboarding_coin, onboarding_pizza. Interim art cut from the existing illustrations. The characters have blank eyes; if an image is replaced, update its line in `blob_art.dart`.
+Modified:
+- app_router.dart: `/welcome` opens OnboardingPage; sign-up loads the starter amount.
+- signup_bloc / event / state, signup_page: subtitle names the budget; after sign-up the budget is saved. login_bloc: signing in drops the starter amount.
+- data_sync repository: `waitUntilReady(userId)`, so the first budget is saved only after data of an earlier account was removed.
+- injection_container.dart, app_assets / app_colors / app_durations / app_size, app_en.arb (`intro*`, line break in `welcomeTitle`).
+Unused now, not deleted: features/auth/presentation/pages/welcome_page.dart and onboarding_welcome.png.
+
+Status: `dart analyze lib` reports no issues. Screens were rendered and driven headlessly outside the project at 320, 360, 390 and 412 px, light and dark, and at 1.3x text. Not run on a device or emulator.
+
+
+## Change log: 2026-12-31 (sign-up, code and sign-in pages)
+
+Requested by the user: the one long sign-up form, the code page and the password page redesigned, same as `web/src/pages/Auth.tsx`.
+
+- Sign-up asks one question at a time (name, email, password, code) while a member card on the stage fills in. The username is suggested from the name and gets its own field only when the user wants another one or it is taken. The phone number stays optional, behind "Add a phone number". Server errors return to the question they are about.
+- Sign-in offers the emailed code at any time, not only after a failed password.
+- The blobs follow the cursor and shut their eyes at a password; "you" peeks with one eye when it is shown.
+
+Created: features/auth/presentation/widgets: auth_scene, auth_stage, auth_field, auth_inline_prompt, member_card.
+Moved: clay blob and blob art from features/onboarding to common_components (common_clay_blob, common_blob_art), now with shut eyes.
+Modified: signup_bloc / event / state (`SignupStep`), auth_form_types, auth_validator (email format, one rule per question), failures and failure_message_extension (`emailInvalid`), signup_page, login_page, verification_code_input (coins), verification_code_step, app_colors, app_size, app_en.arb (shorter copy, unused strings removed).
+Unused now, not deleted: auth_form_layout.dart.
+
+Status: `dart analyze lib` reports no issues. Rendered and driven headlessly outside the project at 320, 360 and 390 px, light and dark, 1.3x text and with a keyboard inset. Not run on a device or emulator.
+
+## Change log: 2026-12-31 (final onboarding art)
+
+Replaced the interim art with images supplied by the user, as WebP (5 to 44 KB each): onboarding_you, friend_green, friend_lavender, friend_cream, holder, hands, mail, coin, pizza. `hands` is cut from `holder` and drawn over the member card. The envelope now has live eyes. Eye positions and clay colours are in `common_blob_art.dart`. Unused now, not deleted: onboarding_email.png, onboarding_welcome.png.
+
+## Change log: 2026-12-31 (payment methods and categories synced to the account)
+
+Requested by the user, with matching backend and web changes: names the user adds or removes should be on all their devices.
+
+Created: `core/data/labels_remote_data_source.dart` (`POST /labels/sync`), `core/sync/label_sync.dart` (compares the phone's lists with the last agreed snapshot, so offline edits and removals travel; same rules as `web/src/services/labelSync.ts`).
+Modified: `entry_preferences_store.dart` (read, write and watch the lists; adding a removed custom name now restores it), `api_endpoints.dart`, `data_sync_repository_impl.dart` and `injection_container.dart` (sync on start, on reconnect and a second after a change).
+Not synced: which payment method or custom category each record has, still kept per phone.
+
+Needs the backend with migration `000014_add_user_labels` deployed first; with an older server the lists stay local.
+Status: `dart format`, `flutter analyze`: zero issues. Not run on a device or against a server.
+
+## Change log: 2026-12-31 (my share of a split in the budget)
+
+Requested by the user, with matching backend and web changes: choose whether my own share of a split counts in my budget, for bills I add and bills others add. Money lent is neither budget nor spending, and shrinks as shares are settled.
+
+- The choice is stored per share (`expense_splits.include_in_budget`), so each person decides only for themselves. Default: counts.
+- Created `common_components/common_checkbox_tile.dart` (replaces the private checkbox in the transaction form), `features/ledger/domain/usecases/set_share_in_budget_use_case.dart`.
+- Modified database: schema version 3 adds `ExpenseSplits.includeInBudget`.
+- Modified `feed.dart`: a split counts by my share's flag; `lent` leaves out settled shares and turns into "Settled". `transaction_row.dart`: "Not in budget" also on splits.
+- Modified the ledger data layer, sync handler and `SyncOperation` (`setShareInBudget`, `PATCH /expenses/:id/budget`, works offline), `split_form_bloc.dart`, `transaction_form_sheet.dart`, `split_expense_detail_page.dart`, transaction details bloc and event, `injection_container.dart`, `api_endpoints.dart`, `app_en.arb`.
+
+Needs the backend with migration 000013 deployed first.
+Known: a group "settle up" payment is not tied to one bill, so it changes balances but not the "Lent" text of a bill; settling a share does.
+Status: `dart format`, `flutter analyze`: zero issues. Not run on a device.

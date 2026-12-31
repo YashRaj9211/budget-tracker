@@ -13,6 +13,21 @@ abstract final class AppAssets {
   static const String onboardingLoadingBlink =
       'assets/images/onboarding_loading_blink.png';
 
+  /// Characters and props of the intro. The characters have blank eyes; see
+  /// `BlobArt`.
+  static const String onboardingYou = 'assets/images/onboarding_you.webp';
+  static const String onboardingFriendGreen =
+      'assets/images/onboarding_friend_green.webp';
+  static const String onboardingFriendLavender =
+      'assets/images/onboarding_friend_lavender.webp';
+  static const String onboardingFriendCream =
+      'assets/images/onboarding_friend_cream.webp';
+  static const String onboardingHolder = 'assets/images/onboarding_holder.webp';
+  static const String onboardingHands = 'assets/images/onboarding_hands.webp';
+  static const String onboardingMail = 'assets/images/onboarding_mail.webp';
+  static const String onboardingCoin = 'assets/images/onboarding_coin.webp';
+  static const String onboardingPizza = 'assets/images/onboarding_pizza.webp';
+
   /// Empty-state illustrations.
   static const String emptyTransactions =
       'assets/images/empty_transactions.png';

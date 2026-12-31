@@ -26,6 +26,10 @@ class ExpenseSplits extends Table {
 
   BoolColumn get isPaid => boolean()();
 
+  /// Whether this person counts the share in their own budget.
+  BoolColumn get includeInBudget =>
+      boolean().withDefault(const Constant(true))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }

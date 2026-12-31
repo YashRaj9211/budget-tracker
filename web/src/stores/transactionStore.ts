@@ -7,12 +7,15 @@ import { expenseApi, categoryApi, type ApiCategory } from '../api/financeHubApi'
 import { useAuthStore } from './authStore';
 import { syncService } from '../services/syncService';
 import { suggestCategoryFromText } from '../utils/indianCategoryIcons';
-import { matchCategoryToApi } from '../utils/categoryMatcher';
+import { matchCategoryToApi, matchBackfillCategory } from '../utils/categoryMatcher';
 
 let cachedCategories: ApiCategory[] | null = null;
 let lastCategoryFetch = 0;
 
-export async function resolveCategoryId(categoryName?: string): Promise<string | null> {
+export async function resolveCategoryId(
+	categoryName?: string,
+	match = matchCategoryToApi
+): Promise<string | null> {
 	if (!categoryName) return null;
 	const now = Date.now();
 	if (!cachedCategories || now - lastCategoryFetch > 60000) {
@@ -24,7 +27,7 @@ export async function resolveCategoryId(categoryName?: string): Promise<string |
 		}
 	}
 	if (cachedCategories && cachedCategories.length > 0) {
-		return matchCategoryToApi(categoryName, cachedCategories);
+		return match(categoryName, cachedCategories);
 	}
 	return null;
 }
@@ -47,6 +50,8 @@ interface TransactionState {
 	addTransaction: (data: Omit<Transaction, 'id' | 'createdAt'>) => Promise<void>;
 	deleteTransaction: (id: string) => Promise<void>;
 	editTransaction: (id: string, data: Partial<Transaction>) => Promise<void>;
+	/** Counts my share of a split in my budget, or leaves it out. */
+	setShareInBudget: (id: string, includeInBudget: boolean) => Promise<void>;
 	setEditingTransaction: (transaction: Transaction | null) => void;
 	reloadAll: () => Promise<void>;
 }
@@ -76,9 +81,9 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 					await db.addTransaction(t);
 					hasRecovered = true;
 					if (t.serverId) {
-						resolveCategoryId(inferred).then((catId) => {
+						resolveCategoryId(inferred, matchBackfillCategory).then((catId) => {
 							if (catId && t.serverId) {
-								expenseApi.update(t.serverId, { categoryId: catId }).catch(() => {});
+								expenseApi.setCategory(t.serverId, catId).catch(() => {});
 							}
 						});
 					}
@@ -106,9 +111,9 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 					await db.addTransaction(t);
 					hasRecovered = true;
 					if (t.serverId) {
-						resolveCategoryId(inferred).then((catId) => {
+						resolveCategoryId(inferred, matchBackfillCategory).then((catId) => {
 							if (catId && t.serverId) {
-								expenseApi.update(t.serverId, { categoryId: catId }).catch(() => {});
+								expenseApi.setCategory(t.serverId, catId).catch(() => {});
 							}
 						});
 					}
@@ -153,6 +158,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 				try {
 					const catId = await resolveCategoryId(data.category);
 					const created = await expenseApi.create({
+						id: transaction.id,
 						type: data.type === 'income' ? 'INCOME' : 'PERSONAL',
 						includeInBudget: data.includeInBudget !== false,
 						amount: data.amount,
@@ -291,6 +297,26 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 		}
 
 		await get().reloadAll();
+	},
+
+	async setShareInBudget(id, includeInBudget) {
+		const existing = await db.getTransaction(id);
+		if (!existing?.isSplit) throw new Error('Split not found');
+		// The bill itself does not change, so its own sync status stays as it is
+		await db.addTransaction({ ...existing, includeInBudget });
+		await get().reloadAll();
+
+		// Always through the queue: it survives being offline, and a split that is not uploaded
+		// yet goes first. Only the last choice matters.
+		for (const q of await db.getSyncQueue()) {
+			if (q.recordId === id && q.entityType === 'split' && q.action === 'update') await db.removeSyncQueueItem(q.id);
+		}
+		await syncService.enqueue({
+			entityType: 'split',
+			action: 'update',
+			recordId: id,
+			payload: { serverId: existing.serverId, includeInBudget },
+		});
 	},
 
 	async reloadAll() {

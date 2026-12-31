@@ -77,7 +77,7 @@ class TransactionRow extends StatelessWidget {
             icon: LucideIcons.users,
             foreground: colors.lavenderDeep,
           ),
-        if (!expense.isSplit && !item.isIncome && !expense.includeInBudget)
+        if (!item.isIncome && !item.isInBudget)
           CommonTransactionChip(
             label: l10n.chipNotInBudget,
             icon: LucideIcons.eyeOff,

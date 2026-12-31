@@ -7,6 +7,11 @@ sealed class SignupEvent extends Equatable {
   List<Object?> get props => const [];
 }
 
+/// Reads the budget picked in the intro, to mention it on this page.
+final class LoadStarterAmount extends SignupEvent {
+  const LoadStarterAmount();
+}
+
 /// Also suggests a username until the user edits that field.
 final class ChangeSignupName extends SignupEvent {
   const ChangeSignupName(this.name);
@@ -67,7 +72,7 @@ final class CheckSignupUsername extends SignupEvent {
   List<Object?> get props => [username];
 }
 
-/// Main button: request the code, or create the account with it.
+/// Main button: next question, request the code, or create the account.
 final class SubmitSignup extends SignupEvent {
   const SubmitSignup();
 }
@@ -85,9 +90,19 @@ final class ResendSignupCode extends SignupEvent {
   const ResendSignupCode();
 }
 
-/// "Change details" or back from the code step. Keeps every typed value.
-final class ReturnToSignupDetails extends SignupEvent {
-  const ReturnToSignupDetails();
+/// Back. Keeps every typed value.
+final class ShowPreviousSignupStep extends SignupEvent {
+  const ShowPreviousSignupStep();
+}
+
+/// "Change" next to the email on the code step.
+final class ReturnToSignupEmail extends SignupEvent {
+  const ReturnToSignupEmail();
+}
+
+/// "Change" next to the suggested username: it gets its own field.
+final class EditSignupUsername extends SignupEvent {
+  const EditSignupUsername();
 }
 
 final class StartSignupResendCountdown extends SignupEvent {

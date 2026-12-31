@@ -1,0 +1,28 @@
+meta {
+  name: Set Expense Category
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/api/_private/v1/expenses/:expenseId/category
+  body: json
+  auth: inherit
+}
+
+params:path {
+  expenseId: {{expenseId}}
+}
+
+body:json {
+  {
+    "categoryId": "{{categoryId}}"
+  }
+}
+
+docs {
+  # Set Expense Category
+
+  Changes only the category. Amount, splits and everything else stay as they are.
+  Allowed for the payer, anyone with a share, or any member of its group.
+}

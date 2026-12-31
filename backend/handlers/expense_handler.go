@@ -31,6 +31,7 @@ func CreateExpense(c *gin.Context) {
 	// In Splitwise, user_id on the Expense represents the PAYER.
 	// The payer defaults to the caller; someone else may be the payer only inside a
 	// group where both are members (checked in authorizeExpense).
+	clientID := clientRecordID(input.ID) // read before sanitizeExpenseInput clears it
 	sanitizeExpenseInput(&input)
 	if input.UserID == "" {
 		input.UserID = userId
@@ -45,6 +46,22 @@ func CreateExpense(c *gin.Context) {
 	if herr := authorizeExpense(database.DB, userId, &input); herr != nil {
 		respondError(c, herr)
 		return
+	}
+
+	keepOwnBudgetChoice(userId, input.Splits, nil)
+
+	// The device may be sending this expense again because it never saw the answer.
+	if clientID != "" {
+		repeated, herr := findRepeatedExpense(database.DB, userId, clientID)
+		if herr != nil {
+			respondError(c, herr)
+			return
+		}
+		if repeated != nil {
+			c.JSON(http.StatusOK, repeated)
+			return
+		}
+		input.ID = clientID
 	}
 
 	// Default date if not provided
@@ -62,6 +79,13 @@ func CreateExpense(c *gin.Context) {
 	})
 
 	if err != nil {
+		// Two copies of the same upload can arrive together; the second one fails on the ID.
+		if clientID != "" {
+			if repeated, herr := findRepeatedExpense(database.DB, userId, clientID); herr == nil && repeated != nil {
+				c.JSON(http.StatusOK, repeated)
+				return
+			}
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create expense: " + err.Error()})
 		return
 	}
@@ -224,6 +248,12 @@ func GetUserExpenses(c *gin.Context) {
 	}
 	userId := userIdVal.(string)
 
+	changes, herr := readSince(c)
+	if herr != nil {
+		respondError(c, herr)
+		return
+	}
+
 	query := database.DB.
 		Omit("User").
 		Omit("Splits.expenseId").
@@ -235,7 +265,25 @@ func GetUserExpenses(c *gin.Context) {
 		Joins("LEFT JOIN expense_splits ON expense_splits.expense_id = expenses.id").
 		Where("expenses.user_id = ? OR expense_splits.user_id = ?", userId, userId)
 
-	if monthStr := strings.TrimSpace(c.Query("month")); monthStr != "" {
+	ids := []string{}
+	if changes.asked {
+		if err := database.DB.Model(&models.Expense{}).
+			Joins("LEFT JOIN expense_splits ON expense_splits.expense_id = expenses.id").
+			Where("expenses.user_id = ? OR expense_splits.user_id = ?", userId, userId).
+			Distinct().Pluck("expenses.id", &ids).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		if !changes.from.IsZero() {
+			// Settling a share changes only the split row, so look there as well.
+			query = query.Where(
+				"expenses.updated_at > ? OR expenses.id IN (SELECT expense_id FROM expense_splits WHERE updated_at > ?)",
+				changes.from, changes.from)
+		}
+	}
+
+	// A month is a different question: it does not apply to "what changed".
+	if monthStr := strings.TrimSpace(c.Query("month")); monthStr != "" && !changes.asked {
 		if t, err := time.Parse("2006-01", monthStr); err == nil {
 			monthStart := time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC)
 			monthEnd := time.Date(t.Year(), t.Month()+1, 1, 0, 0, 0, 0, time.UTC)
@@ -243,7 +291,7 @@ func GetUserExpenses(c *gin.Context) {
 		}
 	}
 
-	var expenses []models.Expense
+	expenses := []models.Expense{}
 	result := query.
 		Group("expenses.id"). // Deduplicate because of join
 		Order("expenses.expense_date desc").
@@ -254,6 +302,10 @@ func GetUserExpenses(c *gin.Context) {
 		return
 	}
 
+	if changes.asked {
+		c.JSON(http.StatusOK, gin.H{"cursor": changes.cursor, "ids": ids, "expenses": expenses})
+		return
+	}
 	c.JSON(http.StatusOK, expenses)
 }
 
@@ -332,6 +384,113 @@ func DeleteExpense(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Expense deleted successfully"})
 }
 
+// SetExpenseCategory changes only the category. UpdateExpense replaces the whole record,
+// splits included, so it cannot be used to fill in a category.
+func SetExpenseCategory(c *gin.Context) {
+	currentUserId := c.GetString("userId")
+	if currentUserId == "" {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		return
+	}
+
+	var input struct {
+		CategoryID string `json:"categoryId"`
+	}
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if strings.TrimSpace(input.CategoryID) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "categoryId is required"})
+		return
+	}
+
+	var expense models.Expense
+	if err := database.DB.Preload("Splits").First(&expense, "id = ?", c.Param("expenseId")).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Expense not found"})
+		return
+	}
+
+	allowed, err := canModifyExpense(database.DB, currentUserId, &expense)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	if !allowed {
+		c.JSON(http.StatusForbidden, gin.H{"error": "You are not authorized to update this expense"})
+		return
+	}
+
+	var known int64
+	if err := database.DB.Model(&models.Category{}).Where("id = ?", input.CategoryID).Count(&known).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	if known == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "unknown categoryId"})
+		return
+	}
+
+	// Update also moves updatedAt, so other devices pick the change up.
+	if err := database.DB.Model(&models.Expense{}).Where("id = ?", expense.ID).
+		Update("category_id", input.CategoryID).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update category: " + err.Error()})
+		return
+	}
+
+	targets := []string{currentUserId, expense.UserID}
+	for _, s := range expense.Splits {
+		targets = append(targets, s.UserID)
+	}
+	if expense.GroupID != nil {
+		var members []string
+		database.DB.Model(&models.GroupMember{}).Where("group_id = ?", *expense.GroupID).Pluck("user_id", &members)
+		targets = append(targets, members...)
+	}
+	websocket.AppHub.BroadcastToUsers(targets, []byte(`{"event":"REFETCH_EXPENSES"}`))
+
+	c.JSON(http.StatusOK, gin.H{"id": expense.ID, "categoryId": input.CategoryID})
+}
+
+// SetShareInBudget changes whether the caller's own share of a split counts in their budget.
+// It is a private choice: nobody else's numbers change, so nobody else is told.
+func SetShareInBudget(c *gin.Context) {
+	userID, ok := requireUserID(c)
+	if !ok {
+		return
+	}
+
+	var input struct {
+		IncludeInBudget *bool `json:"includeInBudget"`
+	}
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if input.IncludeInBudget == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "includeInBudget is required"})
+		return
+	}
+
+	// Only the share is touched, so updatedAt of the expense stays and nobody else sees an edit.
+	// The share's own updatedAt moves, so the caller's other devices pick the change up.
+	result := database.DB.Model(&models.ExpenseSplit{}).
+		Where("expense_id = ? AND user_id = ?", c.Param("expenseId"), userID).
+		Where("expense_id IN (SELECT id FROM expenses WHERE is_settlement = false AND deleted_at IS NULL)").
+		Update("include_in_budget", *input.IncludeInBudget)
+	if result.Error != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update share: " + result.Error.Error()})
+		return
+	}
+	if result.RowsAffected == 0 {
+		c.JSON(http.StatusNotFound, gin.H{"error": "You have no share in this expense"})
+		return
+	}
+
+	websocket.AppHub.BroadcastToUsers([]string{userID}, []byte(`{"event":"REFETCH_EXPENSES"}`))
+	c.JSON(http.StatusOK, gin.H{"id": c.Param("expenseId"), "includeInBudget": *input.IncludeInBudget})
+}
+
 func UpdateExpense(c *gin.Context) {
 	expenseId := c.Param("expenseId")
 	if expenseId == "" {
@@ -385,6 +544,8 @@ func UpdateExpense(c *gin.Context) {
 		respondError(c, herr)
 		return
 	}
+
+	keepOwnBudgetChoice(currentUserId, input.Splits, existingExpense.Splits)
 
 	// Transaction for atomicity
 	err := database.DB.Transaction(func(tx *gorm.DB) error {

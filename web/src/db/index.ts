@@ -1,5 +1,6 @@
 import { openDB, type IDBPDatabase } from 'idb';
 import { todayStr } from '../utils/date';
+import { clearCursors } from '../utils/syncCursor';
 import type { Transaction, Budget, SyncQueueItem } from '../types';
 import type { Group, SplitExpense } from '../types/split';
 import { DEFAULT_CATEGORIES, DEFAULT_ACCOUNTS } from '../types';
@@ -429,16 +430,19 @@ export async function initDb(): Promise<void> {
 	await seedSplitData();
 }
 
-/** Clear all user data from IndexedDB (transactions, budgets, splits, sync queue). */
+/** Clear all user data from IndexedDB (records, the user's own lists, sync queue). */
 export async function clearUserData(): Promise<void> {
+	clearCursors(); // the records they refer to are about to go
 	const db = await getDb();
 	const tx = db.transaction(
-		[TRANSACTIONS, BUDGETS, SPLIT_GROUPS, SPLIT_EXPENSES, SYNC_QUEUE],
+		[TRANSACTIONS, BUDGETS, CATEGORIES, ACCOUNTS, SPLIT_GROUPS, SPLIT_EXPENSES, SYNC_QUEUE],
 		'readwrite'
 	);
 	await Promise.all([
 		tx.objectStore(TRANSACTIONS).clear(),
 		tx.objectStore(BUDGETS).clear(),
+		tx.objectStore(CATEGORIES).clear(),
+		tx.objectStore(ACCOUNTS).clear(),
 		tx.objectStore(SPLIT_GROUPS).clear(),
 		tx.objectStore(SPLIT_EXPENSES).clear(),
 		tx.objectStore(SYNC_QUEUE).clear(),

@@ -12,6 +12,12 @@ abstract final class AppDurations {
   static const Duration normal = Duration(milliseconds: 300);
   static const Duration slow = Duration(milliseconds: 400);
 
+  /// Intro: a blob moving to its next scene, one blink, and how long the
+  /// eyes stay on the last touch.
+  static const Duration travel = Duration(milliseconds: 620);
+  static const Duration blink = Duration(milliseconds: 240);
+  static const Duration gazeRest = Duration(milliseconds: 900);
+
   static const Duration snackbar = Duration(seconds: 3);
 
   /// Skeleton pulse (`animate-pulse`, 2 s).

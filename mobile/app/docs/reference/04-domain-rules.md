@@ -64,7 +64,7 @@ Build feed items from `GET /expenses`, where `me` is the signed-in user ID:
 |---|---|---|---|
 | `INCOME` | Yes | `+amount` | – |
 | `PERSONAL` | Yes | `-amount` | – |
-| `SPLIT`, I paid | Yes | `-myShare` | `Lent ₹(sum of other people's shares)` |
+| `SPLIT`, I paid | Yes | `-myShare` | `Lent ₹(sum of other people's unsettled shares)`, or `Settled` |
 | `SPLIT`, someone else paid | Yes | `-myShare` | `You owe`, or `Settled` if my share is paid |
 | `SPLIT` with no splits, I paid | Yes | `₹0` | `Not split` |
 | Any with `isSettlement` | **No** | – | – |
@@ -153,7 +153,7 @@ They are independent. If B pays the full debt with Settle Up and then also marks
 
 ## Budget card
 
-The active budget is the first one in `GET /budgets` where `startDate <= today <= endDate`. "Counted" expenses are feed items of type expense with `includeInBudget != false`, dated inside the budget. Splits count with my share.
+The active budget is the first one in `GET /budgets` where `startDate <= today <= endDate`. "Counted" expenses are feed items of type expense with `includeInBudget != false`, dated inside the budget. Splits count with my share, unless `includeInBudget` is false on my own split.
 
 ```
 spent           = counted expenses in the range

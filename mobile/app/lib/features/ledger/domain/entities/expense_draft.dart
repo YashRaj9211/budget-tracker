@@ -11,6 +11,7 @@ final class DraftSplit extends Equatable {
     required this.amountMinor,
     required this.splitType,
     required this.isPaid,
+    this.includeInBudget = true,
     this.percentageBasisPoints,
   });
 
@@ -18,6 +19,7 @@ final class DraftSplit extends Equatable {
   final int amountMinor;
   final SplitType splitType;
   final bool isPaid;
+  final bool includeInBudget;
   final int? percentageBasisPoints;
 
   @override
@@ -26,6 +28,7 @@ final class DraftSplit extends Equatable {
     amountMinor,
     splitType,
     isPaid,
+    includeInBudget,
     percentageBasisPoints,
   ];
 }

@@ -1,7 +1,10 @@
 /// Progress of a submit on the login or sign-up form.
 enum AuthFormStatus { initial, submitting, failure }
 
-/// The form shows details first, then the 6-digit code.
+/// Sign-up asks one thing at a time, in this order.
+enum SignupStep { name, email, password, code }
+
+/// Sign-in shows details first, then the 6-digit code.
 enum AuthFormStep { details, code }
 
 enum LoginMethod { password, code }

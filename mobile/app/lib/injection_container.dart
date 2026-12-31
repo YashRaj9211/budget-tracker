@@ -4,6 +4,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 
 import 'package:flutter_app/core/domain/calendar_date.dart';
+import 'package:flutter_app/core/data/labels_remote_data_source.dart';
+import 'package:flutter_app/core/sync/label_sync.dart';
 import 'package:flutter_app/features/analytics/data/datasources/history_remote_data_source.dart';
 import 'package:flutter_app/features/analytics/data/repositories/history_repository_impl.dart';
 import 'package:flutter_app/features/analytics/domain/repositories/history_repository.dart';
@@ -96,10 +98,21 @@ import 'package:flutter_app/features/ledger/domain/usecases/record_settlement_us
 import 'package:flutter_app/features/ledger/domain/usecases/refresh_ledger_use_case.dart';
 import 'package:flutter_app/features/ledger/domain/usecases/save_expense_use_case.dart';
 import 'package:flutter_app/features/ledger/domain/usecases/set_simplify_debts_use_case.dart';
+import 'package:flutter_app/features/ledger/domain/usecases/set_share_in_budget_use_case.dart';
 import 'package:flutter_app/features/ledger/domain/usecases/settle_share_use_case.dart';
 import 'package:flutter_app/features/ledger/domain/usecases/watch_categories_use_case.dart';
 import 'package:flutter_app/features/ledger/domain/usecases/watch_expenses_use_case.dart';
 import 'package:flutter_app/features/ledger/domain/usecases/watch_groups_use_case.dart';
+import 'package:flutter_app/features/onboarding/data/datasources/onboarding_local_data_source.dart';
+import 'package:flutter_app/features/onboarding/data/repositories/onboarding_repository_impl.dart';
+import 'package:flutter_app/features/onboarding/domain/repositories/onboarding_repository.dart';
+import 'package:flutter_app/features/onboarding/domain/usecases/clear_starter_amount_use_case.dart';
+import 'package:flutter_app/features/onboarding/domain/usecases/get_intro_seen_use_case.dart';
+import 'package:flutter_app/features/onboarding/domain/usecases/get_starter_amount_use_case.dart';
+import 'package:flutter_app/features/onboarding/domain/usecases/keep_starter_amount_use_case.dart';
+import 'package:flutter_app/features/onboarding/domain/usecases/mark_intro_seen_use_case.dart';
+import 'package:flutter_app/features/onboarding/domain/usecases/save_starter_budget_use_case.dart';
+import 'package:flutter_app/features/onboarding/presentation/bloc/onboarding_bloc.dart';
 import 'package:flutter_app/features/settings/data/datasources/settings_local_data_source.dart';
 import 'package:flutter_app/features/settings/data/repositories/settings_repository_impl.dart';
 import 'package:flutter_app/features/settings/domain/repositories/settings_repository.dart';
@@ -179,6 +192,9 @@ void _registerDataSources() {
     ..registerLazySingleton<SettingsLocalDataSource>(
       () => SettingsLocalDataSourceImpl(sl()),
     )
+    ..registerLazySingleton<OnboardingLocalDataSource>(
+      () => OnboardingLocalDataSourceImpl(sl()),
+    )
     ..registerLazySingleton<LedgerRemoteDataSource>(
       () => LedgerRemoteDataSourceImpl(sl()),
     )
@@ -193,6 +209,9 @@ void _registerDataSources() {
     )
     ..registerLazySingleton<BudgetLocalDataSource>(
       () => BudgetLocalDataSourceImpl(sl()),
+    )
+    ..registerLazySingleton<LabelsRemoteDataSource>(
+      () => LabelsRemoteDataSourceImpl(sl()),
     )
     ..registerLazySingleton<FriendsRemoteDataSource>(
       () => FriendsRemoteDataSourceImpl(sl()),
@@ -209,6 +228,9 @@ void _registerRepositories() {
     )
     ..registerLazySingleton<SettingsRepository>(
       () => SettingsRepositoryImpl(sl()),
+    )
+    ..registerLazySingleton<OnboardingRepository>(
+      () => OnboardingRepositoryImpl(sl()),
     )
     ..registerLazySingleton<LedgerRepositoryImpl>(
       () => LedgerRepositoryImpl(
@@ -254,6 +276,7 @@ void _registerRepositories() {
       () => sl<FriendsRepositoryImpl>(),
       instanceName: friendsRefresherName,
     )
+    ..registerLazySingleton(() => LabelSync(sl(), sl()))
     ..registerLazySingleton<DataSyncRepository>(
       () => DataSyncRepositoryImpl(
         database: sl(),
@@ -263,6 +286,7 @@ void _registerRepositories() {
         ledgerRefresher: sl(instanceName: ledgerRefresherName),
         budgetRefresher: sl(instanceName: budgetRefresherName),
         friendsRefresher: sl(instanceName: friendsRefresherName),
+        labelSync: sl(),
       ),
     );
 }
@@ -295,6 +319,7 @@ void _registerUseCases() {
     ..registerLazySingleton(() => SaveExpenseUseCase(sl()))
     ..registerLazySingleton(() => DeleteExpenseUseCase(sl()))
     ..registerLazySingleton(() => SettleShareUseCase(sl()))
+    ..registerLazySingleton(() => SetShareInBudgetUseCase(sl()))
     ..registerLazySingleton(() => DiscardExpenseChangeUseCase(sl()))
     ..registerLazySingleton(() => KeepMyExpenseChangeUseCase(sl()))
     ..registerLazySingleton(() => RecordSettlementUseCase(sl()))
@@ -314,6 +339,13 @@ void _registerUseCases() {
     ..registerLazySingleton(() => SaveBudgetUseCase(sl()))
     ..registerLazySingleton(() => DeleteBudgetUseCase(sl()))
     ..registerLazySingleton(() => DiscardBudgetChangeUseCase(sl()))
+    // Onboarding.
+    ..registerLazySingleton(() => GetIntroSeenUseCase(sl()))
+    ..registerLazySingleton(() => MarkIntroSeenUseCase(sl()))
+    ..registerLazySingleton(() => GetStarterAmountUseCase(sl()))
+    ..registerLazySingleton(() => KeepStarterAmountUseCase(sl()))
+    ..registerLazySingleton(() => ClearStarterAmountUseCase(sl()))
+    ..registerLazySingleton(() => SaveStarterBudgetUseCase(sl(), sl(), sl()))
     // Friends.
     ..registerLazySingleton(() => WatchFriendsUseCase(sl()))
     ..registerLazySingleton(() => WatchFriendRequestsUseCase(sl()))
@@ -353,6 +385,7 @@ void _registerBlocs() {
         watchCategoriesUseCase: sl(),
         deleteExpenseUseCase: sl(),
         settleShareUseCase: sl(),
+        setShareInBudgetUseCase: sl(),
         entryPreferences: sl(),
       ),
     )
@@ -429,6 +462,8 @@ void _registerBlocs() {
         logInWithPasswordUseCase: sl(),
         requestLoginCodeUseCase: sl(),
         verifyLoginCodeUseCase: sl(),
+        clearStarterAmountUseCase: sl(),
+        markIntroSeenUseCase: sl(),
       ),
     )
     ..registerFactory(
@@ -436,6 +471,17 @@ void _registerBlocs() {
         checkUsernameUseCase: sl(),
         requestSignupCodeUseCase: sl(),
         signUpUseCase: sl(),
+        getStarterAmountUseCase: sl(),
+        saveStarterBudgetUseCase: sl(),
+        markIntroSeenUseCase: sl(),
+      ),
+    )
+    ..registerFactory(
+      () => OnboardingBloc(
+        getIntroSeenUseCase: sl(),
+        markIntroSeenUseCase: sl(),
+        getStarterAmountUseCase: sl(),
+        keepStarterAmountUseCase: sl(),
       ),
     );
 }

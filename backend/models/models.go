@@ -1,6 +1,7 @@
 package models
 
 import (
+	"encoding/json"
 	"time"
 
 	"splitwise-go/utils"
@@ -223,6 +224,8 @@ type ExpenseSplit struct {
 	SplitType  SplitType        `gorm:"type:varchar(20);not null" json:"splitType"`
 	Percentage *decimal.Decimal `gorm:"type:decimal(5,2)" json:"percentage,omitempty"`
 	IsPaid     bool             `gorm:"default:false;index" json:"isPaid"`
+	// Whether this person counts the share in their own budget. Only they can change it.
+	IncludeInBudget *bool `gorm:"column:include_in_budget;default:true" json:"includeInBudget"`
 	CreatedAt  time.Time        `gorm:"autoCreateTime" json:"createdAt"`
 	UpdatedAt  time.Time        `gorm:"autoUpdateTime" json:"updatedAt"`
 
@@ -405,6 +408,10 @@ func (es *ExpenseSplit) BeforeCreate(tx *gorm.DB) error {
 	if es.ID == "" {
 		es.ID = utils.GenerateUUID("split")
 	}
+	if es.IncludeInBudget == nil {
+		t := true
+		es.IncludeInBudget = &t
+	}
 	return nil
 }
 
@@ -474,4 +481,19 @@ type PushSubscription struct {
 
 func (PushSubscription) TableName() string {
 	return "push_subscriptions"
+}
+
+// UserLabel is one name a person keeps in their pickers. Key is the lower-cased name.
+type UserLabel struct {
+	UserID    string          `gorm:"primaryKey" json:"-"`
+	Kind      string          `gorm:"primaryKey;type:varchar(20)" json:"kind"`
+	Key       string          `gorm:"primaryKey;type:varchar(100)" json:"-"`
+	Name      string          `gorm:"type:varchar(100);not null" json:"name"`
+	Details   json.RawMessage `gorm:"type:jsonb;serializer:json" json:"details,omitempty"`
+	Deleted   bool            `gorm:"not null;default:false" json:"deleted"`
+	UpdatedAt time.Time       `gorm:"autoUpdateTime" json:"updatedAt"`
+}
+
+func (UserLabel) TableName() string {
+	return "user_labels"
 }

@@ -6,6 +6,7 @@ import 'package:flutter_app/core/error/result.dart';
 import 'package:flutter_app/core/network/live_updates_client.dart';
 import 'package:flutter_app/core/network/network_info.dart';
 import 'package:flutter_app/core/sync/data_refresher.dart';
+import 'package:flutter_app/core/sync/label_sync.dart';
 import 'package:flutter_app/core/sync/sync_service.dart';
 import 'package:flutter_app/core/utils/app_logger.dart';
 import 'package:flutter_app/features/data_sync/domain/entities/data_sync_status.dart';
@@ -20,6 +21,7 @@ class DataSyncRepositoryImpl implements DataSyncRepository {
     required this._ledgerRefresher,
     required this._budgetRefresher,
     required this._friendsRefresher,
+    required this._labelSync,
   });
 
   final AppDatabase _database;
@@ -29,6 +31,7 @@ class DataSyncRepositoryImpl implements DataSyncRepository {
   final DataRefresher _ledgerRefresher;
   final DataRefresher _budgetRefresher;
   final DataRefresher _friendsRefresher;
+  final LabelSync _labelSync;
 
   /// Owner of the data on the phone, so a different account never sees it.
   static const String _ownerKey = 'data_owner';
@@ -48,6 +51,7 @@ class DataSyncRepositoryImpl implements DataSyncRepository {
     await _database.appSettingsDao.writeValue(_ownerKey, userId);
     _syncService.start();
     _liveUpdates.start();
+    _labelSync.start();
     _liveSubscription ??= _liveUpdates.events.listen(_onLiveEvent);
     // Catch up on what changed while offline.
     _onlineSubscription ??= _networkInfo.onlineChanges
@@ -58,6 +62,11 @@ class DataSyncRepositoryImpl implements DataSyncRepository {
   }
 
   @override
+  Future<void> waitUntilReady(String userId) => _database.appSettingsDao
+      .watchValue(_ownerKey)
+      .firstWhere((owner) => owner == userId);
+
+  @override
   Future<void> stop() async {
     _ledgerTimer?.cancel();
     _friendsTimer?.cancel();
@@ -66,6 +75,7 @@ class DataSyncRepositoryImpl implements DataSyncRepository {
     await _onlineSubscription?.cancel();
     _onlineSubscription = null;
     await _liveUpdates.stop();
+    await _labelSync.stop();
     await _syncService.stop();
   }
 
@@ -89,6 +99,7 @@ class DataSyncRepositoryImpl implements DataSyncRepository {
         _ledgerRefresher.refreshFromServer(),
         _budgetRefresher.refreshFromServer(),
         _friendsRefresher.refreshFromServer(),
+        _labelSync.refreshFromServer(),
       ]);
       return const Success(null);
     } on Object catch (error, stackTrace) {

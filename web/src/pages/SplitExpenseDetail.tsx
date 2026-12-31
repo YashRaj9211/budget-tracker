@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ArrowLeft, CalendarDays, CheckCircle2, Users, Wallet } from 'lucide-react';
 import { useSplitStore } from '../stores/splitStore';
+import { useTransactionStore } from '../stores/transactionStore';
 import { Card } from '../components/ui/Card';
+import ShareBudgetToggle from '../components/split/ShareBudgetToggle';
 import { getCategoryVisual } from '../utils/indianCategoryIcons';
 import { getSharesPaise } from '../utils/splitShares';
 import { statusSheet } from '../stores/statusSheetStore';
@@ -31,12 +33,16 @@ export default function SplitExpenseDetail() {
 	const navigate = useNavigate();
 	const split = useSplitStore((s) => s.splits.find((x) => x.id === id));
 	const group = useSplitStore((s) => s.groups.find((g) => g.id === split?.groupId));
+	// My share of this bill, as Home and the budget count it
+	const mine = useTransactionStore((s) => s.allTransactions.find((t) => t.isSplit && (t.id === id || t.serverId === id)));
+	const loadAllTransactions = useTransactionStore((s) => s.loadAllTransactions);
 	const isLoading = useSplitStore((s) => s.isLoading);
 	const loadData = useSplitStore((s) => s.loadData);
 	const settleShare = useSplitStore((s) => s.settleShare);
 	const [confirmIndex, setConfirmIndex] = useState<number | null>(null);
 
 	useEffect(() => {
+		if (!mine) loadAllTransactions();
 		// Opened directly (e.g. page refresh): data isn't loaded yet.
 		if (!split) loadData().then(() => window.hideSplashScreen?.());
 		else window.hideSplashScreen?.();
@@ -139,6 +145,8 @@ export default function SplitExpenseDetail() {
 					)}
 				</div>
 			</Card>
+
+			{mine && mine.amount > 0 && !split.isSettlement && <ShareBudgetToggle transaction={mine} />}
 
 			<Card variant="white" className="p-5">
 				<h3 className="font-medium text-[14px] text-text mb-3 flex items-center gap-2">

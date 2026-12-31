@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_app/core/constants/app_assets.dart';
 
-/// The Divvit logo. [isGrayscale] is used for the faint watermark.
+/// The Dekh Kar logo. [isGrayscale] is used for the faint watermark.
 class CommonAppLogo extends StatelessWidget {
   const CommonAppLogo({
     super.key,

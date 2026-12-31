@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"splitwise-go/database"
 	"splitwise-go/functions"
@@ -15,7 +16,9 @@ import (
 )
 
 type CreateGroupBody struct {
-	Name          string   `json:"name" binding:"required"`
+	// ID is chosen by the device so that sending the same group twice saves it once.
+	ID            string   `json:"id" binding:"omitempty"`
+	Name         string   `json:"name" binding:"required"`
 	Description   *string  `json:"description" binding:"omitempty"`
 	SimplifyDebts *bool    `json:"simplifyDebts" binding:"omitempty"`
 	ImageURL      *string  `json:"imageUrl" binding:"omitempty"`
@@ -39,6 +42,20 @@ func CreateGroup(c *gin.Context) {
 	if strings.TrimSpace(body.Name) == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "name is required"})
 		return
+	}
+
+	// The device may be sending this group again because it never saw the answer.
+	clientID := clientRecordID(body.ID)
+	if clientID != "" {
+		repeated, herr := findRepeatedGroup(database.DB, userId, clientID)
+		if herr != nil {
+			respondError(c, herr)
+			return
+		}
+		if repeated != nil {
+			c.JSON(http.StatusOK, repeated)
+			return
+		}
 	}
 
 	// Initial members must be the creator's accepted friends (no adding people without consent).
@@ -75,6 +92,7 @@ func CreateGroup(c *gin.Context) {
 	}
 
 	group := models.Group{
+		ID:            clientID,
 		Name:          strings.TrimSpace(body.Name),
 		Description:   description,
 		SimplifyDebts: simplifyDebts,
@@ -98,6 +116,12 @@ func CreateGroup(c *gin.Context) {
 		return nil
 	})
 	if txErr != nil {
+		if clientID != "" {
+			if repeated, herr := findRepeatedGroup(database.DB, userId, clientID); herr == nil && repeated != nil {
+				c.JSON(http.StatusOK, repeated)
+				return
+			}
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create group: " + txErr.Error()})
 		return
 	}
@@ -454,8 +478,14 @@ func DeleteGroup(c *gin.Context) {
 		return
 	}
 
-	// Delete group (cascade deletes members and sets groupId to null on expenses)
-	if err := database.DB.Where("id = ?", groupId).Delete(&models.Group{}).Error; err != nil {
+	// Delete group (cascade deletes members and sets groupId to null on expenses). The database
+	// clears that column without touching updated_at, so mark the expenses changed first.
+	if err := database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&models.Expense{}).Where("group_id = ?", groupId).Update("updated_at", time.Now()).Error; err != nil {
+			return err
+		}
+		return tx.Where("id = ?", groupId).Delete(&models.Group{}).Error
+	}); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete group"})
 		return
 	}
@@ -468,6 +498,12 @@ func DeleteGroup(c *gin.Context) {
 func GetSplitOverview(c *gin.Context) {
 	userId, ok := requireUserID(c)
 	if !ok {
+		return
+	}
+
+	changes, herr := readSince(c)
+	if herr != nil {
+		respondError(c, herr)
 		return
 	}
 
@@ -487,11 +523,27 @@ func GetSplitOverview(c *gin.Context) {
 		groupIDs = append(groupIDs, g.ID)
 	}
 
-	query := database.DB.Preload("Splits.User").Preload("User")
+	where := "group_id IS NULL AND (expenses.user_id = ? OR expenses.id IN (SELECT expense_id FROM expense_splits WHERE user_id = ?))"
+	args := []any{userId, userId}
 	if len(groupIDs) > 0 {
-		query = query.Where("group_id IN ? OR (group_id IS NULL AND (expenses.user_id = ? OR expenses.id IN (SELECT expense_id FROM expense_splits WHERE user_id = ?)))", groupIDs, userId, userId)
-	} else {
-		query = query.Where("group_id IS NULL AND (expenses.user_id = ? OR expenses.id IN (SELECT expense_id FROM expense_splits WHERE user_id = ?))", userId, userId)
+		where = "group_id IN ? OR (" + where + ")"
+		args = append([]any{groupIDs}, args...)
+	}
+	query := database.DB.Preload("Splits.User").Preload("User").Where(where, args...)
+
+	ids := []string{}
+	if changes.asked {
+		if err := database.DB.Model(&models.Expense{}).Where(where, args...).Pluck("expenses.id", &ids).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		if from := changes.from; !from.IsZero() {
+			// Also send a settled share, and everything in a group the caller has just joined.
+			query = query.Where(
+				"expenses.updated_at > ? OR expenses.id IN (SELECT expense_id FROM expense_splits WHERE updated_at > ?) "+
+					"OR expenses.group_id IN (SELECT group_id FROM group_members WHERE user_id = ? AND joined_at > ?)",
+				from, from, userId, from)
+		}
 	}
 
 	if err := query.Order("expense_date desc").Find(&expenses).Error; err != nil {
@@ -499,5 +551,10 @@ func GetSplitOverview(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"groups": groups, "expenses": expenses})
+	response := gin.H{"groups": groups, "expenses": expenses}
+	if changes.asked {
+		response["cursor"] = changes.cursor
+		response["ids"] = ids
+	}
+	c.JSON(http.StatusOK, response)
 }
