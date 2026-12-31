@@ -423,3 +423,11 @@ Requested by the user, with matching backend and web changes: choose whether my 
 Needs the backend with migration 000013 deployed first.
 Known: a group "settle up" payment is not tied to one bill, so it changes balances but not the "Lent" text of a bill; settling a share does.
 Status: `dart format`, `flutter analyze`: zero issues. Not run on a device.
+
+## Change log: 2026-12-31 (no logo on the first intro screen)
+
+Requested by the user, to match the web.
+
+- Modified `features/onboarding/presentation/widgets/onboarding_panel.dart`: removed the logo and app name from the welcome step.
+
+Status: `dart format`, `flutter analyze`: zero issues. Not run on a device.

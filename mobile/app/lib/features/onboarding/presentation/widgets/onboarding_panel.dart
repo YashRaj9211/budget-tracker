@@ -2,7 +2,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:flutter_app/common_components/common_app_logo.dart';
 import 'package:flutter_app/common_components/common_button.dart';
 import 'package:flutter_app/common_components/common_category_icon.dart';
 import 'package:flutter_app/core/constants/app_durations.dart';
@@ -171,26 +170,6 @@ class _Words extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (step == OnboardingStep.welcome) ...[
-          Row(
-            children: [
-              CommonAppLogo(
-                size: AppSize.icon_24,
-                semanticLabel: l10n.appTitle,
-              ),
-              const SizedBox(width: AppSize.space_8),
-              Text(
-                l10n.brandName,
-                style: AppFontStyles.appFont(
-                  fontSize: AppSize.fontSize_14,
-                  fontWeight: FontWeight.w500,
-                  color: colors.text,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSize.space_12),
-        ],
         Semantics(
           header: true,
           child: Text(
